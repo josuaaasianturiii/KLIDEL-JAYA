@@ -193,6 +193,7 @@ class AdminController extends Controller
             'timeframe' => $timeframe,
             'payments' => $payments,
             'patients' => $patients,
+            'consultations' => $allBookings,
             'allBookings' => $allBookings,
             'totalBookings' => $totalBookings,
             'totalExamined' => $totalExamined,
