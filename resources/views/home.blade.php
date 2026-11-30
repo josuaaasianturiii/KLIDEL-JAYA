@@ -92,7 +92,7 @@
                 @else
                     <a href="{{ route('login') }}" class="nav flex items-center gap-3 p-2.5 rounded-xl text-[var(--color-primary)] bg-[var(--color-primary-tint)] hover:brightness-105 text-left w-full transition-colors font-semibold">
                         <svg class="app-svg-icon text-[var(--color-primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                        <span class="hidden xl:inline text-[14px]">Masuk / Login</span>
+                        <span class="hidden xl:inline text-[14px]">Masuk</span>
                     </a>
                 @endauth
             </nav>
@@ -221,7 +221,7 @@
                         Layanan Prioritas Klinik Maristella
                     </div>
                     <small class="text-white/80 text-[13px] block">Selamat siang,</small>
-                    <h1 class="text-[30px] font-bold leading-[1.2] mt-1 text-white">What’s on your health today?</h1>
+                    <h1 class="text-[30px] font-bold leading-[1.2] mt-1 text-white">Bagaimana kondisi kesehatan Anda hari ini?</h1>
                 </div>
 
                 <!-- Next Appointment Card (Hanya muncul jika ada janji temu aktif: sebelum periksa atau siap bayar) -->
@@ -386,7 +386,6 @@
                             data-name="{{ $doc['name'] }}"
                             data-specialty="{{ $doc['specialty'] }}"
                             data-category="{{ $doc['category'] }}"
-                            data-rating="{{ $doc['rating'] }}"
                             data-price="{{ $doc['price'] }}"
                             data-initials="{{ $doc['initials'] }}"
                             data-image="{{ asset($doc['image']) }}"
@@ -792,7 +791,6 @@
                          data-name="{{ $doc['name'] }}"
                          data-specialty="{{ $doc['specialty'] }}"
                          data-category="{{ $doc['category'] }}"
-                         data-rating="{{ $doc['rating'] }}"
                          data-price="{{ $doc['price'] }}"
                          data-initials="{{ $doc['initials'] }}"
                          data-image="{{ asset($doc['image']) }}"

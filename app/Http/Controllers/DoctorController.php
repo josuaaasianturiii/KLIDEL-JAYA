@@ -614,8 +614,8 @@ class DoctorController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Rekam Medis SOAP berhasil disimpan untuk pasien '.
-                    $queues[$queueId]['patient']['name'],
+                'message' => 'ACC Pemeriksaan & Rekam Medis SOAP berhasil disimpan untuk pasien '.
+                    $queues[$queueId]['patient']['name'].($hasMedicine ? '. Rikues resep obat telah masuk ke Apoteker.' : '.'),
                 'queue_id' => $queueId,
             ]);
         }
@@ -624,9 +624,9 @@ class DoctorController extends Controller
             ->route('doctor.dashboard', ['queue_id' => $queueId])
             ->with(
                 'success',
-                'Rekam Medis SOAP untuk '.
+                'ACC Pemeriksaan & Rekam Medis SOAP untuk '.
                 $queues[$queueId]['patient']['name'].
-                ' berhasil disimpan dan status antrean diselesaikan.'
+                ' berhasil disimpan'.($hasMedicine ? ' dan rikues daftar obat diteruskan ke Apoteker.' : '.')
             );
     }
 

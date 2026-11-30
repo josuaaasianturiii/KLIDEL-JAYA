@@ -306,6 +306,7 @@
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
       <symbol id="i-doctor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
     </defs>
   </svg>
 
@@ -321,7 +322,7 @@
         <a href="{{ route('home') }}" title="Klinik Maristella">
           <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" />
         </a>
-        <span class="role-indicator-badge">Admin</span>
+        <span class="role-indicator-badge">{{ !empty($user['role']) && strtoupper($user['role']) === 'APOTEKER' ? 'Apoteker' : 'Admin' }}</span>
       </div>
 
       <!-- Admin Navigation Menu (Matching Gambar 1 with Jadwal Dokter & Riwayat Pembayaran) -->
@@ -344,6 +345,12 @@
         <a href="{{ route('admin.doctors.index') }}" class="nav-item" title="Manajemen Dokter">
           <svg><use href="#i-doctor"/></svg>
           <span>Manajemen Dokter</span>
+        </a>
+
+        <!-- Menu 4: Profil Saya -->
+        <a href="{{ route('profile.edit') }}" class="nav-item" title="Profil Saya">
+          <svg><use href="#i-gear"/></svg>
+          <span>Profil Saya</span>
         </a>
 
       </nav>
@@ -404,10 +411,10 @@
           <!-- Timeframe Selector -->
           <div class="relative">
             <select id="timeframe-select" onchange="window.location.href='{{ route('admin.dashboard') }}?timeframe=' + this.value" class="appearance-none h-9.5 pl-3.5 pr-8 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#012D68]/20 cursor-pointer shadow-xs transition-all">
-              <option value="week" {{ ($timeframe ?? 'week') === 'week' ? 'selected' : '' }}>This Week</option>
-              <option value="month" {{ ($timeframe ?? 'week') === 'month' ? 'selected' : '' }}>This Month</option>
-              <option value="year" {{ ($timeframe ?? 'week') === 'year' ? 'selected' : '' }}>This Year</option>
-              <option value="all" {{ ($timeframe ?? 'week') === 'all' ? 'selected' : '' }}>All Time</option>
+              <option value="week" {{ ($timeframe ?? 'week') === 'week' ? 'selected' : '' }}>Minggu Ini</option>
+              <option value="month" {{ ($timeframe ?? 'week') === 'month' ? 'selected' : '' }}>Bulan Ini</option>
+              <option value="year" {{ ($timeframe ?? 'week') === 'year' ? 'selected' : '' }}>Tahun Ini</option>
+              <option value="all" {{ ($timeframe ?? 'week') === 'all' ? 'selected' : '' }}>Semua Waktu</option>
             </select>
             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -417,7 +424,7 @@
           <!-- Export CSV Button (Matching Image 4 with Maristella Brand Colors) -->
           <a href="{{ route('admin.exportCsv', ['timeframe' => $timeframe ?? 'all']) }}" class="h-9.5 px-4 rounded-xl bg-[#012D68] hover:bg-[#083E88] active:scale-[0.98] text-white text-xs font-bold flex items-center gap-2 shadow-xs transition-all" title="Unduh data pembayaran dalam format CSV">
             <svg class="w-4 h-4"><use href="#i-download"/></svg>
-            <span>Export CSV</span>
+            <span>Ekspor CSV</span>
           </a>
 
         </div>
@@ -632,12 +639,16 @@
               Today's Appointments &amp; Riwayat Pembayaran
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-800 font-bold">{{ $payments->count() }}</span>
             </button>
+            <button type="button" id="admin-tab-btn-results" onclick="switchAdminView('results')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all">
+              Semua Hasil Pemeriksaan &amp; Resep Farmasi
+              <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-blue-100 text-[#012D68] font-bold">{{ $consultations->count() }}</span>
+            </button>
             <button type="button" id="admin-tab-btn-patients" onclick="switchAdminView('patients')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all">
               Daftar Seluruh Pasien (Semua Dokter)
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-800 font-bold">{{ $patients->count() }}</span>
             </button>
           </div>
-          <span class="text-xs text-slate-400 font-medium hidden sm:inline">Portal Admin: Akses Penuh Semua Dokter &amp; Pasien</span>
+          <span class="text-xs text-slate-400 font-medium hidden sm:inline">Portal Admin: Akses Penuh Semua Dokter, Pasien &amp; Apotek</span>
         </div>
 
         <!-- VIEW 1: COMPLETE CLINICAL WORKFLOW & RESULTS (LANGKAH 1 s/d 6) -->
@@ -957,9 +968,9 @@
         <div id="status-filter-bar" class="hidden flex items-center gap-2 pt-2 border-t border-slate-100 text-xs">
           <span class="text-slate-400 font-semibold">Status:</span>
           <button type="button" onclick="filterByStatus('all')" class="px-2.5 py-1 rounded-lg bg-[#012D68] text-white font-bold filter-btn" data-status="all">Semua</button>
-          <button type="button" onclick="filterByStatus('confirmed')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold filter-btn" data-status="confirmed">Confirmed</button>
-          <button type="button" onclick="filterByStatus('changed')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold filter-btn" data-status="changed">Changed</button>
-          <button type="button" onclick="filterByStatus('canceled')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold filter-btn" data-status="canceled">Canceled</button>
+          <button type="button" onclick="filterByStatus('confirmed')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold filter-btn" data-status="confirmed">Terkonfirmasi</button>
+          <button type="button" onclick="filterByStatus('changed')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold filter-btn" data-status="changed">Diubah</button>
+          <button type="button" onclick="filterByStatus('canceled')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold filter-btn" data-status="canceled">Dibatalkan</button>
         </div>
 
         <!-- Table Container -->
@@ -970,13 +981,13 @@
                 <th class="py-3 px-3.5 w-8">
                   <input type="checkbox" id="check-all" class="rounded border-slate-300 text-[#012D68] focus:ring-[#012D68]/20">
                 </th>
-                <th class="py-3 px-3 font-semibold text-slate-600">Name</th>
-                <th class="py-3 px-3 font-semibold text-slate-600">ID Number</th>
-                <th class="py-3 px-3 font-semibold text-slate-600">Date &amp; Time</th>
-                <th class="py-3 px-3 font-semibold text-slate-600">Type</th>
-                <th class="py-3 px-3 font-semibold text-slate-600">Doctor</th>
+                <th class="py-3 px-3 font-semibold text-slate-600">Nama Pasien</th>
+                <th class="py-3 px-3 font-semibold text-slate-600">No. ID / Tagihan</th>
+                <th class="py-3 px-3 font-semibold text-slate-600">Tanggal &amp; Waktu</th>
+                <th class="py-3 px-3 font-semibold text-slate-600">Tipe Layanan</th>
+                <th class="py-3 px-3 font-semibold text-slate-600">Dokter Pemeriksa</th>
                 <th class="py-3 px-3 font-semibold text-slate-600">Status</th>
-                <th class="py-3 px-3 font-semibold text-slate-600 text-center">Actions</th>
+                <th class="py-3 px-3 font-semibold text-slate-600 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="payment-table-body" class="divide-y divide-slate-100 font-medium">
@@ -985,22 +996,22 @@
                   $status = strtolower($payment->status ?? 'confirmed');
                   $statusConfig = match($status) {
                     'confirmed', 'paid' => [
-                      'label' => 'Confirmed',
+                      'label' => 'Terkonfirmasi',
                       'dot' => 'bg-emerald-500',
                       'badge' => 'text-emerald-700 bg-emerald-50 border-emerald-200',
                     ],
                     'changed', 'pending' => [
-                      'label' => 'Changed',
+                      'label' => 'Diubah',
                       'dot' => 'bg-blue-500',
                       'badge' => 'text-blue-700 bg-blue-50 border-blue-200',
                     ],
                     'canceled' => [
-                      'label' => 'Canceled',
+                      'label' => 'Dibatalkan',
                       'dot' => 'bg-rose-500',
                       'badge' => 'text-rose-700 bg-rose-50 border-rose-200',
                     ],
                     default => [
-                      'label' => 'Confirmed',
+                      'label' => 'Terkonfirmasi',
                       'dot' => 'bg-emerald-500',
                       'badge' => 'text-emerald-700 bg-emerald-50 border-emerald-200',
                     ]
@@ -1202,6 +1213,169 @@
           </div>
         </div><!-- End #view-patients -->
 
+        <!-- VIEW 3: SEMUA HASIL PEMERIKSAAN & RESEP FARMASI (ADMINISTRATOR ACCESS) -->
+        <div id="view-results" class="space-y-4 hidden">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs pb-1">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">Semua Hasil Pemeriksaan Dokter &amp; Resep Apotek</h3>
+              <p class="text-slate-500 font-medium">Rekapitulasi lengkap alur 6 langkah: Permintaan Pasien &rarr; Pemeriksaan Dokter &rarr; ACC SOAP &rarr; Farmasi Apoteker &rarr; Laporan Administrator.</p>
+            </div>
+            <span class="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl shadow-xs">
+              ✓ {{ $consultations->where('status', 'completed')->count() }} Selesai Diperiksa
+            </span>
+          </div>
+
+          <div class="overflow-x-auto custom-scrollbar border border-slate-100 rounded-xl">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-100">
+                <tr>
+                  <th class="py-3 px-3.5">Kode &amp; Pasien</th>
+                  <th class="py-3 px-3.5">Dokter Pemeriksa</th>
+                  <th class="py-3 px-3.5">Status Pertemuan</th>
+                  <th class="py-3 px-3.5">Hasil ACC Pemeriksaan</th>
+                  <th class="py-3 px-3.5">Resep ke Apoteker</th>
+                  <th class="py-3 px-3.5">Total &amp; Pembayaran</th>
+                  <th class="py-3 px-3.5 text-center">Aksi Detail</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 font-medium">
+                @forelse($consultations as $consult)
+                  @php
+                    $rec = $consult->medicalRecord;
+                    $plan = $rec?->plan ?? [];
+                    $meds = $plan['medications'] ?? [];
+                    $rxStatus = $plan['prescription_status'] ?? (count($meds) > 0 ? 'perlu_diproses' : 'tidak_ada_resep');
+                    $primaryDiag = $rec?->assessmen['primary_diagnosis'] ?? null;
+                  @endphp
+                  <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-3.5 px-3.5">
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono text-[11px] font-bold text-[#012D68] bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                          {{ $consult->booking_code }}
+                        </span>
+                        <div>
+                          <b class="text-slate-900 block">{{ $consult->patient?->full_name ?? 'Pasien' }}</b>
+                          <small class="text-slate-400 block text-[10.5px]">MRN: {{ $consult->patient?->mrn ?? '-' }} · {{ $consult->patient?->phone ?? '-' }}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-3.5 px-3.5">
+                      <b class="text-slate-800 block">{{ $consult->doctor?->nama_dokter ?? '-' }}</b>
+                      <small class="text-slate-500 block text-[11px]">{{ $consult->doctor?->poli?->nama_poli ?? $consult->doctor?->spesialisasi ?? 'Spesialis' }}</small>
+                    </td>
+                    <td class="py-3.5 px-3.5">
+                      @if($consult->status === 'completed')
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Selesai
+                        </span>
+                      @elseif($consult->status === 'in_progress')
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-ping"></span> Diperiksa
+                        </span>
+                      @elseif(in_array($consult->status, ['confirmed', 'pending', 'waiting']))
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Menunggu Dokter
+                        </span>
+                      @else
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                          {{ ucfirst($consult->status) }}
+                        </span>
+                      @endif
+                      <small class="block text-[10.5px] text-slate-400 mt-0.5">{{ $consult->booking_date }} · {{ $consult->booking_time }}</small>
+                    </td>
+                    <td class="py-3.5 px-3.5">
+                      @if($rec)
+                        <div class="max-w-[200px]">
+                          <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 mb-0.5">
+                            ✓ ACC Dokter Selesai
+                          </span>
+                          <b class="text-slate-900 block truncate text-[11.5px]" title="{{ $primaryDiag }}">{{ $primaryDiag ?: 'Pemeriksaan Klinis' }}</b>
+                          <small class="text-slate-500 block truncate text-[10.5px]">Keluhan: {{ $rec->subjective ?: $consult->symptoms }}</small>
+                        </div>
+                      @else
+                        <span class="text-slate-400 text-xs italic">Belum diperiksa dokter</span>
+                      @endif
+                    </td>
+                    <td class="py-3.5 px-3.5">
+                      @if(count($meds) > 0 || $rxStatus !== 'tidak_ada_resep')
+                        <div>
+                          @if($rxStatus === 'selesai')
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              ✓ Obat Selesai Dibuat
+                            </span>
+                            <small class="text-emerald-700 block text-[10.5px] mt-0.5">Diserahkan oleh: {{ $plan['pharmacist_name'] ?? 'Apoteker' }}</small>
+                          @elseif($rxStatus === 'sedang_diracik')
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              🧪 Sedang Diracik
+                            </span>
+                            <small class="text-amber-700 block text-[10.5px] mt-0.5">Apoteker: {{ $plan['pharmacist_name'] ?? 'Apoteker' }}</small>
+                          @else
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                              ⏳ Perlu Diproses Apoteker
+                            </span>
+                          @endif
+                          <small class="text-slate-500 block text-[10.5px]">{{ count($meds) }} jenis obat diresepkan</small>
+                        </div>
+                      @else
+                        <span class="text-slate-400 text-[11px]">Konsultasi saja (Tanpa obat)</span>
+                      @endif
+                    </td>
+                    <td class="py-3.5 px-3.5">
+                      <b class="text-slate-900 font-bold block">Rp {{ number_format((float)$consult->total_amount, 0, ',', '.') }}</b>
+                      @if($consult->payment_status === 'paid')
+                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full inline-block mt-0.5">✓ LUNAS</span>
+                      @else
+                        <span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full inline-block mt-0.5">MENUNGGU BAYAR</span>
+                      @endif
+                    </td>
+                    <td class="py-3.5 px-3.5 text-center">
+                      <button 
+                        type="button"
+                        onclick="showConsultationDetail({{ json_encode([
+                          'booking_code' => $consult->booking_code,
+                          'patient_name' => $consult->patient?->full_name ?? 'Pasien',
+                          'mrn' => $consult->patient?->mrn ?? '-',
+                          'doctor_name' => $consult->doctor?->nama_dokter ?? '-',
+                          'poli' => $consult->doctor?->poli?->nama_poli ?? $consult->doctor?->spesialisasi ?? 'Poli',
+                          'booking_date' => $consult->booking_date,
+                          'booking_time' => $consult->booking_time,
+                          'status' => $consult->status,
+                          'symptoms' => $consult->symptoms,
+                          'subjective' => $rec?->subjective ?? '-',
+                          'objective' => $rec?->objective ?? [],
+                          'primary_diagnosis' => $primaryDiag ?? 'Belum ada',
+                          'secondary_diagnosis' => $rec?->assessmen['secondary_diagnosis'] ?? '-',
+                          'therapy_plan' => $plan['clinical_action'] ?? '-',
+                          'medications' => $meds,
+                          'rx_status' => $rxStatus,
+                          'pharmacist_name' => $plan['pharmacist_name'] ?? 'Apoteker',
+                          'acc_at' => $plan['acc_at'] ?? '-',
+                          'completed_at' => $plan['completed_at'] ?? '-',
+                          'total_amount' => 'Rp ' . number_format((float)$consult->total_amount, 0, ',', '.'),
+                          'payment_status' => $consult->payment_status,
+                        ]) }})"
+                        class="px-3 py-1.5 rounded-lg bg-[#012D68] hover:bg-[#083E88] text-white text-[11px] font-bold shadow-xs transition-all cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <span>Detail Hasil</span>
+                      </button>
+                    </td>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="7" class="py-8 text-center text-slate-400">
+                      Belum ada data pemeriksaan pasien.
+                    </td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+          <div class="text-xs text-slate-500 pt-1">
+            Total rekam workflow: <b>{{ $consultations->count() }} Permintaan &amp; Pemeriksaan Pasien</b>
+          </div>
+        </div><!-- End #view-results -->
+
       </section>
 
     </main>
@@ -1296,6 +1470,95 @@
           <button type="submit" class="px-4 py-2 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white font-bold shadow-xs">Simpan ke Database</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Detail Hasil Pemeriksaan & Resep Farmasi (Administrator) -->
+  <div id="consultation-detail-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div>
+          <span id="dtl-booking-code" class="font-mono text-xs font-bold text-[#012D68] bg-blue-50 px-2 py-0.5 rounded border border-blue-100">#BK-0000</span>
+          <h3 class="text-base font-bold text-slate-900 mt-1" id="dtl-patient-title">Hasil Pemeriksaan Klinis &amp; Farmasi</h3>
+          <p class="text-[11px] text-slate-400">Arsip data lengkap untuk Administrator Klinik</p>
+        </div>
+        <button type="button" onclick="document.getElementById('consultation-detail-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <!-- Info Pasien & Dokter -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+          <div>
+            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Data Pasien</span>
+            <b class="text-slate-900 text-sm block" id="dtl-patient-name">-</b>
+            <span class="text-slate-500 block" id="dtl-patient-mrn">MRN: -</span>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Dokter Pemeriksa</span>
+            <b class="text-slate-900 text-sm block" id="dtl-doctor-name">-</b>
+            <span class="text-slate-500 block" id="dtl-doctor-poli">Poli: -</span>
+          </div>
+        </div>
+
+        <!-- Alur Status Workflow -->
+        <div class="p-3 bg-blue-50/60 rounded-xl border border-blue-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] text-blue-700 font-bold uppercase block">Status Pemeriksaan Dokter</span>
+            <b class="text-[#012D68] text-xs" id="dtl-exam-status">Selesai &amp; ACC Dokter</b>
+          </div>
+          <div>
+            <span class="text-[10px] text-purple-700 font-bold uppercase block">Status Resep Apoteker</span>
+            <b class="text-purple-900 text-xs" id="dtl-rx-status">Selesai Dibuat</b>
+          </div>
+          <div>
+            <span class="text-[10px] text-emerald-700 font-bold uppercase block">Status Pembayaran</span>
+            <b class="text-emerald-900 text-xs" id="dtl-pay-status">Lunas</b>
+          </div>
+        </div>
+
+        <!-- Rekam Medis SOAP -->
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <b class="text-xs text-slate-900 uppercase tracking-wide block border-b border-slate-100 pb-1.5 font-bold">1. Catatan Medis SOAP (Dokter)</b>
+          
+          <div>
+            <span class="text-[10.5px] font-bold text-slate-500 uppercase block">Subjektif (Keluhan &amp; Anamnesa):</span>
+            <p class="text-slate-800 bg-slate-50 p-2 rounded-lg mt-0.5" id="dtl-subjective">-</p>
+          </div>
+
+          <div>
+            <span class="text-[10.5px] font-bold text-slate-500 uppercase block">Asesmen / Diagnosis Utama:</span>
+            <p class="text-slate-900 font-bold bg-amber-50 border border-amber-100 p-2 rounded-lg mt-0.5" id="dtl-diagnosis">-</p>
+          </div>
+
+          <div>
+            <span class="text-[10.5px] font-bold text-slate-500 uppercase block">Rencana Tindakan Klinis:</span>
+            <p class="text-slate-800 bg-slate-50 p-2 rounded-lg mt-0.5" id="dtl-therapy">-</p>
+          </div>
+        </div>
+
+        <!-- Rincian Resep Obat yang Masuk ke Apoteker -->
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <b class="text-xs text-slate-900 uppercase tracking-wide font-bold">2. Rikues Resep Obat (Farmasi Apotek)</b>
+            <span class="text-[11px] text-slate-500" id="dtl-pharmacist-info">Apoteker: -</span>
+          </div>
+
+          <div id="dtl-meds-list" class="space-y-1.5">
+            <!-- Dynamic medicine items -->
+          </div>
+        </div>
+
+        <!-- Total Transaksi -->
+        <div class="flex items-center justify-between p-3.5 bg-slate-900 text-white rounded-xl">
+          <div>
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider block">Total Tagihan Konsultasi &amp; Resep</span>
+            <b class="text-base font-bold text-emerald-400" id="dtl-total-amount">Rp 0</b>
+          </div>
+          <button type="button" onclick="document.getElementById('consultation-detail-modal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-all">
+            Tutup
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
