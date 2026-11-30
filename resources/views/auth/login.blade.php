@@ -899,7 +899,8 @@
           </a>
         </p>
 
-        <!-- Demo Quick Access Section -->
+        <!-- Demo Quick Access Section (Local / Testing only) -->
+        @if (app()->environment(['local', 'testing']))
         <div class="demo-section">
 
           <div class="demo-title">
@@ -994,11 +995,16 @@
             </a>
 
           </div>
+        </div>
+        @endif
 
+        <div class="mt-4 text-center space-y-2">
+          <p class="text-xs text-slate-500">
+            Pasien baru? <a href="{{ route('register') }}" class="font-bold text-[#012D68] hover:underline">Daftar Akun Pasien</a>
+          </p>
           <a href="{{ route('home') }}" class="back-link">
             ← Kembali ke Beranda
           </a>
-
         </div>
       </div>
 

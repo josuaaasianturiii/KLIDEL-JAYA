@@ -16,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 class DoctorController extends Controller
 {
@@ -28,7 +29,7 @@ class DoctorController extends Controller
         $authUser = Auth::user();
 
         if (! $authUser) {
-            return Doctor::with('poli')->first();
+            return null;
         }
 
         // 1. Direct relationship user_id
@@ -58,7 +59,7 @@ class DoctorController extends Controller
                 ->first();
         }
 
-        return $doctor ?: Doctor::with('poli')->first();
+        return $doctor;
     }
 
     /**
@@ -238,6 +239,9 @@ class DoctorController extends Controller
         $authUser = Auth::user();
 
         $doctorModel = $this->resolveCurrentDoctor();
+        if (! $doctorModel) {
+            abort(403, 'Akun Anda belum terhubung dengan profil dokter di klinik.');
+        }
 
         $doctor = [
             'id' => $doctorModel?->id ?? 1,
@@ -361,6 +365,10 @@ class DoctorController extends Controller
     public function startExam(Request $request, string $queueId): RedirectResponse|JsonResponse
     {
         $doctorModel = $this->resolveCurrentDoctor();
+        if (! $doctorModel) {
+            abort(403, 'Akun Anda belum terhubung dengan profil dokter di klinik.');
+        }
+
         $queues = $this->getDoctorQueues($doctorModel);
 
         if (! isset($queues[$queueId])) {
@@ -424,6 +432,10 @@ class DoctorController extends Controller
         ]);
 
         $doctorModel = $this->resolveCurrentDoctor();
+        if (! $doctorModel) {
+            abort(403, 'Akun Anda belum terhubung dengan profil dokter di klinik.');
+        }
+
         $queues = $this->getDoctorQueues($doctorModel);
 
         if (! isset($queues[$queueId])) {
@@ -459,6 +471,12 @@ class DoctorController extends Controller
                     if (! $obatDb && $name) {
                         $cleanName = trim(explode('—', $name)[0]);
                         $obatDb = Obat::where('nama_obat', 'like', "%{$cleanName}%")->first();
+                    }
+
+                    if ($obatDb && $obatDb->stok < $qty) {
+                        throw ValidationException::withMessages([
+                            'medications_json' => "Stok obat {$obatDb->nama_obat} tidak mencukupi (tersedia: {$obatDb->stok}, diminta: {$qty}).",
+                        ]);
                     }
 
                     $itemHarga = isset($p['harga']) && (float) $p['harga'] > 0
@@ -663,5 +681,30 @@ class DoctorController extends Controller
             ]);
 
         return response()->json($obats);
+    }
+
+    /**
+     * Return lightweight queue summary for real-time polling in doctor dashboard.
+     */
+    public function queueSummary(): JsonResponse
+    {
+        $doctorModel = $this->resolveCurrentDoctor();
+        if (! $doctorModel) {
+            return response()->json(['total_count' => 0, 'waiting_count' => 0, 'in_progress_count' => 0], 403);
+        }
+
+        $waitingCount = Queue::whereHas('booking', fn ($q) => $q->where('doctor_id', $doctorModel->id))
+            ->where('status', 'waiting')
+            ->count();
+        $inProgressCount = Queue::whereHas('booking', fn ($q) => $q->where('doctor_id', $doctorModel->id))
+            ->where('status', 'in_progress')
+            ->count();
+        $totalCount = Queue::whereHas('booking', fn ($q) => $q->where('doctor_id', $doctorModel->id))->count();
+
+        return response()->json([
+            'total_count' => $totalCount,
+            'waiting_count' => $waitingCount,
+            'in_progress_count' => $inProgressCount,
+        ]);
     }
 }

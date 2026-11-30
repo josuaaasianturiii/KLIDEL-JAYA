@@ -30,6 +30,12 @@ Route::get('/login/dokter', [AuthController::class, 'showDoctorLoginForm'])
 Route::post('/login', [AuthController::class, 'login'])
     ->name('login.post');
 
+Route::get('/register', [AuthController::class, 'showRegisterForm'])
+    ->name('register');
+
+Route::post('/register', [AuthController::class, 'register'])
+    ->name('register.post');
+
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
@@ -46,28 +52,31 @@ Route::get('/', [HomeController::class, 'landing'])
 Route::middleware(['auth'])->group(function () {
     Route::get('/pasient', [HomeController::class, 'index'])
         ->name('patient.dashboard');
+
+    Route::get('/appointment-status', [HomeController::class, 'getAppointmentStatus'])
+        ->name('appointment.status');
+
+    Route::post('/booking', [HomeController::class, 'storeBooking'])
+        ->name('booking.store');
+
+    Route::post('/booking/{booking}/cancel', [HomeController::class, 'cancelBooking'])
+        ->name('booking.cancel');
+
+    Route::post('/booking/{booking}/reschedule', [HomeController::class, 'rescheduleBooking'])
+        ->name('booking.reschedule');
+
+    Route::post('/payment', [HomeController::class, 'processPayment'])
+        ->name('payment.process');
+
+    Route::get('/calendar', [HomeController::class, 'calendar'])
+        ->name('calendar');
+
+    Route::get('/calendar/data', [HomeController::class, 'calendarData'])
+        ->name('calendar.data');
+
+    Route::get('/rekam-medis', [HomeController::class, 'medicalRecords'])
+        ->name('rekam-medis');
 });
-
-Route::get('/appointment-status', [HomeController::class, 'getAppointmentStatus'])
-    ->name('appointment.status');
-
-Route::post('/booking', [HomeController::class, 'storeBooking'])
-    ->name('booking.store');
-
-Route::post('/booking/{booking}/cancel', [HomeController::class, 'cancelBooking'])
-    ->name('booking.cancel');
-
-Route::post('/payment', [HomeController::class, 'processPayment'])
-    ->name('payment.process');
-
-Route::get('/calendar', [HomeController::class, 'calendar'])
-    ->name('calendar');
-
-Route::get('/calendar/data', [HomeController::class, 'calendarData'])
-    ->name('calendar.data');
-
-Route::get('/rekam-medis', [HomeController::class, 'medicalRecords'])
-    ->name('rekam-medis');
 
 // =====================================================
 // USER PROFILE ROUTES (Protected by auth)
@@ -100,11 +109,17 @@ Route::middleware(['doctor'])
         Route::post('/queue/{queueId}/start', [DoctorController::class, 'startExam'])
             ->name('queue.start');
 
+        Route::post('/queue/{queueId}/terima', [DoctorController::class, 'startExam'])
+            ->name('terimaPeriksa');
+
         Route::post('/soap/{queueId}', [DoctorController::class, 'saveSoap'])
             ->name('saveSoap');
 
         Route::get('/obat/search', [DoctorController::class, 'searchObat'])
             ->name('obat.search');
+
+        Route::get('/queue-summary', [DoctorController::class, 'queueSummary'])
+            ->name('queueSummary');
     });
 
 // =====================================================
@@ -146,6 +161,7 @@ Route::middleware(['apoteker'])
         Route::post('/selesaikan-opname', [ApotekerController::class, 'selesaikanOpname'])->name('selesaikanOpname');
         Route::post('/resep/{bookingId}/acc', [ApotekerController::class, 'accResep'])->name('resep.acc');
         Route::post('/resep/{bookingId}/selesai', [ApotekerController::class, 'selesaiResep'])->name('resep.selesai');
+        Route::get('/order-summary', [ApotekerController::class, 'orderSummary'])->name('orderSummary');
     });
 
 // =====================================================

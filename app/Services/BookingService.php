@@ -303,6 +303,112 @@ class BookingService
     }
 
     /**
+     * Reschedule an existing booking to a new date/time with collision & schedule checks.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    public function rescheduleBooking(Booking $booking, array $data, ?User $user = null): Booking
+    {
+        if ($user && ! $user->isAdmin()) {
+            $patient = Patient::where('user_id', $user->id)->first();
+            if ($booking->patient_id !== $patient?->id && $booking->patient?->phone !== $user->phone) {
+                abort(403, 'Anda tidak memiliki hak untuk mengubah jadwal booking ini.');
+            }
+        }
+
+        if (in_array($booking->status, ['completed', 'cancelled', 'batal'], true)) {
+            throw ValidationException::withMessages([
+                'booking' => 'Booking yang sudah selesai atau dibatalkan tidak dapat diubah jadwalnya.',
+            ]);
+        }
+
+        $doctor = Doctor::with('schedules')->findOrFail($booking->doctor_id);
+        $bookingDate = Carbon::parse($data['booking_date'])->toDateString();
+        $today = Carbon::today()->toDateString();
+
+        if ($bookingDate < $today) {
+            throw ValidationException::withMessages([
+                'booking_date' => 'Tanggal jadwal baru tidak boleh di masa lalu.',
+            ]);
+        }
+
+        $times = $this->parseBookingTimes(
+            $data['jam_mulai'] ?? null,
+            $data['jam_selesai'] ?? null,
+            $data['booking_time'] ?? null
+        );
+        $jamMulai = $times['jam_mulai'];
+        $jamSelesai = $times['jam_selesai'];
+        $slotDisplay = ! empty($data['booking_time']) ? $data['booking_time'] : $times['display'];
+
+        if (! app()->runningUnitTests() && $bookingDate === $today && $jamSelesai <= Carbon::now()->format('H:i:s')) {
+            throw ValidationException::withMessages([
+                'booking_time' => 'Jam konsultasi yang dipilih sudah terlewati untuk hari ini.',
+            ]);
+        }
+
+        $dateCarbon = Carbon::parse($bookingDate);
+        $dayName = $dateCarbon->translatedFormat('l');
+        $englishDay = $dateCarbon->format('l');
+
+        /** @var Schedule|null $schedule */
+        $schedule = $doctor->schedules->first(function (Schedule $s) use ($dayName, $englishDay) {
+            return $s->appliesToDay($dayName) || $s->appliesToDay($englishDay);
+        }) ?: Schedule::where('doctor_id', $doctor->id)->first();
+
+        if ($schedule && ! empty($schedule->jam_mulai) && ! empty($schedule->jam_selesai)) {
+            $schedStart = date('H:i:s', strtotime($schedule->jam_mulai));
+            $schedEnd = date('H:i:s', strtotime($schedule->jam_selesai));
+
+            if ($jamMulai < $schedStart || $jamSelesai > $schedEnd) {
+                throw ValidationException::withMessages([
+                    'jam_mulai' => 'Jam booking berada di luar jam praktik dokter ('.substr($schedStart, 0, 5).' - '.substr($schedEnd, 0, 5).').',
+                ]);
+            }
+        }
+
+        return DB::transaction(function () use ($booking, $doctor, $schedule, $bookingDate, $jamMulai, $jamSelesai, $slotDisplay) {
+            Doctor::where('id', $doctor->id)->lockForUpdate()->first();
+
+            $conflictingBooking = Booking::where('doctor_id', $doctor->id)
+                ->where('id', '!=', $booking->id)
+                ->whereDate('booking_date', $bookingDate)
+                ->whereNotIn('status', ['cancelled', 'batal'])
+                ->where(function ($q) use ($jamMulai, $jamSelesai) {
+                    $q->where('jam_mulai', '<', $jamSelesai)
+                        ->where('jam_selesai', '>', $jamMulai);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($conflictingBooking) {
+                throw ValidationException::withMessages([
+                    'jam_mulai' => 'Jadwal bentrok dengan pasien lain pada tanggal dan jam tersebut. Silakan pilih jam lain.',
+                ]);
+            }
+
+            $booking->update([
+                'schedule_id' => $schedule?->id ?? $booking->schedule_id,
+                'booking_date' => $bookingDate,
+                'booking_time' => $slotDisplay,
+                'jam_mulai' => $jamMulai,
+                'jam_selesai' => $jamSelesai,
+            ]);
+
+            if ($booking->queue) {
+                $booking->queue->update([
+                    'queue_date' => $bookingDate,
+                    'time_slot' => $slotDisplay,
+                ]);
+            }
+
+            return $booking->fresh(['doctor', 'queue', 'patient']);
+        });
+    }
+
+    /**
      * Build calendar events & slots overview for a doctor or all doctors on a specific date / month.
      *
      * @return array<string, mixed>

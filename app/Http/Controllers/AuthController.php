@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
@@ -51,6 +54,60 @@ class AuthController extends Controller
         }
 
         return view('auth.login', ['initialRole' => 'doctor']);
+    }
+
+    /**
+     * Display the patient registration view.
+     */
+    public function showRegisterForm(): View|RedirectResponse
+    {
+        if (Auth::check()) {
+            return redirect()->route('patient.dashboard');
+        }
+
+        return view('auth.register');
+    }
+
+    /**
+     * Register a new patient user and create their linked Patient record.
+     */
+    public function register(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['required', 'string', 'max:30'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $user = DB::transaction(function () use ($validated) {
+            $newUser = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'user',
+            ]);
+
+            do {
+                $mrn = '#GM-'.str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
+            } while (Patient::where('mrn', $mrn)->exists());
+
+            Patient::create([
+                'user_id' => $newUser->id,
+                'full_name' => $newUser->name,
+                'phone' => $validated['phone'],
+                'mrn' => $mrn,
+            ]);
+
+            return $newUser;
+        });
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('patient.dashboard')
+            ->with('success', 'Pendaftaran berhasil! Selamat datang di Klinik Maristella, '.$user->name);
     }
 
     /**
@@ -101,6 +158,10 @@ class AuthController extends Controller
      */
     public function quickLogin(string $role): RedirectResponse
     {
+        if (! app()->environment(['local', 'testing'])) {
+            abort(404);
+        }
+
         $email = match ($role) {
             'admin' => 'admin@aihealth.com',
             'lina' => 'lina@aihealth.com',

@@ -23,6 +23,7 @@
         bookingStore: "{{ route('booking.store') }}",
         appointmentStatus: "{{ route('appointment.status') }}",
         paymentProcess: "{{ route('payment.process') }}",
+        calendarData: "{{ route('calendar.data') }}",
     };
 </script>
 <div class="relative w-full min-h-screen">

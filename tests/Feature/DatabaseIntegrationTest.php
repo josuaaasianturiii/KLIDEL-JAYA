@@ -71,10 +71,11 @@ class DatabaseIntegrationTest extends TestCase
     public function test_patient_can_store_booking_via_api(): void
     {
         $this->seed(DatabaseSeeder::class);
+        $patientUser = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
 
         $doctor = Doctor::first();
 
-        $response = $this->postJson(route('booking.store'), [
+        $response = $this->actingAs($patientUser)->postJson(route('booking.store'), [
             'patient_name' => 'Sinta Maharani',
             'phone' => '0812-3456-7890',
             'symptoms' => 'Demam dan flu sejak kemarin malam.',
@@ -127,7 +128,8 @@ class DatabaseIntegrationTest extends TestCase
      */
     public function test_automatic_examination_status_and_doctor_examination_trigger(): void
     {
-        $response = $this->getJson(route('appointment.status'));
+        $patientUser = User::factory()->create(['role' => 'user']);
+        $response = $this->actingAs($patientUser)->getJson(route('appointment.status'));
 
         $response->assertOk();
         $response->assertJsonStructure([
@@ -160,7 +162,8 @@ class DatabaseIntegrationTest extends TestCase
         ]);
 
         // 1. Patient books a new appointment
-        $bookingResponse = $this->postJson(route('booking.store'), [
+        $patientUser = User::factory()->create(['role' => 'user']);
+        $bookingResponse = $this->actingAs($patientUser)->postJson(route('booking.store'), [
             'patient_name' => 'Rina Anggraini',
             'phone' => '0812-9988-1122',
             'symptoms' => 'Demam dan pusing 2 hari',
@@ -180,6 +183,7 @@ class DatabaseIntegrationTest extends TestCase
 
         // 3. Doctor examines the patient
         $doctorUser = User::factory()->create(['role' => 'doctor']);
+        $doctor->update(['user_id' => $doctorUser->id]);
         $soapResponse = $this->actingAs($doctorUser)->post(route('doctor.saveSoap', 'Q-001'), [
             'subjective' => 'Pasien mengeluh demam tinggi dan pusing.',
             'primary_diagnosis' => 'A90 - Dengue fever',
@@ -188,7 +192,7 @@ class DatabaseIntegrationTest extends TestCase
         $soapResponse->assertRedirect();
 
         // 4. Status should now automatically be 'after' (doctor HAS examined!)
-        $statusAfter = $this->getJson(route('appointment.status'));
+        $statusAfter = $this->actingAs($patientUser)->getJson(route('appointment.status'));
         $statusAfter->assertOk();
         $statusAfter->assertJson([
             'success' => true,
@@ -197,7 +201,7 @@ class DatabaseIntegrationTest extends TestCase
         ]);
 
         // 5. Patient pays the bill -> payment saved to database & card transitions to 'welcome'
-        $payResponse = $this->postJson(route('payment.process'), [
+        $payResponse = $this->actingAs($patientUser)->postJson(route('payment.process'), [
             'invoice_number' => '#BILL00124',
             'amount' => 435.00,
             'tariff_plan' => 'with_medicine',
@@ -211,12 +215,12 @@ class DatabaseIntegrationTest extends TestCase
 
         $this->assertDatabaseHas('payments', [
             'invoice_number' => '#BILL00124',
-            'amount' => 435.00,
+            'amount' => 150020.00,
             'status' => 'confirmed',
         ]);
 
         // 6. Verify status endpoint reports 'welcome'
-        $statusWelcome = $this->getJson(route('appointment.status'));
+        $statusWelcome = $this->actingAs($patientUser)->getJson(route('appointment.status'));
         $statusWelcome->assertOk();
         $statusWelcome->assertJson([
             'mode' => 'welcome',
@@ -403,10 +407,10 @@ class DatabaseIntegrationTest extends TestCase
             'mode' => 'welcome',
         ]);
 
-        // Verify payment is saved to payments table
+        // Verify payment is saved to payments table using authoritative server total_amount
         $this->assertDatabaseHas('payments', [
             'booking_id' => $bookingId,
-            'amount' => 435.00,
+            'amount' => 450000.00,
             'status' => 'confirmed',
         ]);
 

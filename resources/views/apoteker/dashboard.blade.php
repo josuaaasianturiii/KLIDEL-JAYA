@@ -1949,6 +1949,24 @@
     document.addEventListener('DOMContentLoaded', () => {
       render();
       applyResepFilter();
+
+      // Real-time polling for incoming doctor prescriptions
+      let knownOrderTotal = {{ $orders->count() }};
+      let knownPerluCount = {{ $stats['perlu_count'] ?? 0 }};
+      setInterval(async () => {
+        try {
+          const activeEl = document.activeElement;
+          const isTyping = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+          if (isTyping || document.querySelector('.modal.open')) return;
+
+          const res = await fetch("{{ route('apoteker.orderSummary') }}", { headers: { 'Accept': 'application/json' } });
+          if (!res.ok) return;
+          const summary = await res.json();
+          if (summary.total_count > knownOrderTotal || summary.perlu_count > knownPerluCount) {
+            window.location.reload();
+          }
+        } catch (_) {}
+      }, 15000);
     });
   </script>
 

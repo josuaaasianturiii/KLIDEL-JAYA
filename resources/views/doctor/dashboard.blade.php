@@ -1503,6 +1503,24 @@
         } catch (e) {}
       @endif
 
+      // Real-time polling for new incoming patient queues
+      let knownQueueTotal = {{ isset($queues['Q-NONE']) ? 0 : count($queues) }};
+      let knownWaitingCount = {{ collect($queues)->where('status', 'waiting')->count() }};
+      setInterval(async () => {
+        try {
+          const activeEl = document.activeElement;
+          const isTyping = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+          if (isTyping) return;
+
+          const res = await fetch("{{ route('doctor.queueSummary') }}", { headers: { 'Accept': 'application/json' } });
+          if (!res.ok) return;
+          const summary = await res.json();
+          if (summary.total_count > knownQueueTotal || summary.waiting_count > knownWaitingCount) {
+            window.location.reload();
+          }
+        } catch (_) {}
+      }, 15000);
+
     });
 
   </script>

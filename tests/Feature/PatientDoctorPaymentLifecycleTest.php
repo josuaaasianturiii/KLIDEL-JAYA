@@ -37,7 +37,8 @@ class PatientDoctorPaymentLifecycleTest extends TestCase
         $doctor = Doctor::where('nama_dokter', 'like', '%Anaya%')->first();
         $this->assertNotNull($doctor);
 
-        $bookingResponse = $this->postJson('/booking', [
+        $patientUser = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
+        $bookingResponse = $this->actingAs($patientUser)->postJson('/booking', [
             'patient_name' => 'Budi Lifecycle Test',
             'phone' => '0812-3344-9999',
             'symptoms' => 'Nyeri migrain kepala sebelah kiri dan vertigo',
@@ -108,7 +109,7 @@ class PatientDoctorPaymentLifecycleTest extends TestCase
         // -------------------------------------------------------------
         // STEP 5: Pasien selesai membayar (Processes payment & switches to 'welcome')
         // -------------------------------------------------------------
-        $paymentResponse = $this->postJson('/payment', [
+        $paymentResponse = $this->actingAs($patientUser)->postJson('/payment', [
             'booking_id' => $bookingId,
             'invoice_number' => $bookingCode,
             'tariff_plan' => 'with_medicine',
@@ -122,7 +123,7 @@ class PatientDoctorPaymentLifecycleTest extends TestCase
             ->assertJsonPath('mode', 'welcome');
 
         // Verification: Home page returns to 'welcome' card
-        $welcomeStatus = $this->getJson('/appointment-status');
+        $welcomeStatus = $this->actingAs($patientUser)->getJson('/appointment-status');
         $welcomeStatus->assertStatus(200)
             ->assertJsonPath('mode', 'welcome');
 
@@ -158,7 +159,8 @@ class PatientDoctorPaymentLifecycleTest extends TestCase
         $doctor = Doctor::first();
         $this->assertNotNull($doctor);
 
-        $bookingRes = $this->postJson('/booking', [
+        $patientUser = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
+        $bookingRes = $this->actingAs($patientUser)->postJson('/booking', [
             'patient_name' => 'Dewi workflow Test',
             'phone' => '0813-8899-7711',
             'symptoms' => 'Batuk berdahak dan demam tinggi',

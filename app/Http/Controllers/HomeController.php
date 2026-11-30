@@ -318,8 +318,8 @@ class HomeController extends Controller
                 ->first();
         }
 
-        // 4. Global clinic state: look at the clinic's LATEST booking
-        if (! $booking) {
+        // 4. For unauthenticated/system contexts only: do not leak other patients' bookings to logged-in patients
+        if (! $booking && ! $authUser) {
             $booking = Booking::with(['doctor', 'patient', 'medicalRecord'])
                 ->latest('id')
                 ->first();
@@ -534,36 +534,48 @@ class HomeController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
+        $authUser = auth()->user();
+        $patient = null;
+        if ($authUser && Schema::hasTable('patients')) {
+            $patient = Patient::where('user_id', $authUser->id)->latest('id')->first();
+        }
+
         $booking = null;
         if (! empty($validated['booking_id']) && Schema::hasTable('bookings')) {
-            $booking = Booking::with(['patient', 'doctor'])->find($validated['booking_id']);
+            $booking = Booking::with(['patient', 'doctor', 'medicalRecord'])->find($validated['booking_id']);
         }
 
         if (! $booking && ! empty($validated['invoice_number']) && Schema::hasTable('bookings')) {
-            $booking = Booking::with(['patient', 'doctor'])->where('booking_code', $validated['invoice_number'])->first();
+            $booking = Booking::with(['patient', 'doctor', 'medicalRecord'])->where('booking_code', $validated['invoice_number'])->first();
         }
 
         if (! $booking && session('last_examined_booking_id') && Schema::hasTable('bookings')) {
-            $booking = Booking::with(['patient', 'doctor'])->find(session('last_examined_booking_id'));
+            $booking = Booking::with(['patient', 'doctor', 'medicalRecord'])->find(session('last_examined_booking_id'));
         }
 
         if (! $booking && session('current_booking_id') && Schema::hasTable('bookings')) {
-            $booking = Booking::with(['patient', 'doctor'])->find(session('current_booking_id'));
+            $booking = Booking::with(['patient', 'doctor', 'medicalRecord'])->find(session('current_booking_id'));
         }
 
-        if (! $booking && Schema::hasTable('bookings')) {
-            $booking = Booking::with(['patient', 'doctor'])
-                ->where('status', 'completed')
+        if (! $booking && $patient && Schema::hasTable('bookings')) {
+            $booking = Booking::with(['patient', 'doctor', 'medicalRecord'])
+                ->where('patient_id', $patient->id)
                 ->where('payment_status', 'unpaid')
                 ->latest('id')
-                ->first();
+                ->first()
+                ?: Booking::with(['patient', 'doctor', 'medicalRecord'])
+                    ->where('patient_id', $patient->id)
+                    ->latest('id')
+                    ->first();
         }
 
-        if (! $booking && Schema::hasTable('bookings')) {
-            $booking = Booking::with(['patient', 'doctor'])->latest('id')->first();
+        if ($booking && $authUser && ! $authUser->isAdmin() && $booking->patient?->user_id && (int) $booking->patient->user_id !== (int) $authUser->id) {
+            abort(403, 'Anda tidak berwenang memproses pembayaran tagihan ini.');
         }
 
-        $amount = (float) ($validated['amount'] ?? ($booking?->total_amount ?? 435000.00));
+        $amount = $booking
+            ? (float) ($booking->total_amount ?: 180000.00)
+            : (float) ($validated['amount'] ?? 435000.00);
         $tariffPlan = $validated['tariff_plan'] ?? ($booking?->tariff_plan ?? 'with_medicine');
         $paymentMethod = $validated['payment_method'] ?? 'cash';
         $invoiceNumber = $validated['invoice_number'] ?? ($booking?->booking_code ?? '#BILL00124');
@@ -575,7 +587,7 @@ class HomeController extends Controller
                 'patient_id' => $booking?->patient_id,
                 'doctor_id' => $booking?->doctor_id,
                 'invoice_number' => $invoiceNumber,
-                'patient_name' => $booking?->patient?->full_name ?? auth()->user()?->name ?? 'Rina Anggraini',
+                'patient_name' => $booking?->patient?->full_name ?? $authUser?->name ?? 'Pasien',
                 'doctor_name' => $booking?->doctor?->nama_dokter ?? 'Dr. Saran Mitchell',
                 'service_type' => $booking?->doctor?->spesialisasi ?? 'Orthopedics',
                 'payment_method' => $paymentMethod,
@@ -593,7 +605,7 @@ class HomeController extends Controller
         if ($booking) {
             $booking->update([
                 'payment_status' => 'paid',
-                'status' => 'completed',
+                'status' => ($booking->status === 'completed' || $booking->medicalRecord) ? 'completed' : $booking->status,
                 'total_amount' => $amount,
                 'tariff_plan' => $tariffPlan,
             ]);
@@ -660,6 +672,31 @@ class HomeController extends Controller
             'success' => true,
             'message' => 'Jadwal booking berhasil dibatalkan. Slot jam kini kembali kosong.',
             'booking' => $cancelledBooking,
+        ]);
+    }
+
+    /**
+     * Reschedule an existing consultation booking.
+     */
+    public function rescheduleBooking(Request $request, Booking $booking, BookingService $bookingService): JsonResponse
+    {
+        $validated = $request->validate([
+            'booking_date' => ['required', 'date', 'after_or_equal:today'],
+            'booking_time' => ['nullable', 'string'],
+            'jam_mulai' => ['nullable', 'string'],
+            'jam_selesai' => ['nullable', 'string'],
+        ], [
+            'booking_date.required' => 'Tanggal jadwal baru wajib diisi.',
+            'booking_date.after_or_equal' => 'Tanggal jadwal baru tidak boleh di masa lalu.',
+        ]);
+
+        $updatedBooking = $bookingService->rescheduleBooking($booking, $validated, auth()->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jadwal konsultasi berhasil diubah.',
+            'booking' => $updatedBooking,
+            'queue' => $updatedBooking->queue,
         ]);
     }
 

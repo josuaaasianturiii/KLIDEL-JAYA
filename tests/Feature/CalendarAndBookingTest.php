@@ -18,6 +18,8 @@ class CalendarAndBookingTest extends TestCase
     {
         parent::setUp();
         $this->artisan('db:seed');
+        $user = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
+        $this->actingAs($user);
     }
 
     /**

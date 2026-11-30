@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\MedicalRecord;
 use App\Models\Obat;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ApotekerController extends Controller
 {
@@ -373,10 +375,73 @@ class ApotekerController extends Controller
      */
     public function selesaiResep(Request $request, int $bookingId): JsonResponse|RedirectResponse
     {
-        $booking = Booking::with('medicalRecord', 'patient')->findOrFail($bookingId);
-        $record = $booking->medicalRecord;
+        $booking = Booking::with('patient')->findOrFail($bookingId);
 
-        if (! $record) {
+        $result = DB::transaction(function () use ($bookingId) {
+            $record = MedicalRecord::where('booking_id', $bookingId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $record) {
+                return ['status' => 'not_found'];
+            }
+
+            $plan = $record->plan ?? [];
+            if (($plan['prescription_status'] ?? null) === 'selesai') {
+                return ['status' => 'already_completed'];
+            }
+
+            $medications = $plan['medications'] ?? [];
+            $resolvedItems = [];
+
+            foreach ($medications as $med) {
+                $obat = null;
+                if (! empty($med['kode_obat'])) {
+                    $obat = Obat::where('kode_obat', $med['kode_obat'])->lockForUpdate()->first();
+                }
+                if (! $obat && ! empty($med['name'])) {
+                    $cleanName = trim(explode('—', $med['name'])[0]);
+                    $cleanName = trim(explode('-', $cleanName)[0]);
+                    $cleanName = trim(explode('(', $cleanName)[0]);
+                    $obat = Obat::where('nama_obat', 'like', "%{$cleanName}%")->lockForUpdate()->first();
+                }
+
+                if ($obat) {
+                    $qty = max(1, (int) ($med['quantity'] ?? $med['qty'] ?? 10));
+                    if ($obat->stok < $qty) {
+                        return [
+                            'status' => 'insufficient_stock',
+                            'message' => "Stok obat {$obat->nama_obat} tidak mencukupi (tersedia: {$obat->stok}, dibutuhkan: {$qty}).",
+                        ];
+                    }
+
+                    $resolvedItems[] = ['obat' => $obat, 'qty' => $qty];
+                }
+            }
+
+            $deductedItems = [];
+            foreach ($resolvedItems as $item) {
+                /** @var Obat $obat */
+                $obat = $item['obat'];
+                $qty = $item['qty'];
+                $obat->update(['stok' => $obat->stok - $qty]);
+                $deductedItems[] = "{$obat->nama_obat} (-{$qty})";
+            }
+
+            $plan['prescription_status'] = 'selesai';
+            $plan['completed_at'] = now()->format('Y-m-d H:i');
+            $plan['pharmacist_name'] = Auth::user()?->name ?? 'Apoteker';
+
+            $record->plan = $plan;
+            $record->save();
+
+            return [
+                'status' => 'ok',
+                'deducted' => $deductedItems,
+            ];
+        });
+
+        if ($result['status'] === 'not_found') {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => 'Rekam medis tidak ditemukan.'], 404);
             }
@@ -384,41 +449,25 @@ class ApotekerController extends Controller
             return back()->with('error', 'Rekam medis tidak ditemukan.');
         }
 
-        $plan = $record->plan ?? [];
-        $plan['prescription_status'] = 'selesai';
-        $plan['completed_at'] = now()->format('Y-m-d H:i');
-        $plan['pharmacist_name'] = Auth::user()?->name ?? 'Apoteker';
-
-        $record->plan = $plan;
-        $record->save();
-
-        // Potong stok obat di database obats
-        $medications = $plan['medications'] ?? [];
-        $deductedItems = [];
-
-        foreach ($medications as $med) {
-            $obat = null;
-            if (! empty($med['kode_obat'])) {
-                $obat = Obat::where('kode_obat', $med['kode_obat'])->first();
-            }
-            if (! $obat && ! empty($med['name'])) {
-                $cleanName = trim(explode('—', $med['name'])[0]);
-                $cleanName = trim(explode('-', $cleanName)[0]);
-                $cleanName = trim(explode('(', $cleanName)[0]);
-                $obat = Obat::where('nama_obat', 'like', "%{$cleanName}%")->first();
+        if ($result['status'] === 'already_completed') {
+            $msg = 'Resep pasien ini sudah diselesaikan sebelumnya.';
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 409);
             }
 
-            if ($obat) {
-                $qty = (int) ($med['quantity'] ?? $med['qty'] ?? 10);
-                $oldStock = $obat->stok;
-                $newStock = max(0, $oldStock - $qty);
-                $obat->update(['stok' => $newStock]);
-                $deductedItems[] = "{$obat->nama_obat} (-{$qty})";
+            return back()->with('warning', $msg);
+        }
+
+        if ($result['status'] === 'insufficient_stock') {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $result['message']], 422);
             }
+
+            return back()->with('error', $result['message']);
         }
 
         $patientName = $booking->patient?->full_name ?? 'Pasien';
-        $deductMsg = count($deductedItems) > 0 ? ' Stok berkurang: '.implode(', ', $deductedItems) : '';
+        $deductMsg = count($result['deducted']) > 0 ? ' Stok berkurang: '.implode(', ', $result['deducted']) : '';
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -429,5 +478,29 @@ class ApotekerController extends Controller
         }
 
         return back()->with('success', "Obat untuk pasien {$patientName} selesai diracik dan diserahkan!{$deductMsg}");
+    }
+
+    /**
+     * Return lightweight prescription order counts for real-time polling in apoteker dashboard.
+     */
+    public function orderSummary(): JsonResponse
+    {
+        $orders = Booking::with('medicalRecord')
+            ->whereHas('medicalRecord')
+            ->get()
+            ->filter(function ($booking) {
+                $meds = $booking->medicalRecord?->plan['medications'] ?? [];
+
+                return is_array($meds) && count($meds) > 0;
+            });
+
+        $perluCount = $orders->filter(fn ($o) => ($o->medicalRecord?->plan['prescription_status'] ?? 'perlu_diproses') === 'perlu_diproses')->count();
+        $diracikCount = $orders->filter(fn ($o) => ($o->medicalRecord?->plan['prescription_status'] ?? 'perlu_diproses') === 'sedang_diracik')->count();
+
+        return response()->json([
+            'total_count' => $orders->count(),
+            'perlu_count' => $perluCount,
+            'diracik_count' => $diracikCount,
+        ]);
     }
 }

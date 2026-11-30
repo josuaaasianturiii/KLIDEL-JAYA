@@ -202,6 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       currentDoctor = extractDoctorData(card);
       updateDesktopPanel(currentDoctor);
+      syncBookedSlotsForDoctorAndDate();
 
       // On mobile view (< 768px), open bottom sheet
       if (window.innerWidth < 1024) {
@@ -216,6 +217,30 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   const dayNamesShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  let bookedTimeRanges = [];
+
+  async function syncBookedSlotsForDoctorAndDate() {
+    if (!currentDoctor?.id || !selectedFullDate) return;
+    try {
+      const baseUrl = window.clinicRoutes?.calendarData || '/calendar/data';
+      const url = `${baseUrl}?doctor_id=${encodeURIComponent(currentDoctor.id)}&date=${encodeURIComponent(selectedFullDate)}`;
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) return;
+      const data = await res.json();
+      const bookings = Array.isArray(data.bookings) ? data.bookings : [];
+      bookedTimeRanges = bookings
+        .filter(b => b.status !== 'cancelled' && b.status !== 'batal')
+        .map(b => ({
+          start: (b.jam_mulai || b.booking_time || '').slice(0, 5),
+          end: (b.jam_selesai || '').slice(0, 5),
+        }))
+        .filter(r => r.start && r.end);
+      updateTimeSlotsAvailability(selectedIsToday);
+    syncBookedSlotsForDoctorAndDate();
+    } catch (_) {
+      // Non-blocking UI sync
+    }
+  }
 
   function updateTimeSlotsAvailability(isToday) {
     const currentHour = new Date().getHours();
@@ -225,20 +250,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     allSlotPills.forEach(pill => {
       const slotHour = parseInt(pill.dataset.hour, 10);
+      const slotStart = (pill.dataset.start || pill.dataset.time || '').slice(0, 5);
+      const slotEnd = (pill.dataset.end || '').slice(0, 5) || `${String(slotHour + 1).padStart(2, '0')}:00`;
       const isPast = isToday && (slotHour <= currentHour);
+      const isBooked = bookedTimeRanges.some(r => slotStart < r.end && slotEnd > r.start);
 
-      if (isPast) {
+      if (isPast || isBooked) {
         pill.classList.add('disabled', 'opacity-40', 'cursor-not-allowed', 'pointer-events-none');
         pill.classList.remove('active');
         pill.setAttribute('disabled', 'disabled');
         pill.setAttribute('aria-disabled', 'true');
-        pill.dataset.isPast = '1';
-        pill.title = 'Jam ini sudah terlewati';
+        pill.dataset.isPast = isPast ? '1' : '0';
+        pill.dataset.isBooked = isBooked ? '1' : '0';
+        pill.title = isPast ? 'Jam ini sudah terlewati' : 'Jam ini sudah dibooking pasien lain';
       } else {
         pill.classList.remove('disabled', 'opacity-40', 'cursor-not-allowed', 'pointer-events-none');
         pill.removeAttribute('disabled');
         pill.removeAttribute('aria-disabled');
         pill.dataset.isPast = '0';
+        pill.dataset.isBooked = '0';
         pill.title = pill.dataset.time;
 
         if (!firstValidSlot) firstValidSlot = pill.dataset.time;
@@ -251,13 +281,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     allSlotPills.forEach(pill => {
-      if (pill.dataset.time === selectedTime && pill.dataset.isPast !== '1') {
+      if (pill.dataset.time === selectedTime && pill.dataset.isPast !== '1' && pill.dataset.isBooked !== '1') {
         pill.classList.add('active');
       } else {
         pill.classList.remove('active');
       }
     });
   }
+
+  syncBookedSlotsForDoctorAndDate();
 
   function handleDayPillClick(btn) {
     if (btn.disabled || btn.classList.contains('disabled') || btn.dataset.isPast === '1') {
@@ -279,6 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     updateTimeSlotsAvailability(selectedIsToday);
+    syncBookedSlotsForDoctorAndDate();
 
     if (modalDocSchedule) {
       modalDocSchedule.textContent = `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
@@ -405,6 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Update time slots
     updateTimeSlotsAvailability(selectedIsToday);
+    syncBookedSlotsForDoctorAndDate();
   }
 
   // Initial event bindings for day and slot buttons
@@ -723,6 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Show Rich Success Toast
         showToast(`Pendaftaran Berhasil! Sesi dengan ${currentDoctor.name} dijadwalkan pada ${selectedDayName} ${selectedDate} · ${selectedTime} WIB (${durationVal})`);
+        syncBookedSlotsForDoctorAndDate();
 
         // Reset button
         btnConfirmBooking.disabled = false;
