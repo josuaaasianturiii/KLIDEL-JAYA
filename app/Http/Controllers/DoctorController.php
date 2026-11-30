@@ -355,8 +355,50 @@ class DoctorController extends Controller
     }
 
     /**
+     * Terima Permintaan & Mulai Periksa Pasien
+     * (Logika Langkah 2: Dokter menerima permintaan dan memeriksa pasien).
+     */
+    public function startExam(Request $request, string $queueId): RedirectResponse|JsonResponse
+    {
+        $doctorModel = $this->resolveCurrentDoctor();
+        $queues = $this->getDoctorQueues($doctorModel);
+
+        if (! isset($queues[$queueId])) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Data antrean tidak ditemukan.'], 404);
+            }
+
+            return back()->with('error', 'Data antrean tidak ditemukan atau bukan wewenang Anda.');
+        }
+
+        $queueData = $queues[$queueId];
+
+        if (! empty($queueData['db_id'])) {
+            Queue::where('id', $queueData['db_id'])->update(['status' => 'in_progress']);
+        }
+
+        if (! empty($queueData['booking_id'])) {
+            Booking::where('id', $queueData['booking_id'])->update(['status' => 'in_progress']);
+        }
+
+        $patientName = $queueData['patient']['name'] ?? 'Pasien';
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Pemeriksaan pasien {$patientName} dimulai.",
+                'queue_id' => $queueId,
+                'status' => 'in_progress',
+            ]);
+        }
+
+        return redirect()->route('doctor.dashboard', ['queue_id' => $queueId])
+            ->with('success', "Permintaan diterima! Anda sedang memeriksa pasien {$patientName}.");
+    }
+
+    /**
      * Save SOAP Medical Record & Complete Examination
-     * (Use Case 3: Isi Rekam Medis SOAP).
+     * (Logika Langkah 3: Dokter membuat ACC pemeriksaan & teruskan resep ke Apoteker).
      */
     public function saveSoap(
         Request $request,
@@ -378,6 +420,7 @@ class DoctorController extends Controller
             'therapy_plan' => ['nullable', 'string'],
             'medications_json' => ['nullable', 'string'],
             'return_date' => ['nullable', 'string'],
+            'consultation_fee' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $doctorModel = $this->resolveCurrentDoctor();
@@ -473,7 +516,9 @@ class DoctorController extends Controller
         }
 
         $hasMedicine = ! empty($meds) && ! $forceConsultOnly;
-        $consultationFee = (float) ($doctorModel?->price_num ?? 180000.00);
+        $consultationFee = $request->filled('consultation_fee')
+            ? (float) $validated['consultation_fee']
+            : (float) ($doctorModel?->price_num ?? 180000.00);
         $totalAmount = $hasMedicine ? ($consultationFee + $totalMedCost) : $consultationFee;
 
         $soapData = [
@@ -502,6 +547,9 @@ class DoctorController extends Controller
                 'return_date' => $validated['return_date'] ?? '14 hari ke depan',
                 'prescription_status' => $hasMedicine ? 'perlu_diproses' : 'tidak_ada_resep',
                 'prescribed_at' => now()->toIso8601String(),
+                'doctor_acc' => true,
+                'doctor_acc_at' => now()->format('Y-m-d H:i'),
+                'doctor_name' => $doctorModel?->nama_dokter,
                 'tariff_plan' => $hasMedicine ? 'with_medicine' : 'consultation_only',
                 'consultation_fee' => $consultationFee,
                 'medicine_cost' => $totalMedCost,

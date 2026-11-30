@@ -17,7 +17,21 @@ use Illuminate\Support\Facades\Schema;
 class HomeController extends Controller
 {
     /**
-     * Display the Klinik Maristella Home / Dashboard view.
+     * Display the public Klinik Maristella landing & introduction page.
+     */
+    public function landing(): View
+    {
+        $polis = Schema::hasTable('polis') ? Poli::all() : collect();
+        $doctors = Schema::hasTable('doctors') ? Doctor::with('poli')->get() : collect();
+
+        return view('landing', [
+            'polis' => $polis,
+            'doctors' => $doctors,
+        ]);
+    }
+
+    /**
+     * Display the Klinik Maristella Patient Dashboard view (/pasient).
      */
     public function index(): View
     {

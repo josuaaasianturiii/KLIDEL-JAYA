@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Services\BookingService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,6 +55,17 @@ class AdminController extends Controller
         $patients = Patient::with(['bookings.doctor.poli', 'bookings.medicalRecord', 'payments'])
             ->latest('id')
             ->get();
+
+        // Fetch All Bookings across all doctors for comprehensive admin clinical workflow monitoring (Logika Langkah 6)
+        $allBookings = Booking::with(['patient', 'doctor.poli', 'medicalRecord', 'payments', 'queue'])
+            ->latest('id')
+            ->get();
+
+        $totalBookings = Booking::count();
+        $totalExamined = Booking::where('status', 'completed')->count();
+        $totalPrescriptions = Booking::whereHas('medicalRecord', function ($q) {
+            $q->whereNotNull('plan->medications');
+        })->count();
 
         // Fetch Doctors for appointment creation modal
         $doctors = Doctor::with('poli')->get();
@@ -181,6 +193,10 @@ class AdminController extends Controller
             'timeframe' => $timeframe,
             'payments' => $payments,
             'patients' => $patients,
+            'allBookings' => $allBookings,
+            'totalBookings' => $totalBookings,
+            'totalExamined' => $totalExamined,
+            'totalPrescriptions' => $totalPrescriptions,
             'doctors' => $doctors,
             'totalVisitors' => $totalVisitors,
             'visitorsGrowth' => $visitorsGrowth,
@@ -257,6 +273,57 @@ class AdminController extends Controller
         }
 
         return redirect()->route('admin.dashboard')->with('success', 'Transaksi & Jadwal Pasien '.($booking->patient?->full_name ?? '').' berhasil disimpan!');
+    }
+
+    /**
+     * Konfirmasi penerimaan pembayaran di kasir klinik untuk booking/konsultasi.
+     * (Logika Langkah 6: Semua hasil masuk ke administrator & kasir lunas).
+     */
+    public function confirmCashierPayment(Request $request, Booking $booking): RedirectResponse|JsonResponse
+    {
+        $amount = (float) ($request->input('amount') ?: ($booking->total_amount ?: 180000.00));
+        $paymentMethod = $request->input('payment_method', 'cash');
+        $invoiceNumber = $booking->booking_code ?: ('#BILL'.strtoupper(substr(uniqid(), -5)));
+
+        // Create or update payment
+        $payment = Payment::firstOrCreate(
+            ['booking_id' => $booking->id],
+            [
+                'patient_id' => $booking->patient_id,
+                'doctor_id' => $booking->doctor_id,
+                'invoice_number' => $invoiceNumber,
+                'patient_name' => $booking->patient?->full_name ?? 'Pasien',
+                'doctor_name' => $booking->doctor?->nama_dokter ?? 'Dokter Spesialis',
+                'service_type' => $booking->doctor?->spesialisasi ?? 'Konsultasi Spesialis',
+                'payment_method' => $paymentMethod,
+                'tariff_plan' => $booking->tariff_plan ?: 'consultation_only',
+                'amount' => $amount,
+                'tax_amount' => 0,
+                'discount_amount' => 0,
+                'net_amount' => $amount,
+                'status' => 'confirmed',
+                'paid_at' => now(),
+            ]
+        );
+
+        $booking->update([
+            'payment_status' => 'paid',
+            'status' => 'completed',
+            'total_amount' => $amount,
+        ]);
+
+        $patientName = $booking->patient?->full_name ?? 'Pasien';
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Pembayaran tagihan pasien {$patientName} sebesar Rp ".number_format($amount, 0, ',', '.').' berhasil dikonfirmasi lunas di kasir!',
+                'payment' => $payment,
+            ]);
+        }
+
+        return redirect()->route('admin.dashboard')
+            ->with('success', "Pembayaran pasien {$patientName} ({$booking->booking_code}) berhasil dikonfirmasi lunas!");
     }
 
     /**

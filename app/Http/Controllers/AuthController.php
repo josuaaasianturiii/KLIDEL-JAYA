@@ -31,7 +31,7 @@ class AuthController extends Controller
                 return redirect()->route('apoteker.dashboard');
             }
 
-            return redirect()->route('home');
+            return redirect()->route('patient.dashboard');
         }
 
         return view('auth.login', [
@@ -47,7 +47,7 @@ class AuthController extends Controller
         if (Auth::check()) {
             return Auth::user()->isDoctor()
                 ? redirect()->route('doctor.dashboard')
-                : redirect()->route('home');
+                : redirect()->route('patient.dashboard');
         }
 
         return view('auth.login', ['initialRole' => 'doctor']);
@@ -86,7 +86,7 @@ class AuthController extends Controller
                     ->with('success', 'Selamat datang di Portal Apoteker, '.$user->name);
             }
 
-            return redirect()->intended(route('home'))
+            return redirect()->intended(route('patient.dashboard'))
                 ->with('success', 'Selamat datang kembali, '.$user->name);
         }
 
@@ -136,7 +136,7 @@ class AuthController extends Controller
                     ->with('success', 'Masuk cepat sebagai Apoteker ('.$user->name.')');
             }
 
-            return redirect()->route('home')
+            return redirect()->route('patient.dashboard')
                 ->with('success', 'Masuk cepat sebagai Pasien / User ('.$user->name.')');
         }
 

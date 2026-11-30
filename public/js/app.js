@@ -658,7 +658,8 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       // Persist booking to database via API
-      fetch('/booking', {
+      const bookingUrl = window.clinicRoutes?.bookingStore || '/booking';
+      fetch(bookingUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -680,9 +681,8 @@ document.addEventListener('DOMContentLoaded', () => {
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
-          const errDetail = data.errors?.booking_date?.[0]
-            || data.errors?.booking_time?.[0]
-            || data.errors?.jam_mulai?.[0]
+          const firstValidationErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+          const errDetail = firstValidationErr
             || data.message
             || 'Gagal memproses pendaftaran. Silakan periksa kembali jadwal Anda.';
           showToast(errDetail, '⚠️');
@@ -904,7 +904,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   async function syncAppointmentStatus(notifyOnExamination = true) {
     try {
-      const res = await fetch('/appointment-status', {
+      const statusUrl = window.clinicRoutes?.appointmentStatus || '/appointment-status';
+      const res = await fetch(statusUrl, {
         headers: {
           'Accept': 'application/json',
           'X-Requested-With': 'XMLHttpRequest'
@@ -1320,7 +1321,8 @@ document.addEventListener('DOMContentLoaded', () => {
       <span>Menyimpan Pembayaran...</span>
     `;
 
-    fetch('/payment', {
+    const paymentUrl = window.clinicRoutes?.paymentProcess || '/payment';
+    fetch(paymentUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

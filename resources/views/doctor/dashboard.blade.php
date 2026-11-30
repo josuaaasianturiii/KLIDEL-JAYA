@@ -341,6 +341,27 @@
               <span class="text-xs px-3 py-1.5 rounded-xl font-bold bg-[#012D68] text-white shadow-xs">
                 Antrean {{ $activeQueue['queue_no'] }}
               </span>
+              @if(!empty($activeQueue['db_id']))
+                @if($activeQueue['status'] === 'waiting')
+                  <form action="{{ route('doctor.queue.start', $activeQueue['id']) }}" method="POST" class="inline">
+                    @csrf
+                    <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-all">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      <span>Terima &amp; Mulai Periksa</span>
+                    </button>
+                  </form>
+                @elseif($activeQueue['status'] === 'in_progress')
+                  <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-[#012D68] border border-blue-200 font-bold text-xs flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
+                    <span>Sedang Diperiksa</span>
+                  </span>
+                @else
+                  <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    <span>Selesai &amp; Di-ACC</span>
+                  </span>
+                @endif
+              @endif
             </div>
 
           </div>
@@ -602,14 +623,23 @@
                 </div>
                 
                 <!-- Ringkasan Penetapan Biaya oleh Dokter -->
-                <div class="mt-3 pt-2.5 border-t border-blue-100 flex flex-wrap items-center justify-between text-xs gap-2">
-                  <div class="text-slate-600">
-                    Jasa Dokter: <b class="text-slate-800">Rp {{ number_format((float)($doctor['price_num'] ?? 180000), 0, ',', '.') }}</b>
+                <div class="mt-3 pt-2.5 border-t border-blue-100 flex flex-wrap items-center justify-between text-xs gap-3">
+                  <div class="flex flex-wrap items-center gap-2 text-slate-600">
+                    <label for="doctor-consultation-fee" class="font-semibold text-slate-700">Harga Pemeriksaan (Rp):</label>
+                    <input
+                      type="number"
+                      name="consultation_fee"
+                      id="doctor-consultation-fee"
+                      min="0"
+                      step="1000"
+                      value="{{ old('consultation_fee', (int) ($activeQueue['soap']['plan']['consultation_fee'] ?? $doctor['price_num'] ?? 180000)) }}"
+                      class="w-32 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-white text-xs font-bold text-slate-900 focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none"
+                    >
                     <span id="doc-calc-med-plus" class="inline"> + Biaya Obat: <b id="doc-calc-med-cost" class="text-emerald-700">Rp 0</b></span>
                   </div>
                   <div class="text-right">
                     <span class="text-slate-500 text-[11px]">Total Tagihan Ditetapkan:</span>
-                    <b id="doc-calc-total-cost" class="text-sm font-extrabold text-[#012D68]">Rp {{ number_format((float)($doctor['price_num'] ?? 180000), 0, ',', '.') }}</b>
+                    <b id="doc-calc-total-cost" class="text-sm font-extrabold text-[#012D68]">Rp {{ number_format((float) ($activeQueue['soap']['plan']['consultation_fee'] ?? $doctor['price_num'] ?? 180000), 0, ',', '.') }}</b>
                   </div>
                 </div>
               </div>
@@ -742,7 +772,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                 </svg>
 
-                <span>Simpan Rekam Medis SOAP &amp; Selesaikan Sesi</span>
+                <span>✓ ACC Pemeriksaan &amp; Simpan Rekam Medis</span>
 
               </button>
 
@@ -1102,9 +1132,11 @@
       const docMedPlus = document.getElementById('doc-calc-med-plus');
       const docMedCost = document.getElementById('doc-calc-med-cost');
       const docTotalCost = document.getElementById('doc-calc-total-cost');
+      const docFeeInput = document.getElementById('doctor-consultation-fee');
 
       function updatePricingAndDecision() {
         const isWithMeds = decWithMeds && decWithMeds.checked;
+        const currentDoctorFee = docFeeInput ? (parseFloat(docFeeInput.value) || 0) : doctorPriceNum;
         if (lblDecMeds && lblDecConsult) {
           if (isWithMeds) {
             lblDecMeds.className = 'flex items-start gap-2.5 p-2.5 rounded-lg border-2 cursor-pointer transition-all bg-white border-[#012D68] shadow-xs';
@@ -1132,7 +1164,7 @@
           docMedCost.textContent = 'Rp ' + totalMed.toLocaleString('id-ID');
         }
         if (docTotalCost) {
-          const grandTotal = isWithMeds ? (doctorPriceNum + totalMed) : doctorPriceNum;
+          const grandTotal = isWithMeds ? (currentDoctorFee + totalMed) : currentDoctorFee;
           docTotalCost.textContent = 'Rp ' + grandTotal.toLocaleString('id-ID');
         }
       }
@@ -1140,6 +1172,9 @@
       if (decWithMeds && decConsultOnly) {
         decWithMeds.addEventListener('change', updatePricingAndDecision);
         decConsultOnly.addEventListener('change', updatePricingAndDecision);
+      }
+      if (docFeeInput) {
+        docFeeInput.addEventListener('input', updatePricingAndDecision);
       }
 
       // Common frequency presets

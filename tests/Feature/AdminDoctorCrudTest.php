@@ -145,8 +145,8 @@ class AdminDoctorCrudTest extends TestCase
             'password_confirmation' => 'password123',
         ]);
 
-        // Patient visits home page
-        $homeResponse = $this->get(route('home'));
+        // Patient visits patient dashboard page
+        $homeResponse = $this->get(route('patient.dashboard'));
 
         $homeResponse->assertOk();
         $homeResponse->assertSee('Dr. Hendrik Pratama, Sp.THT');

@@ -63,7 +63,7 @@ class AuthRoleTest extends TestCase
             'password' => 'password',
         ]);
 
-        $response->assertRedirect(route('home'));
+        $response->assertRedirect(route('patient.dashboard'));
         $this->assertAuthenticated();
         $this->assertFalse(auth()->user()->isAdmin());
     }
@@ -127,7 +127,7 @@ class AuthRoleTest extends TestCase
     {
         $response = $this->get('/quick-login/user');
 
-        $response->assertRedirect(route('home'));
+        $response->assertRedirect(route('patient.dashboard'));
         $this->assertAuthenticated();
         $this->assertEquals('user', auth()->user()->role);
     }

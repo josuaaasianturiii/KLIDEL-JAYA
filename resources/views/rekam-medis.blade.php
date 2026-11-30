@@ -1020,7 +1020,7 @@
     <!-- Navigasi Pasien Sesuai Gambar 1 -->
     <nav class="sidebar-nav" aria-label="Navigasi Utama">
       <!-- Beranda -->
-      <a href="{{ route('home') }}" class="nav-item" title="Beranda">
+      <a href="{{ route('patient.dashboard') }}" class="nav-item" title="Beranda">
         <svg><use href="#i-home"/></svg>
         <span>Beranda</span>
       </a>
@@ -1656,7 +1656,7 @@
   <a href="{{ route('calendar') }}" aria-label="Jadwal">
     <svg><use href="#i-cal"/></svg>
   </a>
-  <a href="{{ route('home') }}" aria-label="Beranda">
+  <a href="{{ route('patient.dashboard') }}" aria-label="Beranda">
     <svg><use href="#i-home"/></svg>
   </a>
   <a href="{{ route('rekam-medis') }}" class="active" aria-label="Rekam Medis">

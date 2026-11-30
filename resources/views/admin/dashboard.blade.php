@@ -623,9 +623,14 @@
         
         <!-- Section Header with View Mode Switcher -->
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div class="flex items-center gap-2">
-            <button type="button" id="admin-tab-btn-payments" onclick="switchAdminView('payments')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#012D68] text-white transition-all shadow-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="admin-tab-btn-workflow" onclick="switchAdminView('workflow')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#012D68] text-white transition-all shadow-xs">
+              Semua Hasil Alur Pasien (Langkah 1-6)
+              <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-bold">{{ $allBookings->count() }}</span>
+            </button>
+            <button type="button" id="admin-tab-btn-payments" onclick="switchAdminView('payments')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all">
               Today's Appointments &amp; Riwayat Pembayaran
+              <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-800 font-bold">{{ $payments->count() }}</span>
             </button>
             <button type="button" id="admin-tab-btn-patients" onclick="switchAdminView('patients')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all">
               Daftar Seluruh Pasien (Semua Dokter)
@@ -635,8 +640,263 @@
           <span class="text-xs text-slate-400 font-medium hidden sm:inline">Portal Admin: Akses Penuh Semua Dokter &amp; Pasien</span>
         </div>
 
-        <!-- VIEW 1: PAYMENTS & APPOINTMENTS TABLE -->
-        <div id="view-payments" class="space-y-4">
+        <!-- VIEW 1: COMPLETE CLINICAL WORKFLOW & RESULTS (LANGKAH 1 s/d 6) -->
+        <div id="view-workflow" class="space-y-4">
+          <!-- Summary Cards / Info -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3 bg-blue-50/70 rounded-xl border border-blue-200">
+              <span class="text-slate-500 font-semibold block text-[11px]">1. Permintaan Konsultasi</span>
+              <b class="text-base font-bold text-[#012D68]">{{ $totalBookings }} Pasien</b>
+            </div>
+            <div class="p-3 bg-indigo-50/70 rounded-xl border border-indigo-200">
+              <span class="text-slate-500 font-semibold block text-[11px]">2 &amp; 3. Diperiksa &amp; ACC Dokter</span>
+              <b class="text-base font-bold text-indigo-800">{{ $totalExamined }} Selesai</b>
+            </div>
+            <div class="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200">
+              <span class="text-slate-500 font-semibold block text-[11px]">4 &amp; 5. Resep Masuk Apoteker</span>
+              <b class="text-base font-bold text-emerald-800">{{ $totalPrescriptions }} Resep</b>
+            </div>
+            <div class="p-3 bg-amber-50/70 rounded-xl border border-amber-200">
+              <span class="text-slate-500 font-semibold block text-[11px]">6. Total Pendapatan Kasir</span>
+              <b class="text-base font-bold text-amber-800">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</b>
+            </div>
+          </div>
+
+          <!-- Search & Filter Controls -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
+            <div class="relative flex-1 max-w-sm">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <svg class="w-4 h-4"><use href="#i-search"/></svg>
+              </div>
+              <input 
+                type="text" 
+                id="workflow-search-input"
+                placeholder="Cari pasien, kode booking, dokter, diagnosa..." 
+                class="w-full h-9.5 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#012D68]/20 focus:border-[#012D68] transition-all"
+              >
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button 
+                type="button" 
+                onclick="document.getElementById('quick-booking-modal').classList.remove('hidden')" 
+                class="h-9.5 px-3.5 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white font-bold flex items-center gap-1.5 shadow-xs active:scale-[0.98] transition-all"
+              >
+                <svg class="w-4 h-4"><use href="#i-plus"/></svg>
+                <span>Janji Temu Baru</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Table Container -->
+          <div class="overflow-x-auto custom-scrollbar border border-slate-100 rounded-xl">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="bg-slate-50 text-slate-400 font-bold uppercase tracking-wider text-[10px] border-b border-slate-100">
+                <tr>
+                  <th class="py-3 px-3.5 font-semibold text-slate-600">Pasien / MRN</th>
+                  <th class="py-3 px-3 font-semibold text-slate-600">1. Jadwal &amp; Dokter</th>
+                  <th class="py-3 px-3 font-semibold text-slate-600">2 &amp; 3. Status Periksa &amp; ACC</th>
+                  <th class="py-3 px-3 font-semibold text-slate-600">4 &amp; 5. Resep Apoteker</th>
+                  <th class="py-3 px-3 font-semibold text-slate-600">6. Biaya &amp; Kasir</th>
+                  <th class="py-3 px-3 font-semibold text-slate-600 text-center">Aksi Alur</th>
+                </tr>
+              </thead>
+              <tbody id="workflow-table-body" class="divide-y divide-slate-100 font-medium">
+                @forelse($allBookings as $bk)
+                  @php
+                    $rec = $bk->medicalRecord;
+                    $plan = $rec?->plan ?? [];
+                    $meds = $plan['medications'] ?? [];
+                    $rxStatus = $plan['prescription_status'] ?? ($rec ? 'tidak_ada_resep' : null);
+                    $isPaid = ($bk->payment_status === 'paid');
+                    $patient = $bk->patient;
+                    $doctor = $bk->doctor;
+                    
+                    $examBadge = match($bk->status) {
+                      'completed' => [
+                        'label' => 'Selesai & Di-ACC',
+                        'bg' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        'dot' => 'bg-emerald-500'
+                      ],
+                      'in_progress' => [
+                        'label' => 'Sedang Diperiksa',
+                        'bg' => 'bg-blue-50 text-blue-700 border-blue-200',
+                        'dot' => 'bg-blue-500'
+                      ],
+                      default => [
+                        'label' => 'Menunggu Dokter',
+                        'bg' => 'bg-amber-50 text-amber-700 border-amber-200',
+                        'dot' => 'bg-amber-500'
+                      ],
+                    };
+
+                    $rxBadge = match($rxStatus) {
+                      'selesai' => [
+                        'label' => 'Obat Selesai Diserahkan',
+                        'bg' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        'dot' => 'bg-emerald-500'
+                      ],
+                      'sedang_diracik' => [
+                        'label' => 'Sedang Diracik Apoteker',
+                        'bg' => 'bg-blue-50 text-blue-700 border-blue-200',
+                        'dot' => 'bg-blue-500'
+                      ],
+                      'perlu_diproses' => [
+                        'label' => 'Perlu Diproses Apoteker',
+                        'bg' => 'bg-amber-50 text-amber-700 border-amber-200',
+                        'dot' => 'bg-amber-500'
+                      ],
+                      'tidak_ada_resep' => [
+                        'label' => 'Tanpa Resep Obat',
+                        'bg' => 'bg-slate-50 text-slate-600 border-slate-200',
+                        'dot' => 'bg-slate-400'
+                      ],
+                      default => [
+                        'label' => 'Belum Ada Resep',
+                        'bg' => 'bg-slate-50 text-slate-400 border-slate-200',
+                        'dot' => 'bg-slate-300'
+                      ],
+                    };
+
+                    $modalPayload = [
+                      'booking_code' => $bk->booking_code,
+                      'patient_name' => $patient?->full_name ?? 'Pasien',
+                      'patient_phone' => $patient?->phone ?? '-',
+                      'patient_mrn' => $patient?->mrn ?? '-',
+                      'patient_gender' => $patient?->gender ?? '-',
+                      'doctor_name' => $doctor?->nama_dokter ?? '-',
+                      'doctor_specialty' => $doctor?->spesialisasi ?? ($doctor?->poli?->nama_poli ?? '-'),
+                      'booking_date' => $bk->booking_date ? \Carbon\Carbon::parse($bk->booking_date)->translatedFormat('d M Y') : '-',
+                      'booking_time' => ($bk->jam_mulai ? substr($bk->jam_mulai, 0, 5) : ($bk->booking_time ?: '09:00')).' WIB',
+                      'symptoms' => $bk->symptoms,
+                      'duration' => $bk->duration,
+                      'severity' => $bk->severity,
+                      'exam_status' => $bk->status,
+                      'primary_diagnosis' => $rec?->assessmen['primary_diagnosis'] ?? 'Belum ada',
+                      'secondary_diagnosis' => $rec?->assessmen['secondary_diagnosis'] ?? '-',
+                      'subjective' => $rec?->subjective ?? '-',
+                      'vital_bp' => $rec?->objective['bp'] ?? '-',
+                      'vital_hr' => $rec?->objective['hr'] ?? '-',
+                      'vital_temp' => $rec?->objective['temp'] ?? '-',
+                      'vital_spo2' => $rec?->objective['spo2'] ?? '-',
+                      'physical_exam' => $rec?->objective['physical_exam'] ?? '-',
+                      'clinical_action' => $plan['clinical_action'] ?? '-',
+                      'rx_status' => $rxStatus,
+                      'pharmacist_name' => $plan['pharmacist_name'] ?? '-',
+                      'acc_at' => $plan['acc_at'] ?? '-',
+                      'completed_at' => $plan['completed_at'] ?? '-',
+                      'medications' => $meds,
+                      'consultation_fee' => (float) ($plan['consultation_fee'] ?? 180000),
+                      'medicine_cost' => (float) ($plan['medicine_cost'] ?? 0),
+                      'total_amount' => (float) ($bk->total_amount ?: 180000),
+                      'payment_status' => $bk->payment_status,
+                      'is_paid' => $isPaid,
+                    ];
+                  @endphp
+                  <tr class="workflow-row hover:bg-slate-50/80 transition-colors"
+                      data-patient="{{ strtolower($patient?->full_name ?? '') }}"
+                      data-code="{{ strtolower($bk->booking_code) }}"
+                      data-doctor="{{ strtolower($doctor?->nama_dokter ?? '') }}"
+                      data-diagnosis="{{ strtolower($rec?->assessmen['primary_diagnosis'] ?? '') }}"
+                  >
+                    <!-- Pasien -->
+                    <td class="py-3 px-3.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-[#012D68] font-bold text-xs flex items-center justify-center flex-shrink-0">
+                          {{ strtoupper(substr($patient?->full_name ?? 'P', 0, 1)) }}
+                        </div>
+                        <div>
+                          <b class="text-xs text-slate-900 block">{{ $patient?->full_name ?? 'Pasien' }}</b>
+                          <small class="text-[11px] text-slate-400 font-mono">{{ $bk->booking_code }} · {{ $patient?->mrn ?? '#MRN' }}</small>
+                        </div>
+                      </div>
+                    </td>
+
+                    <!-- 1. Jadwal & Dokter -->
+                    <td class="py-3 px-3">
+                      <div class="text-slate-800 font-semibold">{{ $doctor?->nama_dokter ?? '-' }}</div>
+                      <div class="text-[11px] text-slate-500">
+                        {{ $bk->booking_date ? \Carbon\Carbon::parse($bk->booking_date)->translatedFormat('d M Y') : 'Hari ini' }} · {{ $bk->jam_mulai ? substr($bk->jam_mulai, 0, 5) : ($bk->booking_time ?: '09:00') }} WIB
+                      </div>
+                      <div class="text-[10.5px] text-slate-400 truncate max-w-[180px]" title="{{ $bk->symptoms }}">
+                        Keluhan: {{ $bk->symptoms }}
+                      </div>
+                    </td>
+
+                    <!-- 2 & 3. Status Periksa & ACC -->
+                    <td class="py-3 px-3">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $examBadge['bg'] }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $examBadge['dot'] }}"></span>
+                        {{ $examBadge['label'] }}
+                      </span>
+                      @if($rec && !empty($rec->assessmen['primary_diagnosis']))
+                        <div class="text-[11px] font-semibold text-slate-800 mt-1 max-w-[200px] truncate" title="{{ $rec->assessmen['primary_diagnosis'] }}">
+                          Dx: {{ $rec->assessmen['primary_diagnosis'] }}
+                        </div>
+                      @endif
+                    </td>
+
+                    <!-- 4 & 5. Resep Apoteker -->
+                    <td class="py-3 px-3">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $rxBadge['bg'] }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $rxBadge['dot'] }}"></span>
+                        {{ $rxBadge['label'] }}
+                      </span>
+                      @if(!empty($meds))
+                        <div class="text-[11px] text-slate-600 mt-1 max-w-[200px] truncate" title="{{ collect($meds)->pluck('name')->implode(', ') }}">
+                          💊 {{ collect($meds)->pluck('name')->implode(', ') }}
+                        </div>
+                      @endif
+                    </td>
+
+                    <!-- 6. Biaya & Kasir -->
+                    <td class="py-3 px-3">
+                      <div class="text-xs font-bold text-slate-900">
+                        Rp {{ number_format((float) ($bk->total_amount ?: 180000), 0, ',', '.') }}
+                      </div>
+                      <div class="mt-0.5 flex items-center gap-1">
+                        @if($isPaid)
+                          <span class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            ✓ Lunas
+                          </span>
+                        @else
+                          <span class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                            Menunggu Kasir
+                          </span>
+                          @if($bk->status === 'completed')
+                            <form action="{{ route('admin.confirmPayment', $bk->id) }}" method="POST" class="inline">
+                              @csrf
+                              <button type="submit" class="text-[10px] px-2 py-0.5 rounded bg-[#012D68] text-white font-bold hover:bg-blue-900 transition-colors" title="Konfirmasi Pembayaran di Kasir">
+                                Bayar
+                              </button>
+                            </form>
+                          @endif
+                        @endif
+                      </div>
+                    </td>
+
+                    <!-- Aksi Detail Alur -->
+                    <td class="py-3 px-3 text-center">
+                      <button 
+                        type="button" 
+                        onclick='showWorkflowModal(@json($modalPayload))'
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold text-[#012D68] bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors shadow-xs"
+                      >
+                        Detail Hasil
+                      </button>
+                    </td>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="6" class="py-8 text-center text-slate-400">Belum ada aktivitas konsultasi yang tercatat.</td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+        </div><!-- End #view-workflow -->
+
+        <!-- VIEW 2: PAYMENTS & TRANSACTIONS TABLE (KASIR) -->
+        <div id="view-payments" class="space-y-4 hidden">
         <!-- Filter & Search Controls Bar -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
           
@@ -1049,6 +1309,112 @@
     </a>
   </div>
 
+  <!-- Modal Detail Alur Klinis Pasien (Langkah 1 s/d 6) -->
+  <div id="workflow-detail-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="mdl-patient-name" class="text-base font-bold text-slate-900">Rincian Hasil Alur Pasien</h3>
+            <span id="mdl-booking-code" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-[#012D68] border border-blue-200">#BILL</span>
+          </div>
+          <p id="mdl-patient-sub" class="text-xs text-slate-500 mt-0.5">MRN: - · Telp: -</p>
+        </div>
+        <button type="button" onclick="closeWorkflowModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <!-- TAHAP 1 -->
+        <div class="p-3.5 rounded-xl bg-blue-50/60 border border-blue-100">
+          <div class="flex items-center justify-between font-bold text-[#012D68] mb-1.5">
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-[#012D68] text-white flex items-center justify-center text-[10px]">1</span>
+              Permintaan Pertemuan Pasien
+            </span>
+            <span id="mdl-step1-time" class="text-[11px] font-normal text-slate-600">-</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-slate-700">
+            <div>Dokter Dituju: <b id="mdl-doc-name" class="text-slate-900">-</b></div>
+            <div>Spesialisasi: <span id="mdl-doc-spec">-</span></div>
+            <div class="col-span-2">Keluhan Awal: <i id="mdl-symptoms" class="text-slate-800 font-medium">-</i> (Durasi: <span id="mdl-duration">-</span>, Skala: <span id="mdl-severity">-</span>)</div>
+          </div>
+        </div>
+
+        <!-- TAHAP 2 & 3 -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+          <div class="flex items-center justify-between font-bold text-indigo-900 mb-1.5">
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-800 text-white flex items-center justify-center text-[10px]">2-3</span>
+              Pemeriksaan Dokter &amp; ACC Rekam Medis
+            </span>
+            <span id="mdl-exam-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-white text-indigo-700 border border-indigo-200">-</span>
+          </div>
+          <div class="space-y-1.5 text-slate-700">
+            <div>Diagnosis Utama (ICD-10): <b id="mdl-primary-dx" class="text-slate-900">-</b></div>
+            <div>Diagnosis Sekunder: <span id="mdl-secondary-dx">-</span></div>
+            <div>Anamnesis (Subjektif): <span id="mdl-subjective" class="text-slate-600 italic">-</span></div>
+            <div class="grid grid-cols-4 gap-1 py-1 px-2 rounded bg-white/80 border border-indigo-100 text-[11px]">
+              <div>TD: <b id="mdl-bp">-</b></div>
+              <div>Nadi: <b id="mdl-hr">-</b></div>
+              <div>Suhu: <b id="mdl-temp">-</b></div>
+              <div>SpO2: <b id="mdl-spo2">-</b></div>
+            </div>
+            <div>Pemeriksaan Fisik: <span id="mdl-physical">-</span></div>
+            <div>Tindakan Klinis: <span id="mdl-action">-</span></div>
+          </div>
+        </div>
+
+        <!-- TAHAP 4 & 5 -->
+        <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
+          <div class="flex items-center justify-between font-bold text-emerald-900 mb-1.5">
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[10px]">4-5</span>
+              Rikues Resep &amp; Pembuatan Obat oleh Apoteker
+            </span>
+            <span id="mdl-rx-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-white text-emerald-700 border border-emerald-200">-</span>
+          </div>
+          <div class="text-slate-700 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span>Petugas Apoteker: <b id="mdl-pharmacist-name">-</b></span>
+              <span>Waktu Selesai: <span id="mdl-rx-time">-</span></span>
+            </div>
+            <div class="font-bold text-slate-800 pt-1">Daftar Obat Resep:</div>
+            <div id="mdl-meds-list" class="space-y-1">
+              <!-- Rendered list of medications -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAHAP 6 -->
+        <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-100">
+          <div class="flex items-center justify-between font-bold text-amber-900 mb-1.5">
+            <span class="flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-amber-700 text-white flex items-center justify-center text-[10px]">6</span>
+              Administrasi, Kasir &amp; Billing
+            </span>
+            <span id="mdl-payment-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-white text-amber-800 border border-amber-200">-</span>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <div class="space-y-0.5">
+              <div>Jasa Dokter: <span id="mdl-fee-doctor" class="font-medium">-</span></div>
+              <div>Biaya Obat: <span id="mdl-fee-meds" class="font-medium">-</span></div>
+            </div>
+            <div class="text-right">
+              <span class="text-[11px] text-slate-500 block">Total Tagihan:</span>
+              <b id="mdl-total-amount" class="text-base font-extrabold text-[#012D68]">Rp 0</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 mt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeWorkflowModal()" class="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Live Search, Filtering & Sorting Script -->
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -1057,7 +1423,7 @@
       const checkAll = document.getElementById('check-all');
       const checks = document.querySelectorAll('.payment-check');
 
-      // Live Search Filter
+      // Live Search Filter for Payments
       searchInput?.addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
         rows.forEach(row => {
@@ -1066,6 +1432,21 @@
           const doctor = row.dataset.doctor || '';
           const service = row.dataset.service || '';
           const matches = name.includes(query) || invoice.includes(query) || doctor.includes(query) || service.includes(query);
+          row.style.display = matches ? '' : 'none';
+        });
+      });
+
+      // Live Search Filter for Workflow Table
+      const workflowSearch = document.getElementById('workflow-search-input');
+      const workflowRows = document.querySelectorAll('.workflow-row');
+      workflowSearch?.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        workflowRows.forEach(row => {
+          const pat = row.dataset.patient || '';
+          const code = row.dataset.code || '';
+          const doc = row.dataset.doctor || '';
+          const dx = row.dataset.diagnosis || '';
+          const matches = pat.includes(query) || code.includes(query) || doc.includes(query) || dx.includes(query);
           row.style.display = matches ? '' : 'none';
         });
       });
@@ -1120,25 +1501,143 @@
       });
     }
 
-    // Switch between Payments and All-Patients views
+    // Switch between Workflow, Payments, and All-Patients views
     function switchAdminView(view) {
+      const viewWorkflow = document.getElementById('view-workflow');
       const viewPayments = document.getElementById('view-payments');
       const viewPatients = document.getElementById('view-patients');
+      const btnWorkflow = document.getElementById('admin-tab-btn-workflow');
       const btnPayments = document.getElementById('admin-tab-btn-payments');
       const btnPatients = document.getElementById('admin-tab-btn-patients');
-      
-      if (view === 'patients') {
-        viewPayments?.classList.add('hidden');
-        viewPatients?.classList.remove('hidden');
-        if (btnPatients) btnPatients.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#012D68] text-white transition-all shadow-xs";
-        if (btnPayments) btnPayments.className = "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all";
-      } else {
-        viewPatients?.classList.add('hidden');
+
+      const activeClass = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#012D68] text-white transition-all shadow-xs";
+      const inactiveClass = "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all";
+
+      viewWorkflow?.classList.add('hidden');
+      viewPayments?.classList.add('hidden');
+      viewPatients?.classList.add('hidden');
+      if (btnWorkflow) btnWorkflow.className = inactiveClass;
+      if (btnPayments) btnPayments.className = inactiveClass;
+      if (btnPatients) btnPatients.className = inactiveClass;
+
+      if (view === 'payments') {
         viewPayments?.classList.remove('hidden');
-        if (btnPayments) btnPayments.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#012D68] text-white transition-all shadow-xs";
-        if (btnPatients) btnPatients.className = "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all";
+        if (btnPayments) btnPayments.className = activeClass;
+      } else if (view === 'patients') {
+        viewPatients?.classList.remove('hidden');
+        if (btnPatients) btnPatients.className = activeClass;
+      } else {
+        viewWorkflow?.classList.remove('hidden');
+        if (btnWorkflow) btnWorkflow.className = activeClass;
       }
     }
+
+    // Show Workflow Details Modal
+    function showWorkflowModal(data) {
+      const modal = document.getElementById('workflow-detail-modal');
+      if (!modal) return;
+
+      document.getElementById('mdl-patient-name').textContent = data.patient_name;
+      document.getElementById('mdl-booking-code').textContent = data.booking_code;
+      document.getElementById('mdl-patient-sub').textContent = `MRN: ${data.patient_mrn} · Telp: ${data.patient_phone} · Gender: ${data.patient_gender}`;
+
+      // Step 1
+      document.getElementById('mdl-step1-time').textContent = `${data.booking_date} · ${data.booking_time}`;
+      document.getElementById('mdl-doc-name').textContent = data.doctor_name;
+      document.getElementById('mdl-doc-spec').textContent = data.doctor_specialty;
+      document.getElementById('mdl-symptoms').textContent = data.symptoms || '-';
+      document.getElementById('mdl-duration').textContent = data.duration || '-';
+      document.getElementById('mdl-severity').textContent = data.severity || '-';
+
+      // Step 2 & 3
+      const examBadge = document.getElementById('mdl-exam-badge');
+      if (data.exam_status === 'completed') {
+        examBadge.textContent = '✓ Selesai & Di-ACC Dokter';
+        examBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (data.exam_status === 'in_progress') {
+        examBadge.textContent = '⏳ Sedang Diperiksa';
+        examBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200';
+      } else {
+        examBadge.textContent = 'Menunggu Dokter';
+        examBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+      }
+      document.getElementById('mdl-primary-dx').textContent = data.primary_diagnosis || '-';
+      document.getElementById('mdl-secondary-dx').textContent = data.secondary_diagnosis || '-';
+      document.getElementById('mdl-subjective').textContent = data.subjective || '-';
+      document.getElementById('mdl-bp').textContent = data.vital_bp || '-';
+      document.getElementById('mdl-hr').textContent = data.vital_hr || '-';
+      document.getElementById('mdl-temp').textContent = data.vital_temp ? `${data.vital_temp} °C` : '-';
+      document.getElementById('mdl-spo2').textContent = data.vital_spo2 ? `${data.vital_spo2} %` : '-';
+      document.getElementById('mdl-physical').textContent = data.physical_exam || '-';
+      document.getElementById('mdl-action').textContent = data.clinical_action || '-';
+
+      // Step 4 & 5
+      const rxBadge = document.getElementById('mdl-rx-badge');
+      if (data.rx_status === 'selesai') {
+        rxBadge.textContent = '✓ Obat Selesai & Diserahkan';
+        rxBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (data.rx_status === 'sedang_diracik') {
+        rxBadge.textContent = '🧪 Sedang Diracik Apoteker';
+        rxBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200';
+      } else if (data.rx_status === 'perlu_diproses') {
+        rxBadge.textContent = '⚠️ Perlu Diproses Apoteker';
+        rxBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+      } else {
+        rxBadge.textContent = 'Tanpa Resep Obat';
+        rxBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-slate-50 text-slate-600 border border-slate-200';
+      }
+      document.getElementById('mdl-pharmacist-name').textContent = data.pharmacist_name || '-';
+      document.getElementById('mdl-rx-time').textContent = data.completed_at || data.acc_at || '-';
+
+      const medsListEl = document.getElementById('mdl-meds-list');
+      medsListEl.innerHTML = '';
+      if (Array.isArray(data.medications) && data.medications.length > 0) {
+        data.medications.forEach(m => {
+          const item = document.createElement('div');
+          item.className = 'p-2 rounded bg-white border border-emerald-100 flex items-center justify-between text-xs';
+          item.innerHTML = `
+            <div>
+              <b class="text-slate-800">${m.name || 'Obat'}</b>
+              <small class="text-slate-500 block">${m.dose || ''} · ${m.frequency || 'Aturan pakai standar'}</small>
+            </div>
+            <div class="text-right">
+              <span class="font-bold text-slate-700">${m.quantity || 10} ${m.satuan || 'item'}</span>
+              <small class="text-emerald-700 block font-semibold">Rp ${(Number(m.subtotal) || 0).toLocaleString('id-ID')}</small>
+            </div>
+          `;
+          medsListEl.appendChild(item);
+        });
+      } else {
+        medsListEl.innerHTML = '<p class="text-slate-400 italic">Tidak ada resep obat untuk konsultasi ini.</p>';
+      }
+
+      // Step 6
+      const payBadge = document.getElementById('mdl-payment-badge');
+      if (data.is_paid) {
+        payBadge.textContent = '✓ Lunas Terbayar';
+        payBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        payBadge.textContent = 'Menunggu Pembayaran';
+        payBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+      }
+      document.getElementById('mdl-fee-doctor').textContent = `Rp ${(Number(data.consultation_fee) || 0).toLocaleString('id-ID')}`;
+      document.getElementById('mdl-fee-meds').textContent = `Rp ${(Number(data.medicine_cost) || 0).toLocaleString('id-ID')}`;
+      document.getElementById('mdl-total-amount').textContent = `Rp ${(Number(data.total_amount) || 0).toLocaleString('id-ID')}`;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeWorkflowModal() {
+      const modal = document.getElementById('workflow-detail-modal');
+      modal?.classList.add('hidden');
+    }
+
+    // Close modal on Escape
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeWorkflowModal();
+      }
+    });
 
     // Copy to clipboard helper
     function copyToClipboard(text) {

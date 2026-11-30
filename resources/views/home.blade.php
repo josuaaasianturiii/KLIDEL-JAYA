@@ -19,6 +19,11 @@
 <script>
     window.currentBookingCode = "{{ $nextAppointment['booking_code'] ?? '#BILL00124' }}";
     window.currentBookingId = {{ $latestBooking?->id ?? 'null' }};
+    window.clinicRoutes = {
+        bookingStore: "{{ route('booking.store') }}",
+        appointmentStatus: "{{ route('appointment.status') }}",
+        paymentProcess: "{{ route('payment.process') }}",
+    };
 </script>
 <div class="relative w-full min-h-screen">
 
@@ -401,14 +406,6 @@
 
                         <!-- Top pastel block with dynamic specialty tone -->
                         <div class="relative w-full h-[180px] {{ $cardBg }} rounded-t-[22px] flex items-end justify-center overflow-visible">
-                            <!-- Rating pill at top left -->
-                            <div class="absolute top-3 left-3 z-30 inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full shadow-xs border border-slate-100">
-                                <svg class="w-3.5 h-3.5 text-amber-400 fill-amber-400" viewBox="0 0 20 20">
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                </svg>
-                                <span class="text-xs font-bold text-slate-900 leading-none">{{ $doc['rating'] }}</span>
-                            </div>
-
                             <!-- Doctor Cut-out Photo with Out-of-Bounds Pop-out Effect -->
                             <div class="relative w-full h-full flex items-end justify-center overflow-visible">
                                 <img src="{{ asset($doc['image']) }}" 
@@ -427,10 +424,6 @@
                                     <span class="w-1.5 h-1.5 rounded-full {{ $pulseClass }} animate-pulse"></span>
                                     {{ $slotText }}
                                 </span>
-                            </div>
-                            <div class="mt-3.5 flex items-baseline gap-1">
-                                <span class="text-base font-extrabold text-[#012D68]">{{ $doc['price'] }}</span>
-                                <span class="text-xs font-normal text-slate-400">/sesi</span>
                             </div>
                         </div>
                     </button>
@@ -452,21 +445,13 @@
                 <div class="min-w-0">
                     <h3 id="pn" class="text-[19px] font-bold text-[var(--color-text)] leading-tight truncate">{{ $selectedDoctor['name'] }}</h3>
                     <small id="ps" class="text-[var(--color-text-secondary)] text-[12.5px] block mt-0.5">{{ $selectedDoctor['specialty'] }}</small>
-                    <div class="text-[12px] text-slate-600 mt-1 flex items-center gap-1 font-semibold">
-                        <span class="text-amber-500">★</span> <span id="pr">{{ $selectedDoctor['rating'] }}</span>
-                    </div>
                 </div>
             </div>
 
-            <!-- Pricing & Stats Card (Solid Clean Surface, No Gradient) -->
+            <!-- Stats Card (Solid Clean Surface, No Gradient) -->
             <div class="pricing-card mt-5 border border-slate-200/90 rounded-[22px] p-4 bg-slate-50 shadow-xs">
-                <small class="text-slate-500 text-[11.5px] font-medium">Mulai dari</small>
-                <b id="pp" class="block text-[24px] font-extrabold text-slate-900 my-0.5">
-                    {{ $selectedDoctor['price'] }} <span class="text-[11px] font-normal text-slate-400">/sesi</span>
-                </b>
-
                 <!-- 3 Stat Tiles with Vibrant Solid Icons -->
-                <div class="grid grid-cols-3 gap-2 mt-3.5">
+                <div class="grid grid-cols-3 gap-2">
                     <div class="stat-tile bg-white border border-slate-200/80 rounded-[14px] p-2.5 text-center shadow-xs">
                         <i class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 grid place-items-center mx-auto mb-1">
                             <svg class="app-svg-icon w-3.5 h-3.5"><use href="#icon-clock"/></svg>
@@ -562,7 +547,6 @@
                         {{ $slotIsPast ? 'disabled aria-disabled=true' : '' }}
                         title="{{ $slotIsPast ? 'Jam ini sudah terlewati' : $slot['time'] }}">
                         {{ $slot['time'] }}
->>>>>>> upstream/main
                     </button>
                 @endforeach
             </div>
@@ -823,12 +807,6 @@
 
                         <!-- Top pastel block (rounded top, dynamic specialty pastel) -->
                         <div class="relative w-full h-[135px] {{ $mCardBg }} rounded-t-[22px] flex items-end justify-center overflow-visible">
-                            <div class="absolute top-2 left-2 z-30 inline-flex items-center gap-1 bg-white/95 px-2 py-0.5 rounded-full shadow-xs border border-slate-100">
-                                <svg class="w-3 h-3 text-amber-400 fill-amber-400" viewBox="0 0 20 20">
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                </svg>
-                                <span class="text-[10px] font-bold text-slate-900 leading-none">{{ $doc['rating'] }}</span>
-                            </div>
                             <div class="relative w-full h-full flex items-end justify-center overflow-visible">
                                 <img src="{{ asset($doc['image']) }}" alt="{{ $doc['name'] }}" onerror="this.src='{{ asset('images/doctors/doctor-1.png') }}'" class="relative z-20 h-[122%] w-auto max-w-none object-contain object-bottom -top-4 pointer-events-none drop-shadow-[0_8px_12px_rgba(1,45,104,0.18)]">
                             </div>
@@ -838,10 +816,6 @@
                         <div class="relative z-20 p-3 bg-white rounded-b-[22px] text-left">
                             <b class="text-sm font-bold text-slate-900 block truncate">{{ $doc['name'] }}</b>
                             <small class="text-slate-500 font-normal text-xs block truncate mt-0.5">{{ $doc['specialty'] }}</small>
-                            <div class="mt-2 flex items-baseline gap-1">
-                                <span class="text-xs font-extrabold text-[#012D68]">{{ $doc['price'] }}</span>
-                                <span class="text-[10px] font-normal text-slate-400">/sesi</span>
-                            </div>
                         </div>
                     </div>
                 @endforeach
@@ -878,20 +852,14 @@
                     <img id="m-pav-img" src="{{ asset($selectedDoctor['image']) }}" alt="{{ $selectedDoctor['name'] }}" class="h-full w-auto object-contain object-bottom">
                 </div>
                 <div class="min-w-0">
-                    <span class="rating-pill text-[11px] mb-1 inline-flex">★ <span id="m-pr">{{ $selectedDoctor['rating'] }}</span></span>
                     <h3 id="m-pn" class="text-[17px] font-bold text-slate-900 leading-tight truncate">{{ $selectedDoctor['name'] }}</h3>
                     <small id="m-ps" class="text-slate-500 text-[12px] block">{{ $selectedDoctor['specialty'] }}</small>
                 </div>
             </div>
 
-            <!-- Price & Stat Tiles (Solid Clean Surface, No Gradient) -->
+            <!-- Stat Tiles (Solid Clean Surface, No Gradient) -->
             <div class="pricing-card mt-4 border border-slate-200/90 rounded-[20px] p-3.5 bg-slate-50 shadow-xs">
-                <small class="text-slate-500 text-[11px] font-medium">Mulai dari</small>
-                <b id="m-pp" class="block text-[22px] font-extrabold text-slate-900 my-0.5">
-                    {{ $selectedDoctor['price'] }} <span class="text-[10px] font-normal text-slate-400">/sesi</span>
-                </b>
-
-                <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+                <div class="grid grid-cols-3 gap-1.5">
                     <div class="stat-tile bg-white border border-slate-200/80 rounded-[12px] p-2 text-center shadow-xs">
                         <i class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 grid place-items-center mx-auto mb-1">
                             <svg class="app-svg-icon w-3 h-3"><use href="#icon-clock"/></svg>
@@ -1032,9 +1000,6 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
                                 <b id="modal-doc-name" class="text-[14px] text-slate-900 dark:text-white font-bold truncate">Dr. Anaya Kapoor</b>
-                                <span class="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-600">
-                                    ★ <span id="modal-doc-rating">4.8</span>
-                                </span>
                             </div>
                             <span id="modal-doc-specialty" class="text-[12px] text-slate-500 dark:text-slate-400 block truncate">Neurologist</span>
                             <div class="flex items-center gap-2 mt-1 text-[11.5px] font-medium text-[#012D68] dark:text-blue-300">
@@ -1046,8 +1011,8 @@
                         </div>
                     </div>
                     <div class="text-right flex-shrink-0">
-                        <small class="text-[11px] text-slate-400 block">Tarif Sesi</small>
-                        <b id="modal-doc-price" class="text-[15px] font-bold text-[#012D68] dark:text-blue-400">Rp 180.000</b>
+                        <small class="text-[11px] text-slate-400 block">Biaya Pemeriksaan</small>
+                        <span class="text-[12px] font-semibold text-slate-600 dark:text-slate-300">Ditentukan Dokter</span>
                     </div>
                 </div>
 

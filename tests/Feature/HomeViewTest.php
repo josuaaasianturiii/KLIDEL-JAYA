@@ -2,16 +2,36 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Tests\TestCase;
 
 class HomeViewTest extends TestCase
 {
     /**
-     * Test that the home page renders successfully with proper data.
+     * Test that the clinic landing page renders successfully at /.
+     */
+    public function test_landing_page_renders_successfully(): void
+    {
+        $response = $this->get(route('home'));
+
+        $response->assertOk();
+        $response->assertViewIs('landing');
+        $response->assertSee('Klinik Maristella');
+        $response->assertSee('Login');
+    }
+
+    /**
+     * Test that the patient dashboard page (/pasient) renders successfully with proper data.
      */
     public function test_home_page_renders_successfully(): void
     {
-        $response = $this->get(route('home'));
+        $user = User::factory()->make([
+            'id' => 1,
+            'name' => 'Rina Anggraini',
+            'email' => 'user@aihealth.com',
+            'role' => 'user',
+        ]);
+        $response = $this->actingAs($user)->get(route('patient.dashboard'));
 
         $response->assertOk();
         $response->assertViewIs('home');

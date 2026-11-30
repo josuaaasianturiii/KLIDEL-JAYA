@@ -453,10 +453,6 @@
                         <div class="min-w-0">
                           <b class="text-sm font-bold text-slate-900 block truncate">{{ $doc->nama_dokter }}</b>
                           <div class="flex items-center gap-1.5 mt-0.5">
-                            <span class="inline-flex items-center gap-0.5 text-amber-600 font-bold text-[11px]">
-                              ★ {{ $doc->rating ?? '4.8' }}
-                            </span>
-                            <span class="text-slate-300">•</span>
                             <span class="text-slate-400 font-mono text-[10.5px]">ID #DOC-{{ str_pad($doc->id, 3, '0', STR_PAD_LEFT) }}</span>
                           </div>
                         </div>

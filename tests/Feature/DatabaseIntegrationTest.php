@@ -113,7 +113,8 @@ class DatabaseIntegrationTest extends TestCase
      */
     public function test_manual_session_stage_switcher_is_removed_from_home_page(): void
     {
-        $response = $this->get(route('home'));
+        $user = User::factory()->create(['role' => 'user']);
+        $response = $this->actingAs($user)->get(route('patient.dashboard'));
 
         $response->assertOk();
         $response->assertDontSee('Tahap Sesi:');

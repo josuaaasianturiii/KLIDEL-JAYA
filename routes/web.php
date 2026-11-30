@@ -37,11 +37,16 @@ Route::get('/quick-login/{role}', [AuthController::class, 'quickLogin'])
     ->name('quick-login');
 
 // =====================================================
-// PATIENT / USER ROUTES
+// PUBLIC CLINIC LANDING & PATIENT PORTAL ROUTES
 // =====================================================
 
-Route::get('/', [HomeController::class, 'index'])
+Route::get('/', [HomeController::class, 'landing'])
     ->name('home');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/pasient', [HomeController::class, 'index'])
+        ->name('patient.dashboard');
+});
 
 Route::get('/appointment-status', [HomeController::class, 'getAppointmentStatus'])
     ->name('appointment.status');
@@ -92,6 +97,9 @@ Route::middleware(['doctor'])
         Route::get('/', [DoctorController::class, 'index'])
             ->name('dashboard');
 
+        Route::post('/queue/{queueId}/start', [DoctorController::class, 'startExam'])
+            ->name('queue.start');
+
         Route::post('/soap/{queueId}', [DoctorController::class, 'saveSoap'])
             ->name('saveSoap');
 
@@ -112,6 +120,7 @@ Route::middleware(['admin'])
         Route::get('/calendar', [AdminController::class, 'calendar'])->name('calendar');
         Route::get('/export-csv', [AdminController::class, 'exportCsv'])->name('exportCsv');
         Route::post('/transaction', [AdminController::class, 'storeTransaction'])->name('storeTransaction');
+        Route::post('/bookings/{booking}/pay', [AdminController::class, 'confirmCashierPayment'])->name('confirmPayment');
 
         // CRUD Dokter & Akun Login Dokter
         Route::get('/doctors', [AdminDoctorController::class, 'index'])->name('doctors.index');

@@ -48,7 +48,7 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 @php
-                    $backUrl = route('home');
+                    $backUrl = route('patient.dashboard');
                     if ($user->isAdmin()) {
                         $backUrl = route('admin.dashboard');
                     } elseif ($user->isDoctor()) {

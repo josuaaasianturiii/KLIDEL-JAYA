@@ -106,8 +106,9 @@ class PatientPrescriptionBillTest extends TestCase
             ->assertJsonPath('bill.medications.1.name', $obat2->nama_obat)
             ->assertJsonPath('bill.medications.1.harga', 25000);
 
-        // 4. Check home page renders prescribed medicines and prices
-        $homeResponse = $this->get(route('home'));
+        // 4. Check patient dashboard page renders prescribed medicines and prices
+        $patientUser = User::factory()->create(['role' => 'user']);
+        $homeResponse = $this->actingAs($patientUser)->get(route('patient.dashboard'));
         $homeResponse->assertOk()
             ->assertSee($obat1->nama_obat)
             ->assertSee($obat2->nama_obat)
