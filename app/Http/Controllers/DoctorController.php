@@ -481,7 +481,7 @@ class DoctorController extends Controller
 
                     $itemHarga = isset($p['harga']) && (float) $p['harga'] > 0
                         ? (float) $p['harga']
-                        : ((float) ($obatDb?->harga ?? 15000));
+                        : ((float) ($obatDb?->harga ?? 2000));
 
                     $subtotal = $qty * $itemHarga;
                     $totalMedCost += $subtotal;
@@ -515,7 +515,7 @@ class DoctorController extends Controller
                         $freq = trim($fMatches[1]);
                     }
 
-                    $itemHarga = 15000;
+                    $itemHarga = 2000;
                     $qty = 10;
                     $subtotal = $qty * $itemHarga;
                     $totalMedCost += $subtotal;

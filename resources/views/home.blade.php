@@ -107,7 +107,7 @@
                 <!-- Search Input Pill -->
                 <div class="search-box flex-1 max-w-[480px] flex items-center gap-2.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full px-4 h-11 text-[var(--color-text-muted)] focus-within:border-[var(--color-primary)] focus-within:shadow-[var(--focus-ring)] transition-all">
                     <svg class="app-svg-icon w-4 h-4 text-[var(--color-text-muted)]"><use href="#icon-search"/></svg>
-                    <input id="search-input" type="search" placeholder="Cari dokter atau spesialisasi..." class="flex-1 bg-transparent border-none text-[var(--color-text)] placeholder-[var(--color-text-muted)] text-[13.5px] outline-none h-full" aria-label="Cari dokter">
+                    <input id="search-input" type="search" placeholder="Cari dokter, spesialis, atau ketik keluhan (mis. nyeri dada, pusing, nyeri sendi)..." class="flex-1 bg-transparent border-none text-[var(--color-text)] placeholder-[var(--color-text-muted)] text-[13.5px] outline-none h-full" aria-label="Cari dokter atau keluhan">
                 </div>
 
                 <div class="flex-1"></div>
@@ -282,7 +282,7 @@
                                 <div class="flex items-center gap-1.5 text-[11px] mt-0.5 truncate">
                                     <span class="text-slate-500 dark:text-slate-400">Selesai · 14:55 WIB</span>
                                     <span class="text-slate-300 dark:text-slate-600">•</span>
-                                    <span id="desktop-status-pill" class="text-rose-600 dark:text-rose-400 font-semibold">Menunggu Pembayaran</span>
+                                    <span id="desktop-status-pill" class="text-rose-600 dark:text-rose-400 font-semibold">Menunggu Kasir Admin</span>
                                 </div>
                                 <div class="flex items-baseline justify-between text-[11px] mt-0.5">
                                     <div class="flex items-baseline gap-1">
@@ -308,15 +308,11 @@
                             · Rp {{ number_format((float) $bill['medicine_cost'], 0, ',', '.') }}
                         </p>
 
-                        <!-- Action Buttons: Rincian & Bayar Sekarang -->
-                        <div id="desktop-action-buttons-unpaid" class="grid grid-cols-2 gap-2 mt-0.5">
+                        <!-- Action Button: Hanya Rincian Harga (Pembayaran dilakukan di Loket Admin) -->
+                        <div id="desktop-action-buttons-unpaid" class="grid grid-cols-1 gap-2 mt-0.5">
                             <button type="button" class="btn-open-bill-drawer h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[12px] flex items-center justify-center gap-1.5 transition-colors">
                                 <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                                <span>Rincian Tagihan</span>
-                            </button>
-                            <button type="button" class="btn-trigger-payment h-9 rounded-xl bg-gradient-to-r from-[#012D68] to-[#023E8A] dark:from-blue-600 dark:to-blue-700 hover:brightness-110 active:scale-[0.98] text-white font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all shadow-xs">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                                <span id="desktop-pay-btn-label">Bayar Sekarang (Rp {{ number_format((float) ($nextAppointment['total_amount'] ?? 435000), 0, ',', '.') }})</span>
+                                <span>Rincian Harga</span>
                             </button>
                         </div>
 
@@ -357,6 +353,20 @@
                 <a href="javascript:void(0)" onclick="window.showToast('Menampilkan seluruh dokter')" class="text-[var(--color-primary)] hover:underline text-[13px] font-medium">Lihat Semua</a>
             </div>
 
+            <!-- Symptom-to-Doctor Recommendation Banner -->
+            <div id="symptom-recommendation-banner" class="hidden mt-3 px-4 py-3 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-[#012D68] text-white flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <b id="symptom-rec-title" class="text-[12.5px] text-[#012D68] dark:text-blue-300 block truncate">Rekomendasi Dokter Sesuai Keluhan</b>
+                        <small id="symptom-rec-desc" class="text-[11px] text-slate-600 dark:text-slate-300 block truncate"></small>
+                    </div>
+                </div>
+                <button type="button" id="symptom-rec-clear" class="text-[11px] font-bold text-[#012D68] dark:text-blue-300 hover:underline whitespace-nowrap">Reset</button>
+            </div>
+
             <!-- Doctor Grid with Dynamic Specialty Pastel Colors -->
             <div id="doctors-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-10 pb-8">
                 @foreach ($doctors as $index => $doc)
@@ -375,11 +385,6 @@
                             'Cardiologist' => 'bg-rose-600',
                             'Neurologist' => 'bg-indigo-600',
                             default => 'bg-[#012D68]'
-                        };
-                        $slotText = match($index) {
-                            0 => '4 Kuota Tersedia',
-                            1 => '6 Kuota Tersedia',
-                            default => '5 Kuota Tersedia'
                         };
                     @endphp
                     <button class="doctor-card group {{ $index === 2 ? 'selected' : '' }}" 
@@ -421,8 +426,8 @@
                                 <h3 class="text-lg font-bold text-slate-900 truncate leading-snug">{{ $doc['name'] }}</h3>
                                 <p class="text-sm font-normal text-slate-500 truncate mt-0.5">{{ $doc['specialty'] }}</p>
                                 <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold {{ $slotClass }} px-2.5 py-0.5 rounded-full mt-2">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $pulseClass }} animate-pulse"></span>
-                                    {{ $slotText }}
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $pulseClass }}"></span>
+                                    Praktik · {{ $doc['availability'] }}
                                 </span>
                             </div>
                         </div>
@@ -494,15 +499,22 @@
 
             <div class="days-container grid grid-cols-7 gap-1.5" id="desktop-days-container">
                 @foreach ($bookingDays ?? [] as $index => $day)
+                    @php
+                        $isDayDisabled = ! empty($day['is_disabled']) || ! empty($day['is_past']);
+                        $dayTitle = ! empty($day['is_past'])
+                            ? 'Tanggal sudah terlewati'
+                            : (! empty($day['is_too_far']) ? 'Booking hanya tersedia maksimal H-2' : ($day['is_today'] ? 'Hari ini' : $day['full_date']));
+                    @endphp
                     <button type="button"
-                        class="day-pill {{ $day['is_past'] ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : ($index === ($activeDayIndex ?? 0) ? 'active' : '') }}"
+                        class="day-pill {{ $isDayDisabled ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : ($index === ($activeDayIndex ?? 0) ? 'active' : '') }}"
                         data-day="{{ $day['name'] }}"
                         data-date="{{ $day['date'] }}"
                         data-full-date="{{ $day['full_date'] }}"
                         data-is-past="{{ $day['is_past'] ? '1' : '0' }}"
+                        data-is-too-far="{{ ! empty($day['is_too_far']) ? '1' : '0' }}"
                         data-is-today="{{ $day['is_today'] ? '1' : '0' }}"
-                        {{ $day['is_past'] ? 'disabled aria-disabled=true' : '' }}
-                        title="{{ $day['is_past'] ? 'Tanggal sudah terlewati' : ($day['is_today'] ? 'Hari ini' : $day['full_date']) }}">
+                        {{ $isDayDisabled ? 'disabled aria-disabled=true' : '' }}
+                        title="{{ $dayTitle }}">
                         <small>{{ $day['name'] }}</small>
                         <b>{{ $day['date'] }}</b>
                     </button>
@@ -635,7 +647,7 @@
             <div id="mobile-search-bar" class="hidden mt-4">
                 <div class="flex items-center gap-2 bg-white/20 backdrop-blur-md rounded-full px-4 h-10 border border-white/30 text-white">
                     <svg class="app-svg-icon w-4 h-4 text-white"><use href="#icon-search"/></svg>
-                    <input id="mobile-search-input" type="search" placeholder="Cari dokter atau spesialis..." class="flex-1 bg-transparent border-none text-white placeholder-white/70 text-[13px] outline-none">
+                    <input id="mobile-search-input" type="search" placeholder="Cari dokter, spesialis, atau keluhan..." class="flex-1 bg-transparent border-none text-white placeholder-white/70 text-[13px] outline-none">
                 </div>
             </div>
 
@@ -706,7 +718,7 @@
                             <div class="flex items-center gap-1 text-[10.5px] mt-0.5 truncate">
                                 <span class="text-slate-500 dark:text-slate-400">Selesai · 14:55 WIB</span>
                                 <span class="text-slate-300 dark:text-slate-600">•</span>
-                                <span id="mobile-status-pill" class="text-rose-600 dark:text-rose-400 font-semibold truncate">Menunggu Bayar</span>
+                                <span id="mobile-status-pill" class="text-rose-600 dark:text-rose-400 font-semibold truncate">Menunggu Kasir</span>
                             </div>
                             <div class="flex items-baseline justify-between text-[10.5px] mt-0.5">
                                 <div class="flex items-baseline gap-1">
@@ -729,14 +741,10 @@
                         Obat: <span class="font-semibold text-slate-700 dark:text-slate-200">{{ collect($bill['medications'])->pluck('name')->implode(', ') }}</span>
                         · Rp {{ number_format((float) $bill['medicine_cost'], 0, ',', '.') }}
                     </p>
-                    <div id="mobile-action-buttons-unpaid" class="grid grid-cols-2 gap-2 mt-0.5">
+                    <div id="mobile-action-buttons-unpaid" class="grid grid-cols-1 gap-2 mt-0.5">
                         <button type="button" class="btn-open-bill-drawer h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[11px] flex items-center justify-center gap-1 transition-colors">
                             <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                            <span>Rincian</span>
-                        </button>
-                        <button type="button" class="btn-trigger-payment h-8 rounded-xl bg-gradient-to-r from-[#012D68] to-[#023E8A] dark:from-blue-600 dark:to-blue-700 text-white font-bold text-[11px] flex items-center justify-center gap-1 shadow-xs">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                            <span id="mobile-pay-btn-label">Bayar (Rp {{ number_format((float) ($nextAppointment['total_amount'] ?? 435000), 0, ',', '.') }})</span>
+                            <span>Rincian Harga</span>
                         </button>
                     </div>
                     <div id="mobile-action-buttons-paid" class="hidden grid grid-cols-2 gap-2 mt-0.5">
@@ -901,15 +909,22 @@
 
             <div class="days-container grid grid-cols-7 gap-1" id="mobile-days-container">
                 @foreach ($bookingDays ?? [] as $index => $day)
+                    @php
+                        $isDayDisabled = ! empty($day['is_disabled']) || ! empty($day['is_past']);
+                        $dayTitle = ! empty($day['is_past'])
+                            ? 'Tanggal sudah terlewati'
+                            : (! empty($day['is_too_far']) ? 'Booking hanya tersedia maksimal H-2' : ($day['is_today'] ? 'Hari ini' : $day['full_date']));
+                    @endphp
                     <button type="button"
-                        class="day-pill text-[10px] py-1 {{ $day['is_past'] ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : ($index === ($activeDayIndex ?? 0) ? 'active' : '') }}"
+                        class="day-pill text-[10px] py-1 {{ $isDayDisabled ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : ($index === ($activeDayIndex ?? 0) ? 'active' : '') }}"
                         data-day="{{ $day['name'] }}"
                         data-date="{{ $day['date'] }}"
                         data-full-date="{{ $day['full_date'] }}"
                         data-is-past="{{ $day['is_past'] ? '1' : '0' }}"
+                        data-is-too-far="{{ ! empty($day['is_too_far']) ? '1' : '0' }}"
                         data-is-today="{{ $day['is_today'] ? '1' : '0' }}"
-                        {{ $day['is_past'] ? 'disabled aria-disabled=true' : '' }}
-                        title="{{ $day['is_past'] ? 'Tanggal sudah terlewati' : ($day['is_today'] ? 'Hari ini' : $day['full_date']) }}">
+                        {{ $isDayDisabled ? 'disabled aria-disabled=true' : '' }}
+                        title="{{ $dayTitle }}">
                         <small class="text-[8.5px]">{{ $day['name'] }}</small>
                         <b class="text-[13px]">{{ $day['date'] }}</b>
                     </button>
@@ -1055,6 +1070,13 @@
 
                         <textarea id="reg-symptoms" rows="3" required placeholder="Jelaskan secara spesifik keluhan atau rasa sakit yang Anda alami..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[13px] focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all resize-none"></textarea>
                         <p id="symptoms-error" class="hidden text-rose-500 text-[11.5px] mt-1 font-medium">Mohon tuliskan gejala atau keluhan yang dirasakan.</p>
+                        <div id="modal-symptom-doctor-suggestion" class="hidden mt-2 p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center justify-between gap-2">
+                            <div class="text-[11px] text-slate-700 dark:text-slate-200 min-w-0">
+                                <span class="font-bold text-[#012D68] dark:text-blue-300">Saran Dokter:</span>
+                                <span id="modal-symptom-rec-text"></span>
+                            </div>
+                            <button type="button" id="modal-symptom-switch-btn" class="px-2.5 py-1 rounded-lg bg-[#012D68] text-white text-[10.5px] font-bold hover:bg-blue-900 whitespace-nowrap transition-colors">Pilih Dokter Ini</button>
+                        </div>
                     </div>
 
                     <!-- Duration (Sudah Berapa Lama) (Wajib) -->
@@ -1310,47 +1332,18 @@
                 </button>
             </div>
 
-            <!-- Payment Method Selection -->
+            <!-- Arahan Pembayaran ke Admin / Kasir (Pasien hanya melihat harga) -->
             <div class="pay" id="drawer-unpaid-actions">
-                <div class="ov">Pilih Metode Pembayaran</div>
-                <button type="button" class="method" id="openCash">
-                    <svg><use href="#i-cash"/></svg>
-                    <div>
-                        <span class="block">Cash (Tunai di Kasir)</span>
-                        <small class="block text-[11px] text-slate-400 font-normal">Bayar langsung di kasir poliklinik</small>
+                <div class="ov">Alur Pembayaran Klinik</div>
+                <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2">
+                    <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-[13px]">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                        <span>Konfirmasi Pembayaran di Loket Admin</span>
                     </div>
-                    <svg class="chev"><use href="#i-chev"/></svg>
-                </button>
-                <button type="button" class="method" id="openCardMethod" onclick="window.showToast('Metode Kartu Kredit/Debit dipilih. Silakan gesek kartu di kasir.')">
-                    <svg><use href="#i-card"/></svg>
-                    <div>
-                        <span class="block">Kartu Kredit / Debit</span>
-                        <small class="block text-[11px] text-slate-400 font-normal">Visa, Mastercard, JCB, GPN</small>
-                    </div>
-                    <svg class="chev"><use href="#i-chev"/></svg>
-                </button>
-                <div id="more-payment-methods" class="hidden space-y-2 mt-2">
-                    <button type="button" class="method" onclick="window.showToast('Metode QRIS dipilih. Pindai kode QR dinamis di loket kasir.')">
-                        <svg><use href="#i-wallet"/></svg>
-                        <div>
-                            <span class="block">QRIS / Instant E-Wallet</span>
-                            <small class="block text-[11px] text-slate-400 font-normal">GoPay, OVO, Dana, ShopeePay</small>
-                        </div>
-                        <svg class="chev"><use href="#i-chev"/></svg>
-                    </button>
-                    <button type="button" class="method" onclick="window.showToast('Nomor Virtual Account: 8899-0814-4350 (BCA/Mandiri)')">
-                        <svg><use href="#i-money"/></svg>
-                        <div>
-                            <span class="block">Virtual Account Bank</span>
-                            <small class="block text-[11px] text-slate-400 font-normal">BCA, Mandiri, BRI, BNI</small>
-                        </div>
-                        <svg class="chev"><use href="#i-chev"/></svg>
-                    </button>
+                    <p class="text-[11.5px] text-amber-700 dark:text-amber-300/90 leading-relaxed">
+                        Silakan menuju <strong>Loket Admin / Kasir</strong> untuk melakukan pembayaran dan validasi tagihan. Setelah Admin menerima pembayaran secara valid, Anda akan diarahkan ke <strong>Loket Apoteker</strong> untuk pengambilan obat.
+                    </p>
                 </div>
-                <button type="button" class="more" id="btn-show-more-methods">
-                    <span id="show-more-text">Tampilkan Lainnya</span>
-                    <svg id="show-more-icon" style="width:14px;height:14px"><use href="#i-down"/></svg>
-                </button>
             </div>
         </div>
     </aside>

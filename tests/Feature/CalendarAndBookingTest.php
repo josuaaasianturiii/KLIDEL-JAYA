@@ -23,13 +23,12 @@ class CalendarAndBookingTest extends TestCase
     }
 
     /**
-     * 1. Test booking pada dokter, tanggal, dan jam yang sama harus ditolak (clash prevention).
+     * 1. Test sistem antrean per hari: beberapa pasien boleh booking pada dokter, tanggal, dan jam yang sama.
      */
-    public function test_booking_on_same_doctor_date_and_time_is_rejected(): void
+    public function test_booking_on_same_doctor_date_and_time_succeeds_with_daily_queue(): void
     {
         $doctor = Doctor::first();
-        // Use next Monday so practice schedule is always active
-        $targetDate = Carbon::now()->next(Carbon::MONDAY)->toDateString();
+        $targetDate = Carbon::today()->addDay()->toDateString();
 
         // Booking 1: 09:00 - 10:00
         $response1 = $this->postJson(route('booking.store'), [
@@ -45,7 +44,7 @@ class CalendarAndBookingTest extends TestCase
         $response1->assertOk()
             ->assertJsonPath('success', true);
 
-        // Booking 2: Dokter yang sama, tanggal yang sama, jam yang sama persis
+        // Booking 2: Dokter yang sama, tanggal yang sama, jam yang sama -> harus BERHASIL dengan nomor antrean berikutnya
         $response2 = $this->postJson(route('booking.store'), [
             'doctor_id' => $doctor->id,
             'booking_date' => $targetDate,
@@ -53,62 +52,40 @@ class CalendarAndBookingTest extends TestCase
             'jam_selesai' => '10:00:00',
             'patient_name' => 'Pasien Kedua',
             'phone' => '081234567802',
-            'symptoms' => 'Pemeriksaan kedua bentrok',
+            'symptoms' => 'Pemeriksaan kedua di jam sama',
         ]);
 
-        $response2->assertStatus(422)
-            ->assertJsonValidationErrors(['jam_mulai']);
+        $response2->assertOk()
+            ->assertJsonPath('success', true);
 
-        $this->assertStringContainsString('Jadwal bentrok', $response2->json('errors.jam_mulai.0'));
+        $this->assertNotEquals(
+            $response1->json('queue.queue_number'),
+            $response2->json('queue.queue_number')
+        );
     }
 
     /**
-     * 2. Test booking dengan waktu yang saling bertabrakan (overlapping time) harus ditolak.
+     * 2. Test booking lebih dari H-2 (misal H+3) harus ditolak.
      */
-    public function test_booking_with_overlapping_time_is_rejected(): void
+    public function test_booking_beyond_h2_is_rejected(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::now()->next(Carbon::TUESDAY)->toDateString();
+        $tooFarDate = Carbon::today()->addDays(3)->toDateString();
 
-        // Booking 1: 09:00 - 10:30
-        $response1 = $this->postJson(route('booking.store'), [
+        $response = $this->postJson(route('booking.store'), [
             'doctor_id' => $doctor->id,
-            'booking_date' => $targetDate,
+            'booking_date' => $tooFarDate,
             'jam_mulai' => '09:00:00',
-            'jam_selesai' => '10:30:00',
-            'patient_name' => 'Pasien Awal',
-            'phone' => '081234567803',
-            'symptoms' => 'Keluhan sesak napas',
-        ]);
-        $response1->assertOk();
-
-        // Booking 2: 10:00 - 11:00 (Bertabrakan selama 30 menit antara 10:00 - 10:30)
-        $response2 = $this->postJson(route('booking.store'), [
-            'doctor_id' => $doctor->id,
-            'booking_date' => $targetDate,
-            'jam_mulai' => '10:00:00',
-            'jam_selesai' => '11:00:00',
-            'patient_name' => 'Pasien Tabrakan',
+            'jam_selesai' => '10:00:00',
+            'patient_name' => 'Pasien Terlalu Jauh',
             'phone' => '081234567804',
-            'symptoms' => 'Keluhan berdebar',
+            'symptoms' => 'Konsultasi H+3',
         ]);
 
-        $response2->assertStatus(422)
-            ->assertJsonValidationErrors(['jam_mulai']);
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['booking_date']);
 
-        // Booking 3: 08:30 - 09:30 (Bertabrakan di awal antara 09:00 - 09:30)
-        $response3 = $this->postJson(route('booking.store'), [
-            'doctor_id' => $doctor->id,
-            'booking_date' => $targetDate,
-            'jam_mulai' => '08:30:00',
-            'jam_selesai' => '09:30:00',
-            'patient_name' => 'Pasien Tabrakan Awal',
-            'phone' => '081234567805',
-            'symptoms' => 'Pemeriksaan tensi',
-        ]);
-
-        $response3->assertStatus(422)
-            ->assertJsonValidationErrors(['jam_mulai']);
+        $this->assertStringContainsString('H-2', $response->json('errors.booking_date.0'));
     }
 
     /**
@@ -118,7 +95,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_adjacent_time_slots_are_allowed(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::now()->next(Carbon::WEDNESDAY)->toDateString();
+        $targetDate = Carbon::today()->addDay()->toDateString();
 
         // Booking 1: 08:00 - 09:00
         $response1 = $this->postJson(route('booking.store'), [
@@ -167,7 +144,7 @@ class CalendarAndBookingTest extends TestCase
 
         $docA = $doctors[0];
         $docB = $doctors[1];
-        $targetDate = Carbon::now()->next(Carbon::THURSDAY)->toDateString();
+        $targetDate = Carbon::today()->addDay()->toDateString();
 
         // Booking untuk Dokter A di 09:00 - 10:00
         $resA = $this->postJson(route('booking.store'), [
@@ -200,8 +177,8 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_on_different_dates_at_same_time_succeeds(): void
     {
         $doctor = Doctor::first();
-        $date1 = Carbon::now()->next(Carbon::FRIDAY)->toDateString();
-        $date2 = Carbon::now()->next(Carbon::SATURDAY)->toDateString();
+        $date1 = Carbon::today()->addDay()->toDateString();
+        $date2 = Carbon::today()->addDays(2)->toDateString();
 
         // Tanggal 1
         $res1 = $this->postJson(route('booking.store'), [
@@ -234,7 +211,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_after_previous_schedule_is_cancelled_succeeds(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::now()->next(Carbon::MONDAY)->toDateString();
+        $targetDate = Carbon::today()->addDay()->toDateString();
 
         // Buat booking awal
         $res1 = $this->postJson(route('booking.store'), [
@@ -273,54 +250,28 @@ class CalendarAndBookingTest extends TestCase
     }
 
     /**
-     * 7. Test booking ketika kapasitas jadwal dokter sudah penuh harus ditolak.
+     * 7. Test dokter tidak memiliki batasan kuota harian untuk mengobati pasien.
      */
-    public function test_booking_when_schedule_capacity_is_full_is_rejected(): void
+    public function test_doctor_has_no_daily_quota_limit_and_accepts_multiple_bookings(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::now()->next(Carbon::TUESDAY)->toDateString();
+        $targetDate = Carbon::today()->addDay()->toDateString();
 
-        // Atur kuota dokter khusus untuk pengujian ini menjadi 2 pasien
+        // Meskipun kuota di jadwal bernilai kecil, sistem tetap menerima pasien tanpa batas kuota
         Schedule::where('doctor_id', $doctor->id)->update(['kuota' => 2]);
 
-        // Booking ke-1
-        $res1 = $this->postJson(route('booking.store'), [
-            'doctor_id' => $doctor->id,
-            'booking_date' => $targetDate,
-            'jam_mulai' => '08:00:00',
-            'jam_selesai' => '09:00:00',
-            'patient_name' => 'Pasien Kuota 1',
-            'phone' => '081234567815',
-            'symptoms' => 'Pemeriksaan 1',
-        ]);
-        $res1->assertOk();
-
-        // Booking ke-2
-        $res2 = $this->postJson(route('booking.store'), [
-            'doctor_id' => $doctor->id,
-            'booking_date' => $targetDate,
-            'jam_mulai' => '09:00:00',
-            'jam_selesai' => '10:00:00',
-            'patient_name' => 'Pasien Kuota 2',
-            'phone' => '081234567816',
-            'symptoms' => 'Pemeriksaan 2',
-        ]);
-        $res2->assertOk();
-
-        // Booking ke-3 pada hari yang sama (Kapasitas sudah 2/2) -> Harus DITOLAK
-        $res3 = $this->postJson(route('booking.store'), [
-            'doctor_id' => $doctor->id,
-            'booking_date' => $targetDate,
-            'jam_mulai' => '10:00:00',
-            'jam_selesai' => '11:00:00',
-            'patient_name' => 'Pasien Kuota 3 (Melebihi Kuota)',
-            'phone' => '081234567817',
-            'symptoms' => 'Pemeriksaan 3',
-        ]);
-
-        $responseStatus = $res3->status();
-        $this->assertEquals(422, $responseStatus);
-        $this->assertStringContainsString('Kapasitas', json_encode($res3->json()));
+        for ($i = 1; $i <= 3; $i++) {
+            $res = $this->postJson(route('booking.store'), [
+                'doctor_id' => $doctor->id,
+                'booking_date' => $targetDate,
+                'jam_mulai' => '09:00:00',
+                'jam_selesai' => '10:00:00',
+                'patient_name' => "Pasien Antrean {$i}",
+                'phone' => '08123456781'.$i,
+                'symptoms' => "Pemeriksaan {$i}",
+            ]);
+            $res->assertOk()->assertJsonPath('success', true);
+        }
     }
 
     /**
@@ -424,7 +375,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_afternoon_and_evening_hours_is_accepted(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::now()->next(Carbon::WEDNESDAY)->toDateString();
+        $targetDate = Carbon::today()->addDay()->toDateString();
 
         // Booking jam 17:00 (05 PM)
         $response = $this->postJson(route('booking.store'), [

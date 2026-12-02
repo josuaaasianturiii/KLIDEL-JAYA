@@ -593,14 +593,18 @@
             <div class="grid grid-cols-7 text-center gap-y-1.5 text-xs text-slate-700 font-medium">
               @foreach (($calendarGrid ?? []) as $cell)
                 <div class="py-1 flex flex-col items-center justify-center relative">
-                  @if (!empty($cell['is_today']))
-                    <span class="w-6.5 h-6.5 rounded-full bg-[#012D68] text-white font-bold flex items-center justify-center shadow-xs">
+                  @if (!empty($cell['is_today']) && !empty($cell['date']))
+                    <a href="{{ route('admin.calendar', ['date' => $cell['date']]) }}" class="w-6.5 h-6.5 rounded-full bg-[#012D68] text-white font-bold flex items-center justify-center shadow-xs hover:bg-blue-900 transition-colors" title="Lihat jadwal {{ $cell['date'] }}">
                       {{ $cell['day'] }}
-                    </span>
+                    </a>
                   @elseif (empty($cell['is_current_month']))
                     <span class="text-slate-300">{{ $cell['day'] }}</span>
+                  @elseif (!empty($cell['date']))
+                    <a href="{{ route('admin.calendar', ['date' => $cell['date']]) }}" class="w-6.5 h-6.5 rounded-full flex items-center justify-center text-slate-700 font-medium hover:bg-blue-50 hover:text-[#012D68] transition-colors" title="Lihat jadwal {{ $cell['date'] }}">
+                      {{ $cell['day'] }}
+                    </a>
                   @else
-                    <span class="text-slate-700 font-medium hover:text-[#012D68] transition-colors">{{ $cell['day'] }}</span>
+                    <span class="text-slate-700 font-medium">{{ $cell['day'] }}</span>
                   @endif
                   @if (!empty($cell['has_booking']))
                     <span class="w-1.5 h-1.5 rounded-full bg-blue-500 absolute bottom-0"></span>
@@ -866,8 +870,8 @@
                       </div>
                       <div class="mt-0.5 flex items-center gap-1">
                         @if($isPaid)
-                          <span class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ✓ Lunas
+                          <span class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            ✓ Dibayar
                           </span>
                         @else
                           <span class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
@@ -877,7 +881,7 @@
                             <form action="{{ route('admin.confirmPayment', $bk->id) }}" method="POST" class="inline">
                               @csrf
                               <button type="submit" class="text-[10px] px-2 py-0.5 rounded bg-[#012D68] text-white font-bold hover:bg-blue-900 transition-colors" title="Konfirmasi Pembayaran di Kasir">
-                                Bayar
+                                Dibayar
                               </button>
                             </form>
                           @endif
@@ -1417,7 +1421,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Tanggal</label>
-            <input type="date" name="booking_date" value="{{ now()->toDateString() }}" required class="w-full h-9 px-3 rounded-xl border border-slate-200 text-slate-800">
+            <input type="date" name="booking_date" value="{{ now()->toDateString() }}" min="{{ now()->toDateString() }}" max="{{ now()->addDays(2)->toDateString() }}" required class="w-full h-9 px-3 rounded-xl border border-slate-200 text-slate-800">
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Jam Konsultasi</label>
@@ -1877,7 +1881,7 @@
       // Step 6
       const payBadge = document.getElementById('mdl-payment-badge');
       if (data.is_paid) {
-        payBadge.textContent = '✓ Lunas Terbayar';
+        payBadge.textContent = '✓ Dibayar';
         payBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
       } else {
         payBadge.textContent = 'Menunggu Pembayaran';

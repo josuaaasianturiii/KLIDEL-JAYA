@@ -112,10 +112,17 @@ class BookingService
 
         $bookingDate = Carbon::parse($data['booking_date'] ?? now()->toDateString())->toDateString();
         $today = Carbon::today()->toDateString();
+        $maxBookingDate = Carbon::today()->addDays(2)->toDateString();
 
         if ($bookingDate < $today) {
             throw ValidationException::withMessages([
                 'booking_date' => 'Tanggal booking tidak boleh di masa lalu (sudah terlewati).',
+            ]);
+        }
+
+        if ($bookingDate > $maxBookingDate) {
+            throw ValidationException::withMessages([
+                'booking_date' => 'Tanggal booking maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
             ]);
         }
 
@@ -164,50 +171,10 @@ class BookingService
             }
         }
 
-        // Doctor's practice capacity (kuota)
-        $doctorCapacity = (int) ($schedule?->kuota ?? 20);
-
         // Perform transactional re-check with pessimistic locking
-        return DB::transaction(function () use ($data, $doctor, $schedule, $bookingDate, $jamMulai, $jamSelesai, $timeDisplay, $doctorCapacity, $user) {
+        return DB::transaction(function () use ($data, $doctor, $schedule, $bookingDate, $jamMulai, $jamSelesai, $timeDisplay, $user) {
             // 1. Lock doctor row for race-condition prevention
             Doctor::where('id', $doctor->id)->lockForUpdate()->first();
-
-            // 2. Check collision: another active booking overlapping on the same doctor and date
-            // Overlap rule: start < existing.end AND end > existing.start
-            $conflictingBooking = Booking::where('doctor_id', $doctor->id)
-                ->whereDate('booking_date', $bookingDate)
-                ->whereNotIn('status', ['cancelled', 'batal'])
-                ->where(function ($q) use ($jamMulai, $jamSelesai) {
-                    $q->where(function ($inner) use ($jamMulai, $jamSelesai) {
-                        $inner->where('jam_mulai', '<', $jamSelesai)
-                            ->where('jam_selesai', '>', $jamMulai);
-                    });
-                })
-                ->lockForUpdate()
-                ->first();
-
-            if ($conflictingBooking) {
-                $existStart = $conflictingBooking->jam_mulai ? substr($conflictingBooking->jam_mulai, 0, 5) : $conflictingBooking->booking_time;
-                $existEnd = $conflictingBooking->jam_selesai ? substr($conflictingBooking->jam_selesai, 0, 5) : '';
-                $range = $existEnd ? "{$existStart} - {$existEnd}" : $existStart;
-
-                throw ValidationException::withMessages([
-                    'jam_mulai' => 'Jadwal bentrok: Dokter '.$doctor->nama_dokter.' sudah memiliki janji konsultasi pada jam '.$range.'. Silakan pilih jam lain.',
-                ]);
-            }
-
-            // 3. Check capacity: total active bookings on this date vs doctor capacity
-            $activeCount = Booking::where('doctor_id', $doctor->id)
-                ->whereDate('booking_date', $bookingDate)
-                ->whereNotIn('status', ['cancelled', 'batal'])
-                ->lockForUpdate()
-                ->count();
-
-            if ($activeCount >= $doctorCapacity) {
-                throw ValidationException::withMessages([
-                    'schedule' => 'Kapasitas booking dokter '.$doctor->nama_dokter.' pada tanggal '.Carbon::parse($bookingDate)->format('d/m/Y').' telah penuh (Maksimal '.$doctorCapacity.' pasien).',
-                ]);
-            }
 
             // 4. Resolve Patient
             $patient = null;
@@ -261,11 +228,13 @@ class BookingService
                 'payment_status' => $data['payment_status'] ?? 'unpaid',
             ]);
 
-            // Create Queue
+            // Create Daily Queue per Doctor
             $prefix = match ($doctor->id) {
                 1 => 'B', 2 => 'A', 3 => 'C', default => 'A'
             };
-            $queueCount = Queue::whereDate('queue_date', $bookingDate)->count();
+            $queueCount = Queue::whereDate('queue_date', $bookingDate)
+                ->whereHas('booking', fn ($q) => $q->where('doctor_id', $doctor->id))
+                ->count();
             $queue = Queue::create([
                 'booking_id' => $booking->id,
                 'queue_number' => $prefix.'-'.str_pad((string) ($queueCount + 1), 2, '0', STR_PAD_LEFT),
@@ -327,10 +296,17 @@ class BookingService
         $doctor = Doctor::with('schedules')->findOrFail($booking->doctor_id);
         $bookingDate = Carbon::parse($data['booking_date'])->toDateString();
         $today = Carbon::today()->toDateString();
+        $maxBookingDate = Carbon::today()->addDays(2)->toDateString();
 
         if ($bookingDate < $today) {
             throw ValidationException::withMessages([
                 'booking_date' => 'Tanggal jadwal baru tidak boleh di masa lalu.',
+            ]);
+        }
+
+        if ($bookingDate > $maxBookingDate) {
+            throw ValidationException::withMessages([
+                'booking_date' => 'Tanggal jadwal baru maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
             ]);
         }
 
@@ -371,23 +347,6 @@ class BookingService
 
         return DB::transaction(function () use ($booking, $doctor, $schedule, $bookingDate, $jamMulai, $jamSelesai, $slotDisplay) {
             Doctor::where('id', $doctor->id)->lockForUpdate()->first();
-
-            $conflictingBooking = Booking::where('doctor_id', $doctor->id)
-                ->where('id', '!=', $booking->id)
-                ->whereDate('booking_date', $bookingDate)
-                ->whereNotIn('status', ['cancelled', 'batal'])
-                ->where(function ($q) use ($jamMulai, $jamSelesai) {
-                    $q->where('jam_mulai', '<', $jamSelesai)
-                        ->where('jam_selesai', '>', $jamMulai);
-                })
-                ->lockForUpdate()
-                ->first();
-
-            if ($conflictingBooking) {
-                throw ValidationException::withMessages([
-                    'jam_mulai' => 'Jadwal bentrok dengan pasien lain pada tanggal dan jam tersebut. Silakan pilih jam lain.',
-                ]);
-            }
 
             $booking->update([
                 'schedule_id' => $schedule?->id ?? $booking->schedule_id,

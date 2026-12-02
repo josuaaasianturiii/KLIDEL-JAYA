@@ -1247,7 +1247,7 @@
                       <button type="button" class="btn2" onclick="cetakEtiket({{ $order->id }}, '{{ addslashes($patient?->full_name ?? 'Pasien') }}', '{{ $order->booking_code }}')">Cetak Etiket</button>
                       <button type="button" class="btn2 pri" style="background:#059669; border-color:#059669;" onclick="selesaiResep({{ $order->id }})">💊 Selesai &amp; Serahkan Obat</button>
                     @else
-                      <button type="button" class="btn2 pri" onclick="cetakEtiket({{ $order->id }}, '{{ addslashes($patient?->full_name ?? 'Pasien') }}', '{{ $order->booking_code }}')">Cetak Salinan Etiket</button>
+                      <span class="badge ok" style="font-size:11px;">✓ Obat Selesai Diserahkan</span>
                     @endif
                   </div>
                 </div>
@@ -1891,9 +1891,7 @@
 
           const actionsEl = card.querySelector('.order-action-buttons');
           if (actionsEl) {
-            actionsEl.innerHTML = `
-              <button type="button" class="btn2 pri" onclick="cetakEtiket(${bookingId})">Cetak Salinan Etiket</button>
-            `;
+            actionsEl.innerHTML = `<span class="badge ok" style="font-size:11px;">✓ Obat Selesai Diserahkan</span>`;
           }
         }
 

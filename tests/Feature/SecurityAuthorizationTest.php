@@ -67,6 +67,7 @@ class SecurityAuthorizationTest extends TestCase
     public function test_payment_ignores_tampered_client_amount_and_uses_server_total(): void
     {
         $user = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
         $poli = Poli::create(['slug' => 'Umum', 'nama_poli' => 'Poli Umum', 'name_en' => 'General']);
         $doctor = Doctor::create([
             'poli_id' => $poli->id,
@@ -93,7 +94,15 @@ class SecurityAuthorizationTest extends TestCase
             'payment_status' => 'unpaid',
         ]);
 
-        $response = $this->actingAs($user)->postJson(route('payment.process'), [
+        // Patient cannot self-confirm payment
+        $this->actingAs($user)->postJson(route('payment.process'), [
+            'booking_id' => $booking->id,
+            'amount' => 1,
+            'payment_method' => 'cash',
+        ])->assertForbidden();
+
+        // Admin confirms payment and server ignores tampered client amount
+        $response = $this->actingAs($admin)->postJson(route('payment.process'), [
             'booking_id' => $booking->id,
             'amount' => 1,
             'payment_method' => 'cash',

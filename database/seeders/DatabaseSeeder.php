@@ -676,14 +676,14 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 8. Seed Master Data Obat & Stok Apotek
+        // 8. Seed Master Data Obat & Stok Apotek (Harga realistis per satuan unit)
         $obatData = [
             [
                 'kode_obat' => 'PCT-500',
                 'nama_obat' => 'Paracetamol 500 mg',
                 'kategori' => 'Analgesik',
                 'satuan' => 'Tablet',
-                'harga' => 12000,
+                'harga' => 1000,
                 'stok' => 128,
                 'deskripsi' => 'Tablet · strip isi 10. Rak: A-03',
                 'is_active' => true,
@@ -693,7 +693,7 @@ class DatabaseSeeder extends Seeder
                 'nama_obat' => 'Amoxicillin 500 mg',
                 'kategori' => 'Antibiotik',
                 'satuan' => 'Kapsul',
-                'harga' => 18000,
+                'harga' => 2000,
                 'stok' => 64,
                 'deskripsi' => 'Kapsul · strip isi 10. Rak: A-01',
                 'is_active' => true,
@@ -703,7 +703,7 @@ class DatabaseSeeder extends Seeder
                 'nama_obat' => 'Cetirizine 10 mg',
                 'kategori' => 'Antihistamin',
                 'satuan' => 'Tablet',
-                'harga' => 15000,
+                'harga' => 1500,
                 'stok' => 96,
                 'deskripsi' => 'Tablet · strip isi 10. Rak: A-04',
                 'is_active' => true,
@@ -713,7 +713,7 @@ class DatabaseSeeder extends Seeder
                 'nama_obat' => 'Omeprazole 20 mg',
                 'kategori' => 'Lambung',
                 'satuan' => 'Kapsul',
-                'harga' => 25000,
+                'harga' => 2500,
                 'stok' => 36,
                 'deskripsi' => 'Kapsul · strip isi 10. Rak: B-02',
                 'is_active' => true,
@@ -723,7 +723,7 @@ class DatabaseSeeder extends Seeder
                 'nama_obat' => 'Vitamin C 500 mg',
                 'kategori' => 'Vitamin',
                 'satuan' => 'Tablet',
-                'harga' => 45000,
+                'harga' => 1500,
                 'stok' => 21,
                 'deskripsi' => 'Tablet · botol 30. Rak: B-05',
                 'is_active' => true,
@@ -733,7 +733,7 @@ class DatabaseSeeder extends Seeder
                 'nama_obat' => 'Metformin 500 mg',
                 'kategori' => 'Antidiabetik',
                 'satuan' => 'Tablet',
-                'harga' => 22000,
+                'harga' => 1500,
                 'stok' => 18,
                 'deskripsi' => 'Tablet · strip isi 10. Rak: A-02',
                 'is_active' => true,
@@ -753,7 +753,7 @@ class DatabaseSeeder extends Seeder
                 'nama_obat' => 'Ambroxol Sirup 15 mg/5 ml',
                 'kategori' => 'Batuk & Flu',
                 'satuan' => 'Botol',
-                'harga' => 16500,
+                'harga' => 18000,
                 'stok' => 40,
                 'deskripsi' => 'Botol · 60 ml. Rak: B-03',
                 'is_active' => true,

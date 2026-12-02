@@ -109,7 +109,7 @@ class ApotekerController extends Controller
                     'rak' => 'A-03',
                     'sys' => 128,
                     'act' => 128,
-                    'price' => 12000,
+                    'price' => 1000,
                     'h' => $defaultHistoryInit(128),
                 ],
                 [
@@ -120,7 +120,7 @@ class ApotekerController extends Controller
                     'rak' => 'A-01',
                     'sys' => 64,
                     'act' => 64,
-                    'price' => 18000,
+                    'price' => 2000,
                     'h' => $defaultHistoryInit(64),
                 ],
                 [
@@ -131,7 +131,7 @@ class ApotekerController extends Controller
                     'rak' => 'A-04',
                     'sys' => 96,
                     'act' => 96,
-                    'price' => 15000,
+                    'price' => 1500,
                     'h' => $defaultHistoryInit(96),
                 ],
                 [
@@ -142,7 +142,7 @@ class ApotekerController extends Controller
                     'rak' => 'B-02',
                     'sys' => 36,
                     'act' => 36,
-                    'price' => 25000,
+                    'price' => 2500,
                     'h' => $defaultHistoryInit(36),
                 ],
                 [
@@ -153,7 +153,7 @@ class ApotekerController extends Controller
                     'rak' => 'B-05',
                     'sys' => 21,
                     'act' => 21,
-                    'price' => 45000,
+                    'price' => 1500,
                     'h' => $defaultHistoryInit(21),
                 ],
                 [
@@ -164,7 +164,7 @@ class ApotekerController extends Controller
                     'rak' => 'A-02',
                     'sys' => 18,
                     'act' => 18,
-                    'price' => 22000,
+                    'price' => 1500,
                     'h' => $defaultHistoryInit(18),
                 ],
                 [
@@ -186,7 +186,7 @@ class ApotekerController extends Controller
                     'rak' => 'B-03',
                     'sys' => 40,
                     'act' => 40,
-                    'price' => 16500,
+                    'price' => 18000,
                     'h' => $defaultHistoryInit(40),
                 ],
             ];
@@ -270,7 +270,7 @@ class ApotekerController extends Controller
             'nama_obat' => $validated['nama_obat'],
             'kategori' => $validated['kategori'],
             'satuan' => $validated['satuan'] ?? 'Pcs',
-            'harga' => $validated['harga'] ?? 10000,
+            'harga' => $validated['harga'] ?? 2000,
             'stok' => $validated['stok'],
             'deskripsi' => $deskripsi,
             'is_active' => true,

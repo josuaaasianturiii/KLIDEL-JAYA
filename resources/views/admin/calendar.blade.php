@@ -1099,7 +1099,7 @@
     <!-- Heading -->
     <div style="margin-bottom:12px;">
       <h1 style="font-size:21px; font-weight:800; color:var(--brand-primary); letter-spacing:-0.01em;">Kalender & Reservasi Jadwal Praktik Dokter</h1>
-      <p style="font-size:12px; color:var(--text-tertiary); margin-top:2px;">Sistem manajemen waktu terintegrasi database untuk mencegah jadwal bentrok dan kelebihan kuota pasien.</p>
+      <p style="font-size:12px; color:var(--text-tertiary); margin-top:2px;">Sistem manajemen jadwal dan antrean harian dokter terintegrasi database.</p>
     </div>
 
     <!-- Doctor Filter Tabs (Connected to database) -->
@@ -1727,48 +1727,14 @@ function checkSlotAvailability() {
   const newEnd = hourVal + 1;
   const doc = DOCTORS[docId];
 
-  // 1. Check time collision with active bookings
-  const conflict = BOOKINGS.find(b => {
-    if (parseInt(b.doctor_id) === docId && (b.booking_date === dateVal || b.date === dateVal)) {
-      if (b.status === 'cancelled' || b.status === 'batal') return false;
+  // 1. Check H-2 booking date range (today up to today + 2 days)
+  const nowObj = new Date();
+  const todayIso = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
+  const maxObj = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate() + 2);
+  const maxIso = `${maxObj.getFullYear()}-${String(maxObj.getMonth() + 1).padStart(2, '0')}-${String(maxObj.getDate()).padStart(2, '0')}`;
 
-      let bStart = 9, bEnd = 10;
-      if (b.jam_mulai && b.jam_selesai) {
-        const p1 = b.jam_mulai.split(':');
-        const p2 = b.jam_selesai.split(':');
-        bStart = parseInt(p1[0]) + (parseInt(p1[1]) / 60);
-        bEnd = parseInt(p2[0]) + (parseInt(p2[1]) / 60);
-      } else if (b.startHour !== undefined) {
-        bStart = b.startHour;
-        bEnd = b.startHour + (b.durationHours || 1);
-      }
-
-      // Overlap condition: start < existing.end AND end > existing.start
-      return (newStart < bEnd && newEnd > bStart);
-    }
-    return false;
-  });
-
-  if (conflict) {
-    const docName = doc?.nama_dokter || 'Dokter';
-    alertBox.innerHTML = `⚠️ <b>Jadwal Bentrok:</b> Dokter ${escapeHtml(docName)} sudah memiliki janji pada jam ${formatHourDecimal(newStart)} - ${formatHourDecimal(newEnd)}. Silakan pilih jam atau dokter lain.`;
-    alertBox.className = "alert-box alert-danger-box";
-    alertBox.style.display = "block";
-    submitBtn.disabled = true;
-    submitBtn.style.opacity = "0.5";
-    return false;
-  }
-
-  // 2. Check doctor's capacity for that day
-  const activeBookingsCount = BOOKINGS.filter(b => {
-    return parseInt(b.doctor_id) === docId && (b.booking_date === dateVal || b.date === dateVal) && b.status !== 'cancelled' && b.status !== 'batal';
-  }).length;
-
-  const capacity = (doc?.schedules && doc.schedules[0] && doc.schedules[0].kuota) ? doc.schedules[0].kuota : 20;
-
-  if (activeBookingsCount >= capacity) {
-    const docName = doc?.nama_dokter || 'Dokter';
-    alertBox.innerHTML = `⚠️ <b>Kapasitas Penuh:</b> Dokter ${escapeHtml(docName)} telah mencapai kuota maksimal (${capacity} pasien) pada tanggal ${dateVal}.`;
+  if (dateVal && (dateVal < todayIso || dateVal > maxIso)) {
+    alertBox.innerHTML = `⚠️ <b>Batas Tanggal Booking:</b> Booking hanya tersedia untuk hari ini hingga maksimal H-2 (${maxIso}).`;
     alertBox.className = "alert-box alert-danger-box";
     alertBox.style.display = "block";
     submitBtn.disabled = true;

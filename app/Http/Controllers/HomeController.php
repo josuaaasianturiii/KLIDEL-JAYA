@@ -183,8 +183,9 @@ class HomeController extends Controller
 
         $notifications = $this->resolveNotifications($latestBooking, $appointmentMode, $bill);
 
-        // 4. Real-time booking dates for current week
+        // 4. Real-time booking dates for current week (max H+2 from today)
         $today = Carbon::today();
+        $maxBookingDate = Carbon::today()->addDays(2);
         $startOfWeek = Carbon::now()->startOfWeek(Carbon::SUNDAY);
         $bookingDays = [];
         $activeDayIndex = 0;
@@ -192,6 +193,7 @@ class HomeController extends Controller
         for ($i = 0; $i < 7; $i++) {
             $dayCarbon = $startOfWeek->copy()->addDays($i);
             $isPast = $dayCarbon->lt($today);
+            $isTooFar = $dayCarbon->gt($maxBookingDate);
             $isToday = $dayCarbon->isToday();
 
             if ($isToday) {
@@ -216,6 +218,8 @@ class HomeController extends Controller
                 'date' => $dayCarbon->format('d'),
                 'full_date' => $dayCarbon->format('Y-m-d'),
                 'is_past' => $isPast,
+                'is_too_far' => $isTooFar,
+                'is_disabled' => $isPast || $isTooFar,
                 'is_today' => $isToday,
             ];
         }
@@ -408,17 +412,17 @@ class HomeController extends Controller
     {
         $notifications = [];
 
-        // 1. Tagihan siap dibayar (Doctor has examined)
+        // 1. Tagihan tersedia (Doctor has examined) — diarahkan ke Admin/Kasir
         if ($appointmentMode === 'after' && $latestBooking && $latestBooking->payment_status === 'unpaid') {
             $formattedTotal = 'Rp '.number_format((float) $bill['total_amount'], 0, ',', '.');
             $doctorName = $latestBooking->doctor?->nama_dokter ?? 'Dokter Pemeriksa';
             $notifications[] = [
                 'id' => 'notif-bill-'.$latestBooking->id,
                 'title' => 'Tagihan Konsultasi Tersedia',
-                'message' => "Pemeriksaan medis oleh {$doctorName} telah selesai. Tagihan sebesar {$formattedTotal} siap dibayar.",
-                'time' => 'Baru saja',
+                'message' => "Pemeriksaan oleh {$doctorName} selesai. Total tagihan: {$formattedTotal}. Silakan menuju Loket Admin / Kasir untuk konfirmasi pembayaran.",
+                'time' => 'Menunggu Admin',
                 'type' => 'bill',
-                'action_label' => 'Bayar Sekarang',
+                'action_label' => 'Lihat Rincian Harga',
                 'action_url' => null,
                 'onclick' => 'window.openPaymentDrawer?.()',
             ];
@@ -474,12 +478,18 @@ class HomeController extends Controller
             }
         }
 
-        // 4. Pembayaran berhasil / lunas
+        // 4. Pembayaran valid dikonfirmasi Admin -> diarahkan ke Apoteker
         if (session('just_paid_booking_id') || ($latestBooking && $latestBooking->payment_status === 'paid')) {
+            $hasMedications = ! empty($bill['medications']);
+            $rxStatus = $bill['prescription_status'] ?? null;
+            $paidMessage = ($hasMedications && $rxStatus !== 'selesai')
+                ? 'Pembayaran Anda telah dikonfirmasi valid oleh Admin. Silakan menuju Loket Apoteker untuk pengambilan obat.'
+                : 'Pembayaran Anda telah dikonfirmasi valid oleh Admin dan dinyatakan lunas.';
+
             $notifications[] = [
                 'id' => 'notif-paid-'.($latestBooking?->id ?? 'last'),
-                'title' => 'Pembayaran Berhasil',
-                'message' => 'Transaksi pembayaran konsultasi Anda telah diverifikasi dan lunas.',
+                'title' => ($hasMedications && $rxStatus !== 'selesai') ? 'Pembayaran Valid — Menuju Apoteker' : 'Pembayaran Valid & Lunas',
+                'message' => $paidMessage,
                 'time' => 'Lunas',
                 'type' => 'success',
                 'action_label' => null,
@@ -525,6 +535,11 @@ class HomeController extends Controller
      */
     public function processPayment(Request $request): JsonResponse
     {
+        $authUser = auth()->user();
+        if (! $authUser || ! $authUser->isAdmin()) {
+            abort(403, 'Konfirmasi pembayaran hanya dapat dilakukan oleh Admin / Kasir klinik. Silakan menuju loket Admin.');
+        }
+
         $validated = $request->validate([
             'booking_id' => ['nullable', 'integer'],
             'invoice_number' => ['nullable', 'string'],
@@ -630,6 +645,8 @@ class HomeController extends Controller
      */
     public function storeBooking(Request $request, BookingService $bookingService): JsonResponse
     {
+        $maxDate = Carbon::today()->addDays(2)->toDateString();
+
         $validated = $request->validate([
             'patient_name' => ['required', 'string'],
             'phone' => ['required', 'string'],
@@ -638,12 +655,13 @@ class HomeController extends Controller
             'severity' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
             'doctor_id' => ['nullable', 'integer'],
-            'booking_date' => ['nullable', 'date', 'after_or_equal:today'],
+            'booking_date' => ['nullable', 'date', 'after_or_equal:today', 'before_or_equal:'.$maxDate],
             'booking_time' => ['nullable', 'string'],
             'jam_mulai' => ['nullable', 'string'],
             'jam_selesai' => ['nullable', 'string'],
         ], [
             'booking_date.after_or_equal' => 'Tanggal booking tidak boleh di masa lalu (sudah terlewati).',
+            'booking_date.before_or_equal' => 'Tanggal booking maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
             'booking_date.date' => 'Format tanggal booking tidak valid.',
         ]);
 
@@ -653,9 +671,11 @@ class HomeController extends Controller
         session()->forget('last_examined_booking_id');
         session()->forget('just_paid_booking_id');
 
+        $queueNumber = $booking->queue?->queue_number ?? '-';
+
         return response()->json([
             'success' => true,
-            'message' => 'Pendaftaran Berhasil! Sesi dengan '.($booking->doctor?->nama_dokter ?? 'Dokter').' telah dijadwalkan.',
+            'message' => 'Pendaftaran Berhasil! Nomor Antrean: '.$queueNumber.' bersama '.($booking->doctor?->nama_dokter ?? 'Dokter').'.',
             'booking' => $booking,
             'queue' => $booking->queue,
         ]);
@@ -680,14 +700,17 @@ class HomeController extends Controller
      */
     public function rescheduleBooking(Request $request, Booking $booking, BookingService $bookingService): JsonResponse
     {
+        $maxDate = Carbon::today()->addDays(2)->toDateString();
+
         $validated = $request->validate([
-            'booking_date' => ['required', 'date', 'after_or_equal:today'],
+            'booking_date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.$maxDate],
             'booking_time' => ['nullable', 'string'],
             'jam_mulai' => ['nullable', 'string'],
             'jam_selesai' => ['nullable', 'string'],
         ], [
             'booking_date.required' => 'Tanggal jadwal baru wajib diisi.',
             'booking_date.after_or_equal' => 'Tanggal jadwal baru tidak boleh di masa lalu.',
+            'booking_date.before_or_equal' => 'Tanggal jadwal baru maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
         ]);
 
         $updatedBooking = $bookingService->rescheduleBooking($booking, $validated, auth()->user());

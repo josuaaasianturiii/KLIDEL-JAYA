@@ -104,25 +104,28 @@ class PatientDoctorPaymentLifecycleTest extends TestCase
             ->assertJsonPath('booking_code', $bookingCode)
             ->assertJsonPath('doctor_name', $doctor->nama_dokter)
             ->assertJsonPath('payment_status', 'unpaid')
-            ->assertJsonPath('total_amount', 475000);
+            ->assertJsonPath('total_amount', 215000);
 
         // -------------------------------------------------------------
-        // STEP 5: Pasien selesai membayar (Processes payment & switches to 'welcome')
+        // STEP 5: Pasien tidak bisa bayar sendiri (403); Admin konfirmasi di kasir
         // -------------------------------------------------------------
-        $paymentResponse = $this->actingAs($patientUser)->postJson('/payment', [
+        $this->actingAs($patientUser)->postJson('/payment', [
             'booking_id' => $bookingId,
             'invoice_number' => $bookingCode,
-            'tariff_plan' => 'with_medicine',
-            'amount' => 475000.00,
+            'amount' => 215000.00,
             'payment_method' => 'cash',
-            'notes' => 'Pembayaran tunai pasien di kasir',
+        ])->assertForbidden();
+
+        $adminUser = User::where('email', 'admin@aihealth.com')->first();
+        $paymentResponse = $this->actingAs($adminUser)->postJson(route('admin.confirmPayment', $bookingId), [
+            'amount' => 215000.00,
+            'payment_method' => 'cash',
         ]);
 
         $paymentResponse->assertStatus(200)
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('mode', 'welcome');
+            ->assertJsonPath('success', true);
 
-        // Verification: Home page returns to 'welcome' card
+        // Verification: Home page returns to 'welcome' card and directs patient to Apoteker
         $welcomeStatus = $this->actingAs($patientUser)->getJson('/appointment-status');
         $welcomeStatus->assertStatus(200)
             ->assertJsonPath('mode', 'welcome');
@@ -130,12 +133,11 @@ class PatientDoctorPaymentLifecycleTest extends TestCase
         // Verification: Payment recorded in database
         $this->assertDatabaseHas('payments', [
             'invoice_number' => $bookingCode,
-            'amount' => 475000.00,
+            'amount' => 215000.00,
             'status' => 'confirmed',
         ]);
 
         // Verification: Payment appears on Admin Dashboard
-        $adminUser = User::where('email', 'admin@aihealth.com')->first();
         $adminDashboard = $this->actingAs($adminUser)->get('/admin');
         $adminDashboard->assertStatus(200)
             ->assertSee($bookingCode)
