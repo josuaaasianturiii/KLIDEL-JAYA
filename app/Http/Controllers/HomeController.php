@@ -168,6 +168,7 @@ class HomeController extends Controller
             'initials' => $latestBooking?->doctor?->initials ?? 'SM',
             'image' => $latestBooking?->doctor?->image ?? 'images/doctors/doctor-3.png',
             'booking_code' => $latestBooking?->booking_code ?? '#BILL00124',
+            'queue_number' => $latestBooking?->queue?->queue_number ?? null,
             'status' => $latestBooking?->status ?? ($isDoctorExamined ? 'completed' : 'confirmed'),
             'tariff_plan' => $latestBooking?->tariff_plan ?? 'with_medicine',
             'total_amount' => $latestBooking?->total_amount ?? 435000.00,
@@ -518,6 +519,7 @@ class HomeController extends Controller
             'status' => $latestBooking?->status ?? 'confirmed',
             'booking_id' => $latestBooking?->id,
             'booking_code' => $latestBooking?->booking_code ?? '#BILL00124',
+            'queue_number' => $latestBooking?->queue?->queue_number ?? null,
             'doctor_name' => $latestBooking?->doctor?->nama_dokter ?? 'Dr. Saran Mitchell',
             'specialty' => $latestBooking?->doctor?->spesialisasi ?? 'Spesialis Ortopedi',
             'image' => $latestBooking?->doctor?->image ?? 'images/doctors/doctor-3.png',
@@ -655,6 +657,7 @@ class HomeController extends Controller
             'severity' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
             'doctor_id' => ['nullable', 'integer'],
+            'auto_match_doctor' => ['nullable', 'boolean'],
             'booking_date' => ['nullable', 'date', 'after_or_equal:today', 'before_or_equal:'.$maxDate],
             'booking_time' => ['nullable', 'string'],
             'jam_mulai' => ['nullable', 'string'],
@@ -740,6 +743,7 @@ class HomeController extends Controller
             'date' => $data['date'],
             'doctors' => $data['doctors'],
             'bookings' => $data['bookings'],
+            'daily_queues' => $data['daily_queues'] ?? [],
         ]);
     }
 
@@ -763,8 +767,10 @@ class HomeController extends Controller
 
         $doctors = Doctor::with(['poli', 'schedules'])->get();
         $selectedDate = $request->get('date', now()->toDateString());
-        $allBookings = Booking::with(['patient', 'doctor.poli'])
+        $allBookings = Booking::with(['patient', 'doctor.poli', 'queue'])
             ->whereDate('booking_date', $selectedDate)
+            ->orderBy('jam_mulai')
+            ->orderBy('id')
             ->get();
 
         return view('admin.calendar', [
@@ -786,6 +792,7 @@ class HomeController extends Controller
             'name' => $authUser?->name ?? 'Rina Anggraini',
             'email' => $authUser?->email ?? 'rina.anggraini@aihealth.com',
             'phone' => '+62 812 5550 1920',
+            'avatar_url' => $authUser?->avatar_url ?? '',
             'dob' => '12-06-1992 (34 tahun)',
             'gender' => 'Perempuan',
             'mrn' => '#GM-0214',

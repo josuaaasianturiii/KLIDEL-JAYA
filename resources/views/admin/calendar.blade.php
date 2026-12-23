@@ -238,7 +238,7 @@
     overflow: hidden;
     flex-shrink: 0;
   }
-  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .status {
     position: absolute;
     bottom: 0;
@@ -460,7 +460,7 @@
   }
   .grid-inner {
     position: relative;
-    height: calc(var(--hour-h) * 10 + 20px);
+    height: calc(var(--hour-h) * 13 + 20px);
     padding-top: 12px;
   }
   .hour { display: flex; height: var(--hour-h); }
@@ -1263,7 +1263,7 @@
       </div>
 
       <div class="form-group">
-        <label for="bmHour">Jam Praktik (1 Jam Sesi):</label>
+        <label for="bmHour">Estimasi Jam Kedatangan:</label>
         <select id="bmHour" class="form-control" required onchange="checkSlotAvailability()">
           <option value="8">08:00 - 09:00</option>
           <option value="9" selected>09:00 - 10:00</option>
@@ -1274,6 +1274,10 @@
           <option value="14">14:00 - 15:00</option>
           <option value="15">15:00 - 16:00</option>
           <option value="16">16:00 - 17:00</option>
+          <option value="17">17:00 - 18:00</option>
+          <option value="18">18:00 - 19:00</option>
+          <option value="19">19:00 - 20:00</option>
+          <option value="20">20:00 - 21:00</option>
         </select>
       </div>
     </div>
@@ -1382,11 +1386,11 @@ async function fetchCalendarData(date = selectedDateStr, doctorId = activeDoctor
   }
 }
 
-/* Render Hour Grid (8 AM to 5 PM) */
+/* Render Hour Grid (8 AM to 8 PM) */
 function initHourGrid() {
   const container = document.getElementById("hoursContainer");
   container.innerHTML = "";
-  for (let h = 8; h <= 17; h++) {
+  for (let h = 8; h <= 20; h++) {
     const lbl = (h % 12 || 12) + " " + (h < 12 ? "AM" : "PM");
     container.insertAdjacentHTML("beforeend", `
       <div class="hour" data-hour="${h}">
@@ -1414,7 +1418,7 @@ function formatDateDisplay(dateStr) {
   return `${DOW_NAMES[dt.getDay()]}, ${d} ${MONTH_NAMES[dt.getMonth()]} ${y}`;
 }
 
-/* Render Events to Daily Grid with Consistent Colors */
+/* Render Events to Daily Grid with Side-by-Side Daily Queue Layout */
 function renderEvents() {
   const container = document.getElementById("eventsContainer");
   container.innerHTML = "";
@@ -1429,7 +1433,7 @@ function renderEvents() {
   const HOUR_HEIGHT = 68; // var(--hour-h)
   const START_HOUR = 8; // 8:00 AM
 
-  filtered.forEach(b => {
+  const items = filtered.map(b => {
     let startH = 9;
     let durH = 1;
 
@@ -1444,18 +1448,58 @@ function renderEvents() {
       durH = b.durationHours || 1;
     }
 
+    return { booking: b, startH, endH: startH + durH, durH, col: 0, totalCols: 1 };
+  }).sort((a, b) => a.startH - b.startH || (a.booking.id - b.booking.id));
+
+  // Assign side-by-side columns within overlapping clusters so queued patients never cover each other
+  let cluster = [];
+  let clusterEnd = -1;
+  const finalizeCluster = (grp) => {
+    if (!grp.length) return;
+    const colsEnd = [];
+    grp.forEach(item => {
+      let placed = false;
+      for (let c = 0; c < colsEnd.length; c++) {
+        if (colsEnd[c] <= item.startH) {
+          item.col = c;
+          colsEnd[c] = item.endH;
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) {
+        item.col = colsEnd.length;
+        colsEnd.push(item.endH);
+      }
+    });
+    const maxCols = Math.max(1, colsEnd.length);
+    grp.forEach(item => { item.totalCols = maxCols; });
+  };
+
+  items.forEach(item => {
+    if (cluster.length && item.startH >= clusterEnd) {
+      finalizeCluster(cluster);
+      cluster = [];
+      clusterEnd = -1;
+    }
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.endH);
+  });
+  finalizeCluster(cluster);
+
+  items.forEach(({ booking: b, startH, durH, col, totalCols }) => {
     const topPx = (startH - START_HOUR) * HOUR_HEIGHT;
-    const heightPx = Math.max(34, durH * HOUR_HEIGHT - 4);
+    const heightPx = Math.max(38, durH * HOUR_HEIGHT - 4);
     const isSelected = (b.id === activeBookingId);
 
     const docName = b.doctor?.nama_dokter || b.doctorName || 'Dokter';
     const patName = b.patient?.full_name || b.patientName || 'Pasien';
+    const queueNo = b.queue?.queue_number || '';
 
-    // Status mapping & Consistent Colors
     const status = (b.status || 'confirmed').toLowerCase();
     let statusClass = 'status-booked';
     let badgeClass = 'badge-status-full';
-    let badgeText = 'Terisi / Penuh';
+    let badgeText = queueNo ? `${queueNo} · Antrean` : 'Antrean Aktif';
 
     if (status === 'cancelled' || status === 'batal') {
       statusClass = 'status-cancelled';
@@ -1464,26 +1508,36 @@ function renderEvents() {
     } else if (status === 'pending') {
       statusClass = 'status-pending';
       badgeClass = 'badge-status-pending';
-      badgeText = 'Menunggu';
+      badgeText = queueNo ? `${queueNo} · Menunggu` : 'Menunggu';
     } else if (status === 'completed') {
       statusClass = 'status-completed';
       badgeClass = 'badge-status-completed';
-      badgeText = 'Selesai';
+      badgeText = queueNo ? `${queueNo} · Selesai` : 'Selesai';
     }
 
-    const titleText = currentRole === 'admin' ? patName : (status === 'cancelled' ? 'Slot Dibatalkan' : 'Sudah Terbook');
+    const titleText = currentRole === 'admin'
+      ? patName
+      : (status === 'cancelled' || status === 'batal'
+          ? 'Antrean Dibatalkan'
+          : (queueNo ? `Antrean ${queueNo}` : 'Terjadwal'));
     const timeText = `${formatHourDecimal(startH)} - ${formatHourDecimal(startH + durH)}`;
+
+    const widthPct = 100 / totalCols;
+    const leftPct = col * widthPct;
 
     const btn = document.createElement("button");
     btn.className = `event ${statusClass} ${isSelected ? 'selected' : ''}`;
     btn.dataset.id = b.id;
     btn.style.top = topPx + "px";
     btn.style.height = heightPx + "px";
+    btn.style.left = `calc(${leftPct}% + 6px)`;
+    btn.style.right = 'auto';
+    btn.style.width = `calc(${widthPct}% - 12px)`;
 
     btn.innerHTML = `
       <div class="event-header">
         <b>${escapeHtml(titleText)}</b>
-        <span class="badge-status ${badgeClass}">${badgeText}</span>
+        <span class="badge-status ${badgeClass}">${escapeHtml(badgeText)}</span>
       </div>
       <div class="event-meta">
         <svg style="width:12px;height:12px;"><use href="#i-clock"/></svg>
@@ -1581,8 +1635,9 @@ function renderDetailPanel() {
       </div>
 
       <div class="medical-info-card" style="margin-top:6px;">
-        <h4><svg style="width:13px;height:13px;"><use href="#i-user"/></svg> Data Pasien & Kontak:</h4>
-        <p>Telepon: <b>${escapeHtml(booking.patient?.phone || booking.phone || '-')}</b><br>
+        <h4><svg style="width:13px;height:13px;"><use href="#i-user"/></svg> Data Pasien & Antrean:</h4>
+        <p>No. Antrean: <b>${escapeHtml(booking.queue?.queue_number || '-')}</b><br>
+           Telepon: <b>${escapeHtml(booking.patient?.phone || booking.phone || '-')}</b><br>
            No. Ref: <b style="font-family:monospace;">${escapeHtml(booking.booking_code || '-')}</b></p>
       </div>
     `;
@@ -1616,18 +1671,24 @@ function renderDetailPanel() {
         </div>
       `;
     } else {
-      dTitle.innerHTML = `<span>Slot Sudah Direservasi</span> ${statusBadgeHtml}`;
+      const activeForDocOnDay = BOOKINGS.filter(x =>
+        parseInt(x.doctor_id) === parseInt(booking.doctor_id)
+        && (x.booking_date === (booking.booking_date || selectedDateStr))
+        && x.status !== 'cancelled' && x.status !== 'batal'
+      ).length;
+      const queueLabel = booking.queue?.queue_number ? `Antrean ${booking.queue.queue_number}` : 'Terjadwal';
+      dTitle.innerHTML = `<span>${escapeHtml(queueLabel)} · Sistem Antrean Harian</span> ${statusBadgeHtml}`;
       infoSec.innerHTML = `
         <div class="patient-privacy-notice">
-          <b>Informasi Ketersediaan:</b><br>
-          Dokter ${escapeHtml(docName)} telah memiliki jadwal konsultasi dengan pasien lain pada jam ini. Demi menjaga privasi medis, data pasien dirahasiakan.<br><br>
-          <span style="color:#b91c1c;font-weight:600;">Pemberitahuan:</span> Anda tidak dapat membooking dokter ini pada jam yang sama. Silakan pilih jam atau tanggal lain.
+          <b>Informasi Antrean Harian Dokter:</b><br>
+          Dokter ${escapeHtml(docName)} saat ini memiliki <b>${activeForDocOnDay} pasien</b> pada tanggal ini. Demi menjaga privasi medis, data pasien lain dirahasiakan.<br><br>
+          <span style="color:#012D68;font-weight:600;">Sistem Antrean Per Hari:</span> Durasi pemeriksaan fleksibel (bisa kurang atau lebih dari 1 jam), sehingga <b>Anda tetap dapat mendaftar pada jam atau tanggal yang sama</b> untuk mendapatkan nomor antrean berikutnya.
         </div>
       `;
       actSec.innerHTML = `
-        <div style="font-size:12px; color:var(--text-secondary); text-align:center; padding:10px 12px; background:var(--bg-subtle); border-radius:8px; border:1px solid var(--border); line-height:1.4;">
-          Silakan kembali ke <b>Beranda</b> untuk memilih dan memesan jadwal dokter yang tersedia.
-        </div>
+        <a href="{{ route('patient.dashboard') }}" class="btn primary" style="width:100%;height:38px;justify-content:center;text-decoration:none;">
+          Daftar Antrean di Beranda
+        </a>
       `;
     }
   }
@@ -1832,7 +1893,7 @@ function openBookingModal(hourDefault = null) {
   document.getElementById("bookingModal").classList.add("open");
 
   document.getElementById("bmDate").value = selectedDateStr;
-  if (hourDefault !== null && hourDefault >= 8 && hourDefault <= 16) {
+  if (hourDefault !== null && hourDefault >= 8 && hourDefault <= 20) {
     document.getElementById("bmHour").value = hourDefault;
   }
   if (activeDoctorFilter !== 'all') {
@@ -2008,16 +2069,10 @@ function renderWeeklyGrid() {
       return matchDoc && (b.booking_date === dateKey || b.date === dateKey) && b.status !== 'cancelled' && b.status !== 'batal';
     });
 
-    const docCapacity = 20;
     const bookedCount = activeBookingsOnDate.length;
-    const availCount = Math.max(0, docCapacity - bookedCount);
-
-    let statusPill = `<span class="badge-status badge-status-available">Tersedia</span>`;
-    if (bookedCount >= docCapacity) {
-      statusPill = `<span class="badge-status badge-status-full">Penuh</span>`;
-    } else if (bookedCount > 0) {
-      statusPill = `<span class="badge-status badge-status-pending">${availCount} Sisa</span>`;
-    }
+    const statusPill = bookedCount > 0
+      ? `<span class="badge-status badge-status-pending">${bookedCount} Antrean</span>`
+      : `<span class="badge-status badge-status-available">Tersedia</span>`;
 
     const card = document.createElement("div");
     card.className = `week-col-card ${isToday ? 'selected-col' : ''}`;
@@ -2028,9 +2083,9 @@ function renderWeeklyGrid() {
       </div>
       <div class="week-col-body">
         <div style="margin-bottom:4px;">${statusPill}</div>
-        <div class="week-slot-count">Terisi: <b>${bookedCount}</b> Pasien</div>
-        <div class="week-slot-count" style="color:#059669;">Slot Sisa: <b>${availCount}</b></div>
-        <div style="font-size:10.5px; color:#64748b; margin-top:auto;">Jam: 08:00 - 17:00</div>
+        <div class="week-slot-count">Antrean: <b>${bookedCount}</b> Pasien</div>
+        <div class="week-slot-count" style="color:#059669;">Sistem Antrean Harian</div>
+        <div style="font-size:10.5px; color:#64748b; margin-top:auto;">Jam: 08:00 - 20:00</div>
       </div>
     `;
 
@@ -2077,7 +2132,7 @@ function renderMonthlyGrid() {
     const bookedCount = activeOnDate.length;
     let badgeHtml = '';
     if (bookedCount > 0) {
-      badgeHtml = `<span class="badge-status badge-status-pending" style="font-size:8.5px;padding:1px 4px;">${bookedCount} Dipesan</span>`;
+      badgeHtml = `<span class="badge-status badge-status-pending" style="font-size:8.5px;padding:1px 4px;">${bookedCount} Antrean</span>`;
     }
 
     const cell = document.createElement("div");
@@ -2087,7 +2142,7 @@ function renderMonthlyGrid() {
         <span style="font-size:12px; font-weight:700; color:var(--text-primary);">${d}</span>
         ${badgeHtml}
       </div>
-      <div style="font-size:10px; color:#64748b;">${bookedCount > 0 ? (20 - bookedCount) + ' Sisa' : 'Tersedia'}</div>
+      <div style="font-size:10px; color:#64748b;">${bookedCount > 0 ? bookedCount + ' Antrean · Buka' : 'Tersedia'}</div>
     `;
 
     cell.addEventListener("click", () => {

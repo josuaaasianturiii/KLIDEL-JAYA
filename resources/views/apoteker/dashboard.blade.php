@@ -1006,7 +1006,7 @@
       <a href="{{ route('profile.edit') }}" class="user-card" id="apotekerUserCard" title="Kelola Profil Saya" style="text-decoration:none;">
         <div class="avatar" style="overflow:hidden; display:flex; align-items:center; justify-content:center;">
           @if(!empty($apoteker['avatar_url']))
-            <img src="{{ $apoteker['avatar_url'] }}" alt="{{ $apoteker['name'] }}" style="width:100%;height:100%;object-fit:cover;">
+            <img src="{{ $apoteker['avatar_url'] }}" alt="{{ $apoteker['name'] }}" style="width:100%;height:100%;object-fit:cover;object-position:top;">
           @else
             {{ $apoteker['initials'] ?? 'AL' }}
           @endif

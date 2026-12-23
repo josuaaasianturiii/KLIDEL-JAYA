@@ -286,6 +286,13 @@
     border-radius: var(--radius-full);
     padding: 4px 14px 4px 4px;
     box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .user-badge:hover {
+    border-color: var(--brand-primary);
+    box-shadow: var(--shadow-md);
   }
   .user-badge .avatar-sm {
     width: 32px;
@@ -297,6 +304,14 @@
     place-items: center;
     font-weight: 700;
     font-size: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .user-badge .avatar-sm img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
   }
   .user-badge .u-name {
     font-size: 12.5px;
@@ -1087,13 +1102,19 @@
         </button>
 
         @auth
-          <div class="user-badge">
-            <div class="avatar-sm">{{ $user['initials'] ?? 'RA' }}</div>
+          <a href="{{ route('profile.edit') }}" class="user-badge" title="Kelola Profil Saya">
+            <div class="avatar-sm">
+              @if(!empty($user['avatar_url']))
+                <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] ?? 'Pasien' }}">
+              @else
+                {{ $user['initials'] ?? 'RA' }}
+              @endif
+            </div>
             <div>
               <div class="u-name">{{ $user['name'] ?? 'Rina Anggraini' }}</div>
               <div class="u-role">{{ $user['role'] ?? 'Pasien' }}</div>
             </div>
-          </div>
+          </a>
         @else
           <a href="{{ route('login') }}" class="btn btn-primary btn-sm">Masuk / Login</a>
         @endauth

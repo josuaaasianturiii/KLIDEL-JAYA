@@ -159,12 +159,12 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($doctors as $doc)
                     <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 flex items-start gap-4 hover:border-[#012D68]/40 transition-all">
-                        <img src="{{ asset($doc->image ?: 'images/doctors/doctor-1.png') }}" alt="{{ $doc->nama_dokter }}" class="w-16 h-16 rounded-2xl object-cover bg-slate-200 shrink-0" onerror="this.style.display='none'">
+                        <img src="{{ asset($doc->image ?: 'images/doctors/doctor-1.png') }}" alt="{{ $doc->nama_dokter }}" class="w-16 h-16 rounded-2xl object-cover object-top bg-blue-50 border border-blue-100 shrink-0" onerror="this.style.display='none'">
                         <div class="min-w-0 flex-1">
                             <h3 class="font-bold text-base text-slate-900 truncate">{{ $doc->nama_dokter }}</h3>
                             <p class="text-xs font-semibold text-[#023E8A] mt-0.5">{{ $doc->poli?->nama_poli ?? $doc->spesialisasi }}</p>
                             <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                                <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-medium">{{ $doc->availability ?? '08:00 - 21:00' }}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-medium">Antrean Harian</span>
                             </div>
                         </div>
                     </div>

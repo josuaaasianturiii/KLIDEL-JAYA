@@ -279,7 +279,7 @@
         <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F7F9FC] border border-[#E5EAF2] hover:border-[#C7D9EE] hover:bg-[#EFF5FB]/60 transition-colors no-underline" title="Kelola Profil Saya">
           <div class="relative w-9 h-9 rounded-xl bg-[#123F70] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
             @if(!empty($user['avatar_url']))
-              <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" class="w-full h-full object-cover">
+              <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" class="w-full h-full object-cover object-top">
             @else
               {{ $user['initials'] ?? 'AL' }}
             @endif
@@ -357,7 +357,7 @@
         <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F7F9FC] border border-[#E5EAF2] no-underline">
           <div class="relative w-9 h-9 rounded-xl bg-[#123F70] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
             @if(!empty($user['avatar_url']))
-              <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" class="w-full h-full object-cover">
+              <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" class="w-full h-full object-cover object-top">
             @else
               {{ $user['initials'] ?? 'AL' }}
             @endif

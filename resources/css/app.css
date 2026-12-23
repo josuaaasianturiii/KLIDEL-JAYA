@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
   :root {
@@ -324,7 +325,8 @@
 
 /* Time Slot Pill */
 .slot-pill {
-  height: 38px;
+  min-height: 42px;
+  padding: 4px 6px;
   border-radius: 12px;
   border: 1px solid var(--color-border);
   background: #ffffff;
@@ -332,8 +334,10 @@
   font-size: 12.5px;
   font-weight: 600;
   transition: all 0.2s ease;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }

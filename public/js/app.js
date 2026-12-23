@@ -82,34 +82,81 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   window.showToast = showToast;
 
-  // Symptom-to-Specialty Matching Map
+  // Weighted Symptom-to-Specialty Matching Map (Comprehensive Indonesian Medical Terms)
   const SYMPTOM_CATEGORY_RULES = [
     {
       category: 'Cardiologist',
-      label: 'Jantung (Kardiologi)',
-      keywords: ['jantung', 'nyeri dada', 'dada', 'sesak', 'sesak napas', 'berdebar', 'hipertensi', 'darah tinggi', 'kolesterol', 'aritmia']
+      label: 'Jantung & Pembuluh Darah (Kardiologi)',
+      weights: {
+        'jantung': 4, 'nyeri dada': 4, 'dada tertekan': 4, 'dada sebelah kiri': 4,
+        'dada panas': 3, 'angina': 4, 'aritmia': 4, 'berdebar': 3, 'debar': 3,
+        'palpitasi': 3, 'sesak napas': 3, 'sesak': 2, 'napas pendek': 3, 'engap': 2,
+        'ngos-ngosan': 2, 'susah bernapas': 3, 'hipertensi': 3, 'darah tinggi': 3,
+        'tensi tinggi': 3, 'tensi': 2, 'darah rendah': 2, 'hipotensi': 2,
+        'kolesterol': 3, 'pingsan': 2, 'keringat dingin': 2, 'mudah lelah': 2, 'cepat lelah': 2,
+        'dada': 2
+      }
     },
     {
       category: 'Neurologist',
-      label: 'Saraf (Neurologi)',
-      keywords: ['saraf', 'sakit kepala', 'kepala', 'pusing', 'migrain', 'vertigo', 'kesemutan', 'kebas', 'kejang', 'stroke', 'insomnia', 'puyeng', 'mual']
+      label: 'Saraf & Otak (Neurologi)',
+      weights: {
+        'saraf kejepit': 4, 'saraf': 4, 'neurologi': 4, 'stroke': 4, 'kejang': 4,
+        'epilepsi': 4, 'vertigo': 4, 'migrain': 4, 'pusing berputar': 4,
+        'sakit kepala': 3, 'kepala berdenyut': 3, 'kepala berat': 3, 'kepala': 2,
+        'pusing': 3, 'puyeng': 3, 'kesemutan': 3, 'kebas': 3, 'baal': 3,
+        'mati rasa': 3, 'tremor': 3, 'gemetar': 3, 'kedutan': 2, 'pelo': 4,
+        'cadel': 3, 'lemah sebelah': 4, 'sempoyongan': 3, 'insomnia': 3,
+        'susah tidur': 3, 'gangguan tidur': 3, 'pelupa': 2, 'pikun': 2,
+        'mual': 1, 'demam': 1
+      }
     },
     {
       category: 'Orthopedist',
-      label: 'Tulang & Sendi (Ortopedi)',
-      keywords: ['tulang', 'sendi', 'nyeri sendi', 'lutut', 'patah', 'keseleo', 'cedera', 'punggung', 'pinggang', 'otot', 'kaku', 'pegal', 'bahu', 'engkel']
+      label: 'Tulang, Sendi & Otot (Ortopedi)',
+      weights: {
+        'ortopedi': 4, 'patah tulang': 4, 'tulang patah': 4, 'retak': 3, 'fraktur': 4,
+        'dislokasi': 4, 'tulang': 3, 'sendi': 3, 'nyeri sendi': 4, 'radang sendi': 4,
+        'pengapuran': 3, 'asam urat': 3, 'rematik': 3, 'keseleo': 4, 'terkilir': 4,
+        'salah urat': 3, 'cedera': 3, 'lutut': 3, 'sakit pinggang': 3, 'pinggang': 3,
+        'nyeri punggung': 3, 'punggung': 3, 'boyok': 3, 'bahu kaku': 3, 'bahu': 2,
+        'engkel': 3, 'pergelangan': 2, 'tumit': 2, 'otot': 2, 'kram': 2,
+        'pegal': 2, 'kaku': 2, 'bengkak': 2, 'jatuh': 2, 'benturan': 2,
+        'nyeri kaki': 2, 'nyeri tangan': 2, 'susah jalan': 2
+      }
     }
   ];
 
   function matchSymptomToCategory(text) {
     const q = (text || '').trim().toLowerCase();
     if (!q) return null;
+
+    let bestRule = null;
+    let bestScore = 0;
+    let bestMatchedKeywords = [];
+
     for (const rule of SYMPTOM_CATEGORY_RULES) {
-      if (rule.keywords.some(kw => q.includes(kw))) {
-        return rule;
+      let score = 0;
+      const hits = [];
+      for (const [kw, weight] of Object.entries(rule.weights)) {
+        if (q.includes(kw)) {
+          score += weight;
+          hits.push(kw);
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestRule = rule;
+        bestMatchedKeywords = hits;
       }
     }
-    return null;
+
+    if (!bestRule) return null;
+    return {
+      category: bestRule.category,
+      label: bestRule.label,
+      matchedKeywords: bestMatchedKeywords.slice(0, 3)
+    };
   }
 
   function findDoctorCardByCategory(category) {
@@ -144,11 +191,37 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    if (searchQuery && visibleCount === 0) {
+      // General complaint not tied to one specialist: keep doctors visible & route to initial consultation
+      doctorCards.forEach(card => {
+        card.style.display = '';
+        visibleCount++;
+      });
+    }
+
     if (recBanner) {
       if (matchedSymptomRule && firstMatchedCard) {
         recBanner.classList.remove('hidden');
-        if (recTitle) recTitle.textContent = `Rekomendasi Dokter: ${firstMatchedCard.dataset.name} (${matchedSymptomRule.label})`;
-        if (recDesc) recDesc.textContent = `Berdasarkan keluhan "${searchQuery}", sistem menyesuaikan dokter spesialis yang paling tepat.`;
+        const kwInfo = matchedSymptomRule.matchedKeywords?.length
+          ? `Gejala terdeteksi: ${matchedSymptomRule.matchedKeywords.join(', ')}`
+          : `Keluhan: "${searchQuery}"`;
+        if (recTitle) recTitle.textContent = `Dokter Disesuaikan: ${firstMatchedCard.dataset.name} (${matchedSymptomRule.label})`;
+        if (recDesc) recDesc.textContent = `${kwInfo} — sistem otomatis menyesuaikan dokter spesialis.`;
+
+        // Automatically select the matched specialist so booking & right panel stay in sync
+        if (String(currentDoctor?.id) !== String(firstMatchedCard.dataset.id)) {
+          selectDoctor(firstMatchedCard);
+          updateMobileSheet(currentDoctor);
+        }
+      } else if (searchQuery) {
+        const activeCard = document.querySelector('.doctor-card.selected') || doctorCards[0];
+        if (activeCard) {
+          recBanner.classList.remove('hidden');
+          if (recTitle) recTitle.textContent = `Konsultasi Awal: ${activeCard.dataset.name}`;
+          if (recDesc) recDesc.textContent = `Keluhan "${searchQuery}" tercatat untuk skrining awal dan penyesuaian penanganan dokter.`;
+        } else {
+          recBanner.classList.add('hidden');
+        }
       } else {
         recBanner.classList.add('hidden');
       }
@@ -162,48 +235,57 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const recClearBtn = document.getElementById('symptom-rec-clear');
+  const panelKeluhanInput = document.getElementById('panel-keluhan-input');
+  const mobilePanelKeluhanInput = document.getElementById('mobile-panel-keluhan-input');
+
+  function syncKeluhanInputs(rawVal, sourceEl = null) {
+    searchQuery = (rawVal || '').trim().toLowerCase();
+    [searchInput, mobileSearchInput, panelKeluhanInput, mobilePanelKeluhanInput].forEach(el => {
+      if (el && el !== sourceEl) el.value = rawVal || '';
+    });
+    filterDoctors();
+  }
+
   if (recClearBtn) {
     recClearBtn.addEventListener('click', () => {
-      searchQuery = '';
-      if (searchInput) searchInput.value = '';
-      if (mobileSearchInput) mobileSearchInput.value = '';
-      filterDoctors();
+      document.querySelectorAll('.quick-keluhan-chip').forEach(c => c.classList.remove('active'));
+      syncKeluhanInputs('');
     });
   }
 
-  // Category Chip Click Handling
-  function setupChips(chips, isMobile = false) {
-    chips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        const cat = chip.dataset.cat;
-        currentCategory = cat;
-
-        // Sync both desktop and mobile chips
-        desktopChips.forEach(c => c.classList.toggle('active', c.dataset.cat === cat));
-        mobileChips.forEach(c => c.classList.toggle('active', c.dataset.cat === cat));
-
-        filterDoctors();
-      });
+  const recBookBtn = document.getElementById('symptom-rec-book');
+  if (recBookBtn) {
+    recBookBtn.addEventListener('click', () => {
+      if (regSymptoms && searchQuery && !regSymptoms.value.trim()) {
+        regSymptoms.value = panelKeluhanInput?.value.trim() || searchInput?.value.trim() || mobileSearchInput?.value.trim() || '';
+      }
+      openBookingModal();
     });
   }
-  setupChips(desktopChips, false);
-  setupChips(mobileChips, true);
 
-  // Search Input Handling
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      if (mobileSearchInput) mobileSearchInput.value = e.target.value;
-      filterDoctors();
+  document.querySelectorAll('.quick-keluhan-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const keluhan = chip.dataset.keluhan || '';
+      const isSame = searchQuery === keluhan.toLowerCase();
+      document.querySelectorAll('.quick-keluhan-chip').forEach(c => c.classList.remove('active'));
+
+      if (isSame || !keluhan) {
+        syncKeluhanInputs('');
+      } else {
+        chip.classList.add('active');
+        syncKeluhanInputs(keluhan);
+      }
     });
-  }
-  if (mobileSearchInput) {
-    mobileSearchInput.addEventListener('input', (e) => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      if (searchInput) searchInput.value = e.target.value;
-      filterDoctors();
+  });
+
+  // Complaint Input Handling (Top Search, Desktop Panel, Mobile)
+  [searchInput, mobileSearchInput, panelKeluhanInput, mobilePanelKeluhanInput].forEach(el => {
+    if (!el) return;
+    el.addEventListener('input', (e) => {
+      document.querySelectorAll('.quick-keluhan-chip').forEach(c => c.classList.remove('active'));
+      syncKeluhanInputs(e.target.value, el);
     });
-  }
+  });
 
   // Update Detail Panel (Desktop)
   function updateDesktopPanel(doc) {
@@ -270,25 +352,31 @@ document.addEventListener('DOMContentLoaded', () => {
     syncBookedSlotsForDoctorAndDate();
   }
 
-  // Doctor Card Click Handling
-  doctorCards.forEach(card => {
-    card.addEventListener('click', () => {
-      selectDoctor(card);
-
-      // On mobile view (< 768px), open bottom sheet
-      if (window.innerWidth < 1024) {
-        updateMobileSheet(currentDoctor);
-        openMobileSheet();
-      }
-    });
-  });
-
   // ==========================================
-  // Real-Time Date & Time Picker Logic
+  // Real-Time Date & Daily Queue Picker Logic
   // ==========================================
   const dayNamesShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  let bookedTimeRanges = [];
+  let dailyQueueSummary = {
+    active_count: 0,
+    waiting_count: 0,
+    next_queue_number: '-',
+    by_hour: {}
+  };
+
+  function renderDailyQueueBanner() {
+    const count = Number(dailyQueueSummary?.active_count || 0);
+    const nextNo = dailyQueueSummary?.next_queue_number || '-';
+    const dateLabel = `${selectedDayName} ${selectedDate}`;
+
+    ['desktop-daily-queue-info', 'mobile-daily-queue-info', 'modal-daily-queue-info'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = count > 0
+        ? `Antrean <b>${dateLabel}</b>: <b>${count} pasien</b> terdaftar · Estimasi No. Antrean Anda: <span class="px-1.5 py-0.5 rounded bg-[#012D68] text-white font-bold">${nextNo}</span>`
+        : `Antrean <b>${dateLabel}</b>: <b>Belum ada antrean</b> · Estimasi No. Antrean Anda: <span class="px-1.5 py-0.5 rounded bg-[#012D68] text-white font-bold">${nextNo}</span>`;
+    });
+  }
 
   async function syncBookedSlotsForDoctorAndDate() {
     if (!currentDoctor?.id || !selectedFullDate) return;
@@ -298,16 +386,29 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!res.ok) return;
       const data = await res.json();
-      const bookings = Array.isArray(data.bookings) ? data.bookings : [];
-      bookedTimeRanges = bookings
-        .filter(b => b.status !== 'cancelled' && b.status !== 'batal')
-        .map(b => ({
-          start: (b.jam_mulai || b.booking_time || '').slice(0, 5),
-          end: (b.jam_selesai || '').slice(0, 5),
-        }))
-        .filter(r => r.start && r.end);
+      const dqMap = data.daily_queues || {};
+      const docQueue = dqMap[currentDoctor.id] || dqMap[String(currentDoctor.id)] || null;
+
+      if (docQueue) {
+        dailyQueueSummary = docQueue;
+      } else {
+        const bookings = Array.isArray(data.bookings) ? data.bookings : [];
+        const active = bookings.filter(b => b.status !== 'cancelled' && b.status !== 'batal');
+        const byHour = {};
+        active.forEach(b => {
+          const hk = (b.jam_mulai || b.booking_time || '09:00').slice(0, 2) + ':00';
+          byHour[hk] = (byHour[hk] || 0) + 1;
+        });
+        dailyQueueSummary = {
+          active_count: active.length,
+          waiting_count: active.length,
+          next_queue_number: `#${active.length + 1}`,
+          by_hour: byHour
+        };
+      }
+
+      renderDailyQueueBanner();
       updateTimeSlotsAvailability(selectedIsToday);
-    syncBookedSlotsForDoctorAndDate();
     } catch (_) {
       // Non-blocking UI sync
     }
@@ -316,11 +417,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateTimeSlotsAvailability(isToday) {
     const currentHour = new Date().getHours();
     const allSlotPills = document.querySelectorAll('.slot-pill');
+    const byHour = dailyQueueSummary?.by_hour || {};
     let firstValidSlot = null;
     let currentSelectedValid = false;
 
     allSlotPills.forEach(pill => {
       const slotHour = parseInt(pill.dataset.hour, 10);
+      const slotTime = pill.dataset.time;
+      const queueAtHour = Number(byHour[slotTime] || 0);
       const isPast = isToday && (slotHour <= currentHour);
 
       if (isPast) {
@@ -331,16 +435,22 @@ document.addEventListener('DOMContentLoaded', () => {
         pill.dataset.isPast = '1';
         pill.dataset.isBooked = '0';
         pill.title = 'Jam ini sudah terlewati';
+        pill.innerHTML = `${slotTime}`;
       } else {
         pill.classList.remove('disabled', 'opacity-40', 'cursor-not-allowed', 'pointer-events-none');
         pill.removeAttribute('disabled');
         pill.removeAttribute('aria-disabled');
         pill.dataset.isPast = '0';
         pill.dataset.isBooked = '0';
-        pill.title = pill.dataset.time;
+        pill.title = queueAtHour > 0
+          ? `${slotTime} WIB · ${queueAtHour} pasien di jam ini (tetap bisa mendaftar antrean harian)`
+          : `${slotTime} WIB · Tersedia untuk antrean harian`;
+        pill.innerHTML = queueAtHour > 0
+          ? `<span class="block leading-tight">${slotTime}</span><small class="block text-[9px] font-semibold opacity-80 leading-tight">${queueAtHour} antrean</small>`
+          : `${slotTime}`;
 
-        if (!firstValidSlot) firstValidSlot = pill.dataset.time;
-        if (pill.dataset.time === selectedTime) currentSelectedValid = true;
+        if (!firstValidSlot) firstValidSlot = slotTime;
+        if (slotTime === selectedTime) currentSelectedValid = true;
       }
     });
 
@@ -349,7 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     allSlotPills.forEach(pill => {
-      if (pill.dataset.time === selectedTime && pill.dataset.isPast !== '1' && pill.dataset.isBooked !== '1') {
+      if (pill.dataset.time === selectedTime && pill.dataset.isPast !== '1') {
         pill.classList.add('active');
       } else {
         pill.classList.remove('active');
@@ -633,26 +743,19 @@ document.addEventListener('DOMContentLoaded', () => {
       };
     }
 
-    // Sync modal doctor info
-    if (modalDocImg) {
-      if (currentDoctor.image) {
-        modalDocImg.src = currentDoctor.image;
-        modalDocImg.alt = currentDoctor.name;
-        modalDocImg.style.display = 'block';
-        if (modalDocInitials) modalDocInitials.style.display = 'none';
-      } else {
-        modalDocImg.style.display = 'none';
-        if (modalDocInitials) {
-          modalDocInitials.textContent = currentDoctor.initials;
-          modalDocInitials.style.display = 'block';
-        }
+    if (regSymptoms && !regSymptoms.value.trim()) {
+      const typedKeluhan = panelKeluhanInput?.value.trim()
+        || mobilePanelKeluhanInput?.value.trim()
+        || searchInput?.value.trim()
+        || mobileSearchInput?.value.trim()
+        || '';
+      if (typedKeluhan) {
+        regSymptoms.value = typedKeluhan;
       }
     }
-    if (modalDocName) modalDocName.textContent = currentDoctor.name;
-    if (modalDocRating) modalDocRating.textContent = currentDoctor.rating;
-    if (modalDocSpecialty) modalDocSpecialty.textContent = currentDoctor.specialty;
-    if (modalDocSchedule) modalDocSchedule.textContent = `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
-    if (modalDocPrice) modalDocPrice.textContent = currentDoctor.price;
+
+    syncModalDoctorDisplay();
+    autoAssignDoctorFromModalSymptoms();
 
     // Clear error
     if (symptomsError) symptomsError.classList.add('hidden');
@@ -679,64 +782,45 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Booking Modal Symptom-to-Doctor Suggestion
-  const modalSymptomSuggestion = document.getElementById('modal-symptom-doctor-suggestion');
-  const modalSymptomRecText = document.getElementById('modal-symptom-rec-text');
-  const modalSymptomSwitchBtn = document.getElementById('modal-symptom-switch-btn');
-  let suggestedDoctorCard = null;
-
-  function updateModalSymptomSuggestion() {
-    if (!regSymptoms || !modalSymptomSuggestion) return;
-    const rule = matchSymptomToCategory(regSymptoms.value);
-    if (!rule) {
-      modalSymptomSuggestion.classList.add('hidden');
-      suggestedDoctorCard = null;
-      return;
+  function syncModalDoctorDisplay() {
+    if (!currentDoctor) return;
+    if (modalDocImg) {
+      if (currentDoctor.image) {
+        modalDocImg.src = currentDoctor.image;
+        modalDocImg.alt = currentDoctor.name;
+        modalDocImg.style.display = 'block';
+        if (modalDocInitials) modalDocInitials.style.display = 'none';
+      } else {
+        modalDocImg.style.display = 'none';
+        if (modalDocInitials) {
+          modalDocInitials.textContent = currentDoctor.initials;
+          modalDocInitials.style.display = 'block';
+        }
+      }
     }
+    if (modalDocName) modalDocName.textContent = currentDoctor.name;
+    if (modalDocRating) modalDocRating.textContent = currentDoctor.rating;
+    if (modalDocSpecialty) modalDocSpecialty.textContent = currentDoctor.specialty;
+    if (modalDocSchedule) modalDocSchedule.textContent = `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
+    if (modalDocPrice) modalDocPrice.textContent = currentDoctor.price;
+    renderDailyQueueBanner();
+  }
+
+  // Automatic Symptom-to-Doctor Assignment in Modal
+  function autoAssignDoctorFromModalSymptoms() {
+    if (!regSymptoms) return;
+    const rule = matchSymptomToCategory(regSymptoms.value);
+    if (!rule) return;
 
     const matchingCard = findDoctorCardByCategory(rule.category);
     if (matchingCard && String(matchingCard.dataset.id) !== String(currentDoctor?.id)) {
-      suggestedDoctorCard = matchingCard;
-      if (modalSymptomRecText) {
-        modalSymptomRecText.textContent = `Keluhan Anda cocok dengan ${matchingCard.dataset.name} (${matchingCard.dataset.specialty}).`;
-      }
-      modalSymptomSuggestion.classList.remove('hidden');
-    } else {
-      modalSymptomSuggestion.classList.add('hidden');
-      suggestedDoctorCard = null;
+      selectDoctor(matchingCard);
+      syncModalDoctorDisplay();
     }
   }
 
-  if (modalSymptomSwitchBtn) {
-    modalSymptomSwitchBtn.addEventListener('click', () => {
-      if (!suggestedDoctorCard) return;
-      selectDoctor(suggestedDoctorCard);
-      if (modalDocImg) {
-        if (currentDoctor.image) {
-          modalDocImg.src = currentDoctor.image;
-          modalDocImg.alt = currentDoctor.name;
-          modalDocImg.style.display = 'block';
-          if (modalDocInitials) modalDocInitials.style.display = 'none';
-        } else {
-          modalDocImg.style.display = 'none';
-          if (modalDocInitials) {
-            modalDocInitials.textContent = currentDoctor.initials;
-            modalDocInitials.style.display = 'block';
-          }
-        }
-      }
-      if (modalDocName) modalDocName.textContent = currentDoctor.name;
-      if (modalDocRating) modalDocRating.textContent = currentDoctor.rating;
-      if (modalDocSpecialty) modalDocSpecialty.textContent = currentDoctor.specialty;
-      if (modalDocSchedule) modalDocSchedule.textContent = `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
-      if (modalDocPrice) modalDocPrice.textContent = currentDoctor.price;
-      modalSymptomSuggestion.classList.add('hidden');
-      showToast(`Dokter disesuaikan ke ${currentDoctor.name} (${currentDoctor.specialty})`);
-    });
-  }
-
   if (regSymptoms) {
-    regSymptoms.addEventListener('input', updateModalSymptomSuggestion);
+    regSymptoms.addEventListener('input', autoAssignDoctorFromModalSymptoms);
   }
 
   // Quick symptom chips handling (toggle/append to textarea)
@@ -762,7 +846,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Clear error
       if (symptomsError) symptomsError.classList.add('hidden');
       if (regSymptoms) regSymptoms.classList.remove('!border-rose-500');
-      updateModalSymptomSuggestion();
+      autoAssignDoctorFromModalSymptoms();
     });
   });
 
@@ -848,6 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
           severity: severityVal,
           notes: notesVal,
           doctor_id: currentDoctor?.id,
+          auto_match_doctor: true,
           booking_time: selectedTime,
           booking_date: selectedFullDate
         })
@@ -894,6 +979,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Automatically switch card to 'before' (NEXT APPOINTMENT Upcoming)
         setAppointmentMode('before', false);
+
+        const dQueueBadge = document.getElementById('desktop-before-queue-badge');
+        if (dQueueBadge && data.queue?.queue_number) {
+          dQueueBadge.textContent = `Antrean ${data.queue.queue_number}`;
+          dQueueBadge.classList.remove('hidden');
+        }
+        const mQueueBadge = document.getElementById('mobile-before-queue-badge');
+        if (mQueueBadge && data.queue?.queue_number) {
+          mQueueBadge.textContent = `Antrean ${data.queue.queue_number}`;
+          mQueueBadge.classList.remove('hidden');
+        }
 
         // Show Rich Success Toast with Queue Number
         const queueNum = data.queue?.queue_number ? ` (Antrean: ${data.queue.queue_number})` : '';
@@ -1136,6 +1232,17 @@ document.addEventListener('DOMContentLoaded', () => {
           if (mobileBeforeDoc && data.doctor_name) mobileBeforeDoc.textContent = data.doctor_name;
           const mobileBeforeImg = document.querySelector('#mobile-state-before img');
           if (mobileBeforeImg && data.image) mobileBeforeImg.src = data.image;
+
+          const dQueueBadge = document.getElementById('desktop-before-queue-badge');
+          if (dQueueBadge && data.queue_number) {
+            dQueueBadge.textContent = `Antrean ${data.queue_number}`;
+            dQueueBadge.classList.remove('hidden');
+          }
+          const mQueueBadge = document.getElementById('mobile-before-queue-badge');
+          if (mQueueBadge && data.queue_number) {
+            mQueueBadge.textContent = `Antrean ${data.queue_number}`;
+            mQueueBadge.classList.remove('hidden');
+          }
         }
 
         if (data.mode !== currentAppointmentMode) {

@@ -275,12 +275,33 @@ class CalendarAndBookingTest extends TestCase
     }
 
     /**
-     * 8. Test calendar data API endpoint returns real database data.
+     * 8. Test calendar data API endpoint returns real database data and daily queue summary.
      */
     public function test_calendar_data_api_returns_database_records(): void
     {
         $doctor = Doctor::first();
-        $targetDate = now()->toDateString();
+        $targetDate = Carbon::today()->addDay()->toDateString();
+
+        // Create two bookings at 08:00 on the same date for the same doctor
+        $this->postJson(route('booking.store'), [
+            'doctor_id' => $doctor->id,
+            'booking_date' => $targetDate,
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '09:00:00',
+            'patient_name' => 'Antrean Jam 8 Pertama',
+            'phone' => '081234560001',
+            'symptoms' => 'Keluhan pertama jam 8',
+        ])->assertOk();
+
+        $this->postJson(route('booking.store'), [
+            'doctor_id' => $doctor->id,
+            'booking_date' => $targetDate,
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '09:00:00',
+            'patient_name' => 'Antrean Jam 8 Kedua',
+            'phone' => '081234560002',
+            'symptoms' => 'Keluhan kedua jam 8',
+        ])->assertOk();
 
         $response = $this->getJson(route('calendar.data', [
             'doctor_id' => $doctor->id,
@@ -294,7 +315,13 @@ class CalendarAndBookingTest extends TestCase
                 'date',
                 'doctors',
                 'bookings',
+                'daily_queues',
             ]);
+
+        $dailyQueue = $response->json('daily_queues.'.$doctor->id);
+        $this->assertNotNull($dailyQueue);
+        $this->assertGreaterThanOrEqual(2, $dailyQueue['active_count']);
+        $this->assertGreaterThanOrEqual(2, $dailyQueue['by_hour']['08:00'] ?? 0);
     }
 
     /**
@@ -397,5 +424,41 @@ class CalendarAndBookingTest extends TestCase
         $this->assertNotNull($created);
         $this->assertEquals('17:00:00', $created->jam_mulai);
         $this->assertEquals('18:00:00', $created->jam_selesai);
+    }
+
+    /**
+     * 13. Test sistem otomatis menyesuaikan dokter berdasarkan keluhan tanpa perlu memilih dokter manual.
+     */
+    public function test_booking_automatically_matches_doctor_from_symptoms(): void
+    {
+        $targetDate = Carbon::today()->addDay()->toDateString();
+
+        $resCardio = $this->postJson(route('booking.store'), [
+            'booking_date' => $targetDate,
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '10:00:00',
+            'patient_name' => 'Pasien Keluhan Dada',
+            'phone' => '081234560011',
+            'symptoms' => 'Nyeri dada sebelah kiri dan sesak napas',
+            'auto_match_doctor' => true,
+        ]);
+
+        $resCardio->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('booking.doctor.nama_dokter', 'Dr. Lina Wijaya');
+
+        $resNeuro = $this->postJson(route('booking.store'), [
+            'booking_date' => $targetDate,
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '10:00:00',
+            'patient_name' => 'Pasien Keluhan Kepala',
+            'phone' => '081234560012',
+            'symptoms' => 'Migrain berdenyut dan vertigo',
+            'auto_match_doctor' => true,
+        ]);
+
+        $resNeuro->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('booking.doctor.nama_dokter', 'Dr. Anaya Kapoor');
     }
 }

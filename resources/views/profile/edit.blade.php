@@ -8,27 +8,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#EFF6FF',
-                            100: '#DBEAFE',
-                            700: '#023E8A',
-                            800: '#012D68',
-                            900: '#001F4D',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @else
+        <script src="https://cdn.tailwindcss.com"></script>
+    @endif
     <style>
         :root {
             --brand-primary: #012D68;
@@ -163,58 +147,84 @@
         }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
 
-    <!-- Top Navigation Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                @php
-                    $backUrl = route('patient.dashboard');
-                    if ($user->isAdmin()) {
-                        $backUrl = route('admin.dashboard');
-                    } elseif ($user->isDoctor()) {
-                        $backUrl = route('doctor.dashboard');
-                    } elseif ($user->isApoteker()) {
-                        $backUrl = route('apoteker.dashboard');
-                    }
-                @endphp
-                <a href="{{ $backUrl }}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                    </svg>
-                    <span>Kembali ke Dashboard</span>
+    @php
+        $backUrl = route('patient.dashboard');
+        $roleShort = 'Pasien';
+        $roleFull = 'Pasien';
+        if ($user->isAdmin()) {
+            $backUrl = route('admin.dashboard');
+            $roleShort = 'Admin';
+            $roleFull = 'Administrator';
+        } elseif ($user->isDoctor()) {
+            $backUrl = route('doctor.dashboard');
+            $roleShort = 'Dokter';
+            $roleFull = 'Dokter Spesialis';
+        } elseif ($user->isApoteker()) {
+            $backUrl = route('apoteker.dashboard');
+            $roleShort = 'Apoteker';
+            $roleFull = 'Apoteker';
+        }
+    @endphp
+
+    <!-- SVG Sprite Definitions -->
+    <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
+        <defs>
+            <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+            <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+            <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+            <symbol id="i-bill" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
+            <symbol id="i-doctor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></symbol>
+            <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
+            <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+            <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+            <symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+        </defs>
+    </svg>
+
+    <div class="app-layout">
+        <!-- ====================================================================== -->
+        <!-- SIDEBAR NAVIGASI (KONSISTEN UNTUK SEMUA STAKEHOLDER)                   -->
+        <!-- ====================================================================== -->
+        <aside class="profile-sidebar">
+            <div class="brand">
+                <a href="{{ $backUrl }}" class="flex items-center gap-2 no-underline" title="Klinik Maristella">
+                    <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella">
                 </a>
-                <span class="role-indicator-badge">
-                    @if($user->isAdmin()) Admin
-                    @elseif($user->isDoctor()) Dokter
-                    @elseif($user->isApoteker()) Apoteker
-                    @else Pasien @endif
-                </span>
+                <span class="role-indicator-badge">{{ $roleShort }}</span>
             </div>
 
-            @if($user->isAdmin() || $user->isApoteker())
-                <!-- Navigasi Apoteker & Admin (4 Menu Wajib Sesuai Permintaan) -->
-                <nav class="sidebar-nav" aria-label="Navigasi Pengelola">
-                    <!-- 1. Jadwal Dokter -->
+            @if($user->isAdmin())
+                <nav class="sidebar-nav" aria-label="Navigasi Admin">
                     <a href="{{ route('admin.calendar') }}" class="nav-item" title="Jadwal Dokter">
                         <svg><use href="#i-cal"/></svg>
                         <span>Jadwal Dokter</span>
                     </a>
-
-                    <!-- 2. Riwayat Pembayaran -->
                     <a href="{{ route('admin.dashboard') }}" class="nav-item" title="Riwayat Pembayaran">
                         <svg><use href="#i-bill"/></svg>
                         <span>Riwayat Pembayaran</span>
                     </a>
-
-                    <!-- 3. Manajemen Dokter -->
                     <a href="{{ route('admin.doctors.index') }}" class="nav-item" title="Manajemen Dokter">
                         <svg><use href="#i-doctor"/></svg>
                         <span>Manajemen Dokter</span>
                     </a>
-
-                    <!-- 4. Profil Saya (Aktif pada halaman ini) -->
+                    <a href="{{ route('profile.edit') }}" class="nav-item active" aria-current="page" title="Profil Saya">
+                        <span class="active-indicator"></span>
+                        <svg><use href="#i-gear"/></svg>
+                        <span>Profil Saya</span>
+                    </a>
+                </nav>
+            @elseif($user->isApoteker())
+                <nav class="sidebar-nav" aria-label="Navigasi Apoteker">
+                    <a href="{{ route('apoteker.dashboard') }}" class="nav-item" title="Portal Apoteker">
+                        <svg><use href="#i-pill"/></svg>
+                        <span>Portal Apoteker</span>
+                    </a>
+                    <a href="{{ route('obat.index') }}" class="nav-item" title="Manajemen Obat">
+                        <svg><use href="#i-doc"/></svg>
+                        <span>Manajemen Obat</span>
+                    </a>
                     <a href="{{ route('profile.edit') }}" class="nav-item active" aria-current="page" title="Profil Saya">
                         <span class="active-indicator"></span>
                         <svg><use href="#i-gear"/></svg>
@@ -222,7 +232,6 @@
                     </a>
                 </nav>
             @elseif($user->isDoctor())
-                <!-- Navigasi Dokter -->
                 <nav class="sidebar-nav" aria-label="Navigasi Dokter">
                     <a href="{{ route('doctor.dashboard') }}" class="nav-item" title="Dashboard Dokter">
                         <svg><use href="#i-cal"/></svg>
@@ -235,9 +244,8 @@
                     </a>
                 </nav>
             @else
-                <!-- Navigasi Pasien -->
                 <nav class="sidebar-nav" aria-label="Navigasi Pasien">
-                    <a href="{{ route('home') }}" class="nav-item" title="Beranda">
+                    <a href="{{ route('patient.dashboard') }}" class="nav-item" title="Beranda">
                         <svg><use href="#i-home"/></svg>
                         <span>Beranda</span>
                     </a>
@@ -261,18 +269,16 @@
 
             <!-- Profile Summary Card in Sidebar -->
             <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2.5 mb-2">
-                <div class="w-9 h-9 rounded-lg bg-[#012D68] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                <div class="w-9 h-9 rounded-full {{ !empty($user->avatar_url) ? 'bg-blue-50 border border-blue-100' : 'bg-[#012D68]' }} text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                     @if(!empty($user->avatar_url))
-                        <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-full h-full object-cover">
+                        <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-full h-full object-cover object-top">
                     @else
                         {{ $user->initials }}
                     @endif
                 </div>
                 <div class="min-w-0 flex-1">
                     <strong class="block text-xs font-bold text-slate-800 truncate">{{ $user->name }}</strong>
-                    <small class="block text-[11px] text-slate-500 truncate">
-                        {{ $user->isAdmin() ? 'Administrator' : ($user->isDoctor() ? 'Dokter' : ($user->isApoteker() ? 'Apoteker' : 'Pasien')) }}
-                    </small>
+                    <small class="block text-[11px] text-slate-500 truncate">{{ $roleFull }}</small>
                 </div>
             </div>
 
@@ -293,39 +299,29 @@
 
             <!-- Top Navigation Header -->
             <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        @php
-                            $backUrl = route('home');
-                            if ($user->isAdmin()) {
-                                $backUrl = route('admin.dashboard');
-                            } elseif ($user->isDoctor()) {
-                                $backUrl = route('doctor.dashboard');
-                            } elseif ($user->isApoteker()) {
-                                $backUrl = route('admin.calendar');
-                            }
-                        @endphp
-                        <a href="{{ $backUrl }}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <a href="{{ $backUrl }}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                             </svg>
-                            <span>Kembali ke Beranda</span>
+                            <span>Kembali ke Dashboard</span>
                         </a>
                         <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
-                        <div class="flex items-center gap-2">
-                            <img src="{{ asset('images/maristella-icon.png') }}" alt="Logo" class="h-7 w-auto object-contain">
-                            <span class="font-extrabold text-[#012D68] tracking-tight text-base sm:text-lg">Klinik Maristella</span>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <img src="{{ asset('images/maristella-icon.png') }}" alt="Logo" class="h-7 w-auto object-contain shrink-0">
+                            <span class="font-extrabold text-[#012D68] tracking-tight text-base sm:text-lg truncate">Klinik Maristella</span>
                         </div>
                     </div>
 
-                    <!-- Role Badge & Header User Dropdown -->
-                    <div class="flex items-center gap-3">
+                    <!-- Role Badge & Header Logout -->
+                    <div class="flex items-center gap-3 shrink-0">
                         <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider
                             @if($user->isAdmin()) bg-purple-100 text-purple-700 border border-purple-200
                             @elseif($user->isDoctor()) bg-blue-100 text-blue-800 border border-blue-200
                             @elseif($user->isApoteker()) bg-emerald-100 text-emerald-700 border border-emerald-200
                             @else bg-slate-100 text-slate-700 border border-slate-200 @endif">
-                            {{ $user->isAdmin() ? 'Administrator' : ($user->isDoctor() ? 'Dokter Spesialis' : ($user->isApoteker() ? 'Apoteker' : 'Pasien')) }}
+                            {{ $roleFull }}
                         </span>
 
                         <form action="{{ route('logout') }}" method="POST">
@@ -382,12 +378,12 @@
                         
                         <!-- Avatar with Default Fallback -->
                         <div class="relative group">
-                            <div class="w-28 h-28 rounded-full overflow-hidden border-4 border-slate-100 shadow-md flex items-center justify-center bg-[#012D68] text-white">
+                            <div class="w-28 h-28 rounded-full overflow-hidden border-4 border-slate-100 shadow-md flex items-center justify-center {{ $user->avatar_url ? 'bg-blue-50' : 'bg-[#012D68]' }} text-white">
                                 @if($user->avatar_url)
-                                    <img id="avatar-preview-img" src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-full h-full object-cover">
+                                    <img id="avatar-preview-img" src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-full h-full object-cover object-top">
                                 @else
                                     <span id="avatar-preview-initials" class="text-3xl font-extrabold tracking-wider">{{ $user->initials }}</span>
-                                    <img id="avatar-preview-img" src="" alt="{{ $user->name }}" class="w-full h-full object-cover hidden">
+                                    <img id="avatar-preview-img" src="" alt="{{ $user->name }}" class="w-full h-full object-cover object-top hidden">
                                 @endif
                             </div>
 

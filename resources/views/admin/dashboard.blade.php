@@ -361,7 +361,7 @@
       <a href="{{ route('profile.edit') }}" class="user-card" id="adminUserCard" title="Kelola Profil Saya" style="text-decoration:none;">
         <div class="avatar" style="overflow:hidden; display:flex; align-items:center; justify-content:center;">
           @if(!empty($user['avatar_url']))
-            <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" style="width:100%;height:100%;object-fit:cover;">
+            <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" style="width:100%;height:100%;object-fit:cover;object-position:top;">
           @else
             {{ $user['initials'] ?? 'AL' }}
           @endif

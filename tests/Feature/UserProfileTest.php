@@ -41,22 +41,28 @@ class UserProfileTest extends TestCase
         $this->actingAs($admin)->get(route('profile.edit'))
             ->assertOk()
             ->assertSee($admin->name)
-            ->assertSee('Administrator');
+            ->assertSee('Administrator')
+            ->assertSee('profile-sidebar')
+            ->assertSee(route('admin.dashboard'));
 
         $this->actingAs($doctor)->get(route('profile.edit'))
             ->assertOk()
             ->assertSee($doctor->name)
-            ->assertSee('Dokter Spesialis');
+            ->assertSee('Dokter Spesialis')
+            ->assertSee('object-top')
+            ->assertSee(route('doctor.dashboard'));
 
         $this->actingAs($apoteker)->get(route('profile.edit'))
             ->assertOk()
             ->assertSee($apoteker->name)
-            ->assertSee('Apoteker');
+            ->assertSee('Apoteker')
+            ->assertSee(route('apoteker.dashboard'));
 
         $this->actingAs($patient)->get(route('profile.edit'))
             ->assertOk()
             ->assertSee($patient->name)
-            ->assertSee('Pasien');
+            ->assertSee('Pasien')
+            ->assertSee(route('patient.dashboard'));
     }
 
     /**

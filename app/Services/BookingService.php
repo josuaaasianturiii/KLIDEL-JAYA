@@ -90,6 +90,96 @@ class BookingService
     }
 
     /**
+     * Match the most appropriate specialist doctor based on patient symptoms using weighted scoring.
+     */
+    public function matchDoctorBySymptoms(?string $symptoms): ?Doctor
+    {
+        $q = strtolower(trim((string) $symptoms));
+        if ($q === '') {
+            return null;
+        }
+
+        $rules = [
+            'Cardiologist' => [
+                'jantung' => 4, 'nyeri dada' => 4, 'dada tertekan' => 4, 'dada sebelah kiri' => 4,
+                'dada panas' => 3, 'angina' => 4, 'aritmia' => 4, 'berdebar' => 3, 'debar' => 3,
+                'palpitasi' => 3, 'sesak napas' => 3, 'sesak' => 2, 'napas pendek' => 3, 'engap' => 2,
+                'ngos-ngosan' => 2, 'susah bernapas' => 3, 'hipertensi' => 3, 'darah tinggi' => 3,
+                'tensi tinggi' => 3, 'tensi' => 2, 'darah rendah' => 2, 'hipotensi' => 2,
+                'kolesterol' => 3, 'pingsan' => 2, 'keringat dingin' => 2, 'mudah lelah' => 2,
+                'dada' => 2,
+            ],
+            'Neurologist' => [
+                'saraf kejepit' => 4, 'saraf' => 4, 'neurologi' => 4, 'stroke' => 4, 'kejang' => 4,
+                'epilepsi' => 4, 'vertigo' => 4, 'migrain' => 4, 'pusing berputar' => 4,
+                'sakit kepala' => 3, 'kepala berdenyut' => 3, 'kepala berat' => 3, 'kepala' => 2,
+                'pusing' => 3, 'puyeng' => 3, 'kesemutan' => 3, 'kebas' => 3, 'baal' => 3,
+                'mati rasa' => 3, 'tremor' => 3, 'gemetar' => 3, 'kedutan' => 2, 'pelo' => 4,
+                'cadel' => 3, 'lemah sebelah' => 4, 'sempoyongan' => 3, 'insomnia' => 3,
+                'susah tidur' => 3, 'gangguan tidur' => 3, 'pelupa' => 2, 'pikun' => 2,
+                'mual' => 1, 'demam' => 1,
+            ],
+            'Orthopedist' => [
+                'ortopedi' => 4, 'patah tulang' => 4, 'tulang patah' => 4, 'retak' => 3, 'fraktur' => 4,
+                'dislokasi' => 4, 'tulang' => 3, 'sendi' => 3, 'nyeri sendi' => 4, 'radang sendi' => 4,
+                'pengapuran' => 3, 'asam urat' => 3, 'rematik' => 3, 'keseleo' => 4, 'terkilir' => 4,
+                'salah urat' => 3, 'cedera' => 3, 'lutut' => 3, 'sakit pinggang' => 3, 'pinggang' => 3,
+                'nyeri punggung' => 3, 'punggung' => 3, 'boyok' => 3, 'bahu kaku' => 3, 'bahu' => 2,
+                'engkel' => 3, 'pergelangan' => 2, 'tumit' => 2, 'otot' => 2, 'kram' => 2,
+                'pegal' => 2, 'kaku' => 2, 'bengkak' => 2, 'jatuh' => 2, 'benturan' => 2,
+                'nyeri kaki' => 2, 'nyeri tangan' => 2, 'susah jalan' => 2,
+            ],
+        ];
+
+        $scores = [];
+        foreach ($rules as $category => $keywordWeights) {
+            $score = 0;
+            foreach ($keywordWeights as $kw => $weight) {
+                if (str_contains($q, $kw)) {
+                    $score += $weight;
+                }
+            }
+            if ($score > 0) {
+                $scores[$category] = $score;
+            }
+        }
+
+        if (! empty($scores)) {
+            arsort($scores);
+            $bestCategory = array_key_first($scores);
+
+            $matched = Doctor::with(['poli', 'schedules'])
+                ->where(function ($query) use ($bestCategory) {
+                    $query->whereHas('poli', fn ($p) => $p->where('slug', $bestCategory))
+                        ->orWhere('spesialisasi', 'like', '%'.$bestCategory.'%');
+                })
+                ->first();
+
+            if ($matched) {
+                return $matched;
+            }
+        }
+
+        // Dynamic fallback: match against any doctor's poli/specialty name in database
+        $allDoctors = Doctor::with(['poli', 'schedules'])->get();
+        foreach ($allDoctors as $doc) {
+            $terms = array_filter([
+                strtolower((string) $doc->spesialisasi),
+                strtolower((string) ($doc->poli?->nama_poli ?? '')),
+                strtolower((string) ($doc->poli?->name_en ?? '')),
+                strtolower((string) ($doc->poli?->deskripsi ?? '')),
+            ]);
+            foreach ($terms as $term) {
+                if ($term !== '' && str_contains($term, $q)) {
+                    return $doc;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Validate schedule availability and store consultation booking using database transaction & lock.
      *
      * @param  array<string, mixed>  $data
@@ -98,11 +188,18 @@ class BookingService
      */
     public function createBooking(array $data, ?User $user = null): Booking
     {
-        $doctorId = (int) ($data['doctor_id'] ?? 1);
-        $doctor = Doctor::with(['poli', 'schedules'])->find($doctorId);
+        $doctor = null;
+        if (! empty($data['auto_match_doctor']) || empty($data['doctor_id'])) {
+            $doctor = $this->matchDoctorBySymptoms($data['symptoms'] ?? null);
+        }
 
         if (! $doctor) {
-            $doctor = Doctor::first();
+            $doctorId = (int) ($data['doctor_id'] ?? 1);
+            $doctor = Doctor::with(['poli', 'schedules'])->find($doctorId);
+        }
+
+        if (! $doctor) {
+            $doctor = Doctor::with(['poli', 'schedules'])->first();
             if (! $doctor) {
                 throw ValidationException::withMessages([
                     'doctor_id' => 'Data dokter tidak ditemukan.',
@@ -229,9 +326,7 @@ class BookingService
             ]);
 
             // Create Daily Queue per Doctor
-            $prefix = match ($doctor->id) {
-                1 => 'B', 2 => 'A', 3 => 'C', default => 'A'
-            };
+            $prefix = $this->resolveQueuePrefix($doctor->id);
             $queueCount = Queue::whereDate('queue_date', $bookingDate)
                 ->whereHas('booking', fn ($q) => $q->where('doctor_id', $doctor->id))
                 ->count();
@@ -368,7 +463,20 @@ class BookingService
     }
 
     /**
-     * Build calendar events & slots overview for a doctor or all doctors on a specific date / month.
+     * Resolve the daily queue prefix letter for a doctor.
+     */
+    private function resolveQueuePrefix(int $doctorId): string
+    {
+        return match ($doctorId) {
+            1 => 'B',
+            2 => 'A',
+            3 => 'C',
+            default => chr(65 + (($doctorId - 1) % 26)),
+        };
+    }
+
+    /**
+     * Build calendar events & daily queue overview for a doctor or all doctors on a specific date.
      *
      * @return array<string, mixed>
      */
@@ -383,10 +491,11 @@ class BookingService
 
         $doctors = $doctorsQuery->get();
 
-        // Fetch bookings for the date
-        $bookingsQuery = Booking::with(['patient', 'doctor.poli'])
+        // Fetch bookings for the date with queue info
+        $bookingsQuery = Booking::with(['patient', 'doctor.poli', 'queue'])
             ->whereDate('booking_date', $targetDate)
-            ->orderBy('jam_mulai');
+            ->orderBy('jam_mulai')
+            ->orderBy('id');
 
         if ($doctorId) {
             $bookingsQuery->where('doctor_id', $doctorId);
@@ -394,10 +503,39 @@ class BookingService
 
         $bookings = $bookingsQuery->get();
 
+        // Summarize daily queue counts per doctor for flexible daily queuing
+        $dailyQueues = [];
+        foreach ($doctors as $doc) {
+            $docBookings = $bookings->where('doctor_id', $doc->id);
+            $activeBookings = $docBookings->filter(fn (Booking $b) => ! in_array(strtolower((string) $b->status), ['cancelled', 'batal'], true));
+
+            $byHour = [];
+            foreach ($activeBookings as $b) {
+                $hourKey = $b->jam_mulai
+                    ? substr((string) $b->jam_mulai, 0, 2).':00'
+                    : substr((string) ($b->booking_time ?? '09:00'), 0, 5);
+                $byHour[$hourKey] = ($byHour[$hourKey] ?? 0) + 1;
+            }
+
+            $totalQueueRows = Queue::whereDate('queue_date', $targetDate)
+                ->whereHas('booking', fn ($q) => $q->where('doctor_id', $doc->id))
+                ->count();
+            $prefix = $this->resolveQueuePrefix($doc->id);
+
+            $dailyQueues[$doc->id] = [
+                'doctor_id' => $doc->id,
+                'active_count' => $activeBookings->count(),
+                'waiting_count' => $activeBookings->filter(fn (Booking $b) => in_array($b->queue?->status, ['waiting', 'in_progress'], true) || ! $b->queue)->count(),
+                'next_queue_number' => $prefix.'-'.str_pad((string) ($totalQueueRows + 1), 2, '0', STR_PAD_LEFT),
+                'by_hour' => $byHour,
+            ];
+        }
+
         return [
             'date' => $targetDate,
             'doctors' => $doctors,
             'bookings' => $bookings,
+            'daily_queues' => $dailyQueues,
         ];
     }
 }

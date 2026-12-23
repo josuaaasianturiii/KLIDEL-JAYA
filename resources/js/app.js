@@ -82,21 +82,150 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   window.showToast = showToast;
 
-  // Filter Doctors
+  // Weighted Symptom-to-Specialty Matching Map (Comprehensive Indonesian Medical Terms)
+  const SYMPTOM_CATEGORY_RULES = [
+    {
+      category: 'Cardiologist',
+      label: 'Jantung & Pembuluh Darah (Kardiologi)',
+      weights: {
+        'jantung': 4, 'nyeri dada': 4, 'dada tertekan': 4, 'dada sebelah kiri': 4,
+        'dada panas': 3, 'angina': 4, 'aritmia': 4, 'berdebar': 3, 'debar': 3,
+        'palpitasi': 3, 'sesak napas': 3, 'sesak': 2, 'napas pendek': 3, 'engap': 2,
+        'ngos-ngosan': 2, 'susah bernapas': 3, 'hipertensi': 3, 'darah tinggi': 3,
+        'tensi tinggi': 3, 'tensi': 2, 'darah rendah': 2, 'hipotensi': 2,
+        'kolesterol': 3, 'pingsan': 2, 'keringat dingin': 2, 'mudah lelah': 2, 'cepat lelah': 2,
+        'dada': 2
+      }
+    },
+    {
+      category: 'Neurologist',
+      label: 'Saraf & Otak (Neurologi)',
+      weights: {
+        'saraf kejepit': 4, 'saraf': 4, 'neurologi': 4, 'stroke': 4, 'kejang': 4,
+        'epilepsi': 4, 'vertigo': 4, 'migrain': 4, 'pusing berputar': 4,
+        'sakit kepala': 3, 'kepala berdenyut': 3, 'kepala berat': 3, 'kepala': 2,
+        'pusing': 3, 'puyeng': 3, 'kesemutan': 3, 'kebas': 3, 'baal': 3,
+        'mati rasa': 3, 'tremor': 3, 'gemetar': 3, 'kedutan': 2, 'pelo': 4,
+        'cadel': 3, 'lemah sebelah': 4, 'sempoyongan': 3, 'insomnia': 3,
+        'susah tidur': 3, 'gangguan tidur': 3, 'pelupa': 2, 'pikun': 2,
+        'mual': 1, 'demam': 1
+      }
+    },
+    {
+      category: 'Orthopedist',
+      label: 'Tulang, Sendi & Otot (Ortopedi)',
+      weights: {
+        'ortopedi': 4, 'patah tulang': 4, 'tulang patah': 4, 'retak': 3, 'fraktur': 4,
+        'dislokasi': 4, 'tulang': 3, 'sendi': 3, 'nyeri sendi': 4, 'radang sendi': 4,
+        'pengapuran': 3, 'asam urat': 3, 'rematik': 3, 'keseleo': 4, 'terkilir': 4,
+        'salah urat': 3, 'cedera': 3, 'lutut': 3, 'sakit pinggang': 3, 'pinggang': 3,
+        'nyeri punggung': 3, 'punggung': 3, 'boyok': 3, 'bahu kaku': 3, 'bahu': 2,
+        'engkel': 3, 'pergelangan': 2, 'tumit': 2, 'otot': 2, 'kram': 2,
+        'pegal': 2, 'kaku': 2, 'bengkak': 2, 'jatuh': 2, 'benturan': 2,
+        'nyeri kaki': 2, 'nyeri tangan': 2, 'susah jalan': 2
+      }
+    }
+  ];
+
+  function matchSymptomToCategory(text) {
+    const q = (text || '').trim().toLowerCase();
+    if (!q) return null;
+
+    let bestRule = null;
+    let bestScore = 0;
+    let bestMatchedKeywords = [];
+
+    for (const rule of SYMPTOM_CATEGORY_RULES) {
+      let score = 0;
+      const hits = [];
+      for (const [kw, weight] of Object.entries(rule.weights)) {
+        if (q.includes(kw)) {
+          score += weight;
+          hits.push(kw);
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestRule = rule;
+        bestMatchedKeywords = hits;
+      }
+    }
+
+    if (!bestRule) return null;
+    return {
+      category: bestRule.category,
+      label: bestRule.label,
+      matchedKeywords: bestMatchedKeywords.slice(0, 3)
+    };
+  }
+
+  function findDoctorCardByCategory(category) {
+    return Array.from(doctorCards).find(c => c.dataset.category === category) || null;
+  }
+
+  // Filter Doctors (supports name, specialty, AND symptom/keluhan matching)
   function filterDoctors() {
     let visibleCount = 0;
+    const matchedSymptomRule = searchQuery ? matchSymptomToCategory(searchQuery) : null;
+    const recBanner = document.getElementById('symptom-recommendation-banner');
+    const recTitle = document.getElementById('symptom-rec-title');
+    const recDesc = document.getElementById('symptom-rec-desc');
+
+    let firstMatchedCard = null;
+
     doctorCards.forEach(card => {
       const matchCat = currentCategory === 'all' || card.dataset.category === currentCategory;
-      const haystack = (card.dataset.name + ' ' + card.dataset.specialty).toLowerCase();
-      const matchSearch = !searchQuery || haystack.includes(searchQuery);
+      const haystack = (card.dataset.name + ' ' + card.dataset.specialty + ' ' + card.dataset.category).toLowerCase();
+      const matchDirect = !searchQuery || haystack.includes(searchQuery);
+      const matchSymptom = matchedSymptomRule && card.dataset.category === matchedSymptomRule.category;
+      const matchSearch = matchDirect || matchSymptom;
 
       if (matchCat && matchSearch) {
         card.style.display = '';
         visibleCount++;
+        if (matchSymptom && !firstMatchedCard) {
+          firstMatchedCard = card;
+        }
       } else {
         card.style.display = 'none';
       }
     });
+
+    if (searchQuery && visibleCount === 0) {
+      // General complaint not tied to one specialist: keep doctors visible & route to initial consultation
+      doctorCards.forEach(card => {
+        card.style.display = '';
+        visibleCount++;
+      });
+    }
+
+    if (recBanner) {
+      if (matchedSymptomRule && firstMatchedCard) {
+        recBanner.classList.remove('hidden');
+        const kwInfo = matchedSymptomRule.matchedKeywords?.length
+          ? `Gejala terdeteksi: ${matchedSymptomRule.matchedKeywords.join(', ')}`
+          : `Keluhan: "${searchQuery}"`;
+        if (recTitle) recTitle.textContent = `Dokter Disesuaikan: ${firstMatchedCard.dataset.name} (${matchedSymptomRule.label})`;
+        if (recDesc) recDesc.textContent = `${kwInfo} — sistem otomatis menyesuaikan dokter spesialis.`;
+
+        // Automatically select the matched specialist so booking & right panel stay in sync
+        if (String(currentDoctor?.id) !== String(firstMatchedCard.dataset.id)) {
+          selectDoctor(firstMatchedCard);
+          updateMobileSheet(currentDoctor);
+        }
+      } else if (searchQuery) {
+        const activeCard = document.querySelector('.doctor-card.selected') || doctorCards[0];
+        if (activeCard) {
+          recBanner.classList.remove('hidden');
+          if (recTitle) recTitle.textContent = `Konsultasi Awal: ${activeCard.dataset.name}`;
+          if (recDesc) recDesc.textContent = `Keluhan "${searchQuery}" tercatat untuk skrining awal dan penyesuaian penanganan dokter.`;
+        } else {
+          recBanner.classList.add('hidden');
+        }
+      } else {
+        recBanner.classList.add('hidden');
+      }
+    }
 
     // Handle empty state message
     const emptyState = document.getElementById('doctors-empty');
@@ -105,39 +234,58 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Category Chip Click Handling
-  function setupChips(chips, isMobile = false) {
-    chips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        const cat = chip.dataset.cat;
-        currentCategory = cat;
+  const recClearBtn = document.getElementById('symptom-rec-clear');
+  const panelKeluhanInput = document.getElementById('panel-keluhan-input');
+  const mobilePanelKeluhanInput = document.getElementById('mobile-panel-keluhan-input');
 
-        // Sync both desktop and mobile chips
-        desktopChips.forEach(c => c.classList.toggle('active', c.dataset.cat === cat));
-        mobileChips.forEach(c => c.classList.toggle('active', c.dataset.cat === cat));
+  function syncKeluhanInputs(rawVal, sourceEl = null) {
+    searchQuery = (rawVal || '').trim().toLowerCase();
+    [searchInput, mobileSearchInput, panelKeluhanInput, mobilePanelKeluhanInput].forEach(el => {
+      if (el && el !== sourceEl) el.value = rawVal || '';
+    });
+    filterDoctors();
+  }
 
-        filterDoctors();
-      });
+  if (recClearBtn) {
+    recClearBtn.addEventListener('click', () => {
+      document.querySelectorAll('.quick-keluhan-chip').forEach(c => c.classList.remove('active'));
+      syncKeluhanInputs('');
     });
   }
-  setupChips(desktopChips, false);
-  setupChips(mobileChips, true);
 
-  // Search Input Handling
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      if (mobileSearchInput) mobileSearchInput.value = e.target.value;
-      filterDoctors();
+  const recBookBtn = document.getElementById('symptom-rec-book');
+  if (recBookBtn) {
+    recBookBtn.addEventListener('click', () => {
+      if (regSymptoms && searchQuery && !regSymptoms.value.trim()) {
+        regSymptoms.value = panelKeluhanInput?.value.trim() || searchInput?.value.trim() || mobileSearchInput?.value.trim() || '';
+      }
+      openBookingModal();
     });
   }
-  if (mobileSearchInput) {
-    mobileSearchInput.addEventListener('input', (e) => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      if (searchInput) searchInput.value = e.target.value;
-      filterDoctors();
+
+  document.querySelectorAll('.quick-keluhan-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const keluhan = chip.dataset.keluhan || '';
+      const isSame = searchQuery === keluhan.toLowerCase();
+      document.querySelectorAll('.quick-keluhan-chip').forEach(c => c.classList.remove('active'));
+
+      if (isSame || !keluhan) {
+        syncKeluhanInputs('');
+      } else {
+        chip.classList.add('active');
+        syncKeluhanInputs(keluhan);
+      }
     });
-  }
+  });
+
+  // Complaint Input Handling (Top Search, Desktop Panel, Mobile)
+  [searchInput, mobileSearchInput, panelKeluhanInput, mobilePanelKeluhanInput].forEach(el => {
+    if (!el) return;
+    el.addEventListener('input', (e) => {
+      document.querySelectorAll('.quick-keluhan-chip').forEach(c => c.classList.remove('active'));
+      syncKeluhanInputs(e.target.value, el);
+    });
+  });
 
   // Update Detail Panel (Desktop)
   function updateDesktopPanel(doc) {
@@ -194,30 +342,41 @@ document.addEventListener('DOMContentLoaded', () => {
   if (mobileSheetClose) mobileSheetClose.addEventListener('click', closeMobileSheet);
   if (mobileSheetBackdrop) mobileSheetBackdrop.addEventListener('click', closeMobileSheet);
 
-  // Doctor Card Click Handling
-  doctorCards.forEach(card => {
-    card.addEventListener('click', () => {
-      doctorCards.forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
+  function selectDoctor(card) {
+    if (!card) return;
+    doctorCards.forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
 
-      currentDoctor = extractDoctorData(card);
-      updateDesktopPanel(currentDoctor);
-      syncBookedSlotsForDoctorAndDate();
-
-      // On mobile view (< 768px), open bottom sheet
-      if (window.innerWidth < 1024) {
-        updateMobileSheet(currentDoctor);
-        openMobileSheet();
-      }
-    });
-  });
+    currentDoctor = extractDoctorData(card);
+    updateDesktopPanel(currentDoctor);
+    syncBookedSlotsForDoctorAndDate();
+  }
 
   // ==========================================
-  // Real-Time Date & Time Picker Logic
+  // Real-Time Date & Daily Queue Picker Logic
   // ==========================================
   const dayNamesShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  let bookedTimeRanges = [];
+  let dailyQueueSummary = {
+    active_count: 0,
+    waiting_count: 0,
+    next_queue_number: '-',
+    by_hour: {}
+  };
+
+  function renderDailyQueueBanner() {
+    const count = Number(dailyQueueSummary?.active_count || 0);
+    const nextNo = dailyQueueSummary?.next_queue_number || '-';
+    const dateLabel = `${selectedDayName} ${selectedDate}`;
+
+    ['desktop-daily-queue-info', 'mobile-daily-queue-info', 'modal-daily-queue-info'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = count > 0
+        ? `Antrean <b>${dateLabel}</b>: <b>${count} pasien</b> terdaftar · Estimasi No. Antrean Anda: <span class="px-1.5 py-0.5 rounded bg-[#012D68] text-white font-bold">${nextNo}</span>`
+        : `Antrean <b>${dateLabel}</b>: <b>Belum ada antrean</b> · Estimasi No. Antrean Anda: <span class="px-1.5 py-0.5 rounded bg-[#012D68] text-white font-bold">${nextNo}</span>`;
+    });
+  }
 
   async function syncBookedSlotsForDoctorAndDate() {
     if (!currentDoctor?.id || !selectedFullDate) return;
@@ -227,16 +386,29 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!res.ok) return;
       const data = await res.json();
-      const bookings = Array.isArray(data.bookings) ? data.bookings : [];
-      bookedTimeRanges = bookings
-        .filter(b => b.status !== 'cancelled' && b.status !== 'batal')
-        .map(b => ({
-          start: (b.jam_mulai || b.booking_time || '').slice(0, 5),
-          end: (b.jam_selesai || '').slice(0, 5),
-        }))
-        .filter(r => r.start && r.end);
+      const dqMap = data.daily_queues || {};
+      const docQueue = dqMap[currentDoctor.id] || dqMap[String(currentDoctor.id)] || null;
+
+      if (docQueue) {
+        dailyQueueSummary = docQueue;
+      } else {
+        const bookings = Array.isArray(data.bookings) ? data.bookings : [];
+        const active = bookings.filter(b => b.status !== 'cancelled' && b.status !== 'batal');
+        const byHour = {};
+        active.forEach(b => {
+          const hk = (b.jam_mulai || b.booking_time || '09:00').slice(0, 2) + ':00';
+          byHour[hk] = (byHour[hk] || 0) + 1;
+        });
+        dailyQueueSummary = {
+          active_count: active.length,
+          waiting_count: active.length,
+          next_queue_number: `#${active.length + 1}`,
+          by_hour: byHour
+        };
+      }
+
+      renderDailyQueueBanner();
       updateTimeSlotsAvailability(selectedIsToday);
-    syncBookedSlotsForDoctorAndDate();
     } catch (_) {
       // Non-blocking UI sync
     }
@@ -245,34 +417,40 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateTimeSlotsAvailability(isToday) {
     const currentHour = new Date().getHours();
     const allSlotPills = document.querySelectorAll('.slot-pill');
+    const byHour = dailyQueueSummary?.by_hour || {};
     let firstValidSlot = null;
     let currentSelectedValid = false;
 
     allSlotPills.forEach(pill => {
       const slotHour = parseInt(pill.dataset.hour, 10);
-      const slotStart = (pill.dataset.start || pill.dataset.time || '').slice(0, 5);
-      const slotEnd = (pill.dataset.end || '').slice(0, 5) || `${String(slotHour + 1).padStart(2, '0')}:00`;
+      const slotTime = pill.dataset.time;
+      const queueAtHour = Number(byHour[slotTime] || 0);
       const isPast = isToday && (slotHour <= currentHour);
-      const isBooked = bookedTimeRanges.some(r => slotStart < r.end && slotEnd > r.start);
 
-      if (isPast || isBooked) {
+      if (isPast) {
         pill.classList.add('disabled', 'opacity-40', 'cursor-not-allowed', 'pointer-events-none');
         pill.classList.remove('active');
         pill.setAttribute('disabled', 'disabled');
         pill.setAttribute('aria-disabled', 'true');
-        pill.dataset.isPast = isPast ? '1' : '0';
-        pill.dataset.isBooked = isBooked ? '1' : '0';
-        pill.title = isPast ? 'Jam ini sudah terlewati' : 'Jam ini sudah dibooking pasien lain';
+        pill.dataset.isPast = '1';
+        pill.dataset.isBooked = '0';
+        pill.title = 'Jam ini sudah terlewati';
+        pill.innerHTML = `${slotTime}`;
       } else {
         pill.classList.remove('disabled', 'opacity-40', 'cursor-not-allowed', 'pointer-events-none');
         pill.removeAttribute('disabled');
         pill.removeAttribute('aria-disabled');
         pill.dataset.isPast = '0';
         pill.dataset.isBooked = '0';
-        pill.title = pill.dataset.time;
+        pill.title = queueAtHour > 0
+          ? `${slotTime} WIB · ${queueAtHour} pasien di jam ini (tetap bisa mendaftar antrean harian)`
+          : `${slotTime} WIB · Tersedia untuk antrean harian`;
+        pill.innerHTML = queueAtHour > 0
+          ? `<span class="block leading-tight">${slotTime}</span><small class="block text-[9px] font-semibold opacity-80 leading-tight">${queueAtHour} antrean</small>`
+          : `${slotTime}`;
 
-        if (!firstValidSlot) firstValidSlot = pill.dataset.time;
-        if (pill.dataset.time === selectedTime) currentSelectedValid = true;
+        if (!firstValidSlot) firstValidSlot = slotTime;
+        if (slotTime === selectedTime) currentSelectedValid = true;
       }
     });
 
@@ -281,7 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     allSlotPills.forEach(pill => {
-      if (pill.dataset.time === selectedTime && pill.dataset.isPast !== '1' && pill.dataset.isBooked !== '1') {
+      if (pill.dataset.time === selectedTime && pill.dataset.isPast !== '1') {
         pill.classList.add('active');
       } else {
         pill.classList.remove('active');
@@ -342,6 +520,8 @@ document.addEventListener('DOMContentLoaded', () => {
     weekOffset = offset;
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const maxDateObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+    const maxDateStr = `${maxDateObj.getFullYear()}-${String(maxDateObj.getMonth() + 1).padStart(2, '0')}-${String(maxDateObj.getDate()).padStart(2, '0')}`;
 
     // Compute Sunday of target week
     const currentDayOfWeek = now.getDay(); // 0 is Sunday
@@ -356,6 +536,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const d = new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + i);
       const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const isPast = iso < todayStr;
+      const isTooFar = iso > maxDateStr;
+      const isDisabled = isPast || isTooFar;
       const isToday = iso === todayStr;
       endMonth = d.getMonth();
 
@@ -364,6 +546,8 @@ document.addEventListener('DOMContentLoaded', () => {
         date: String(d.getDate()).padStart(2, '0'),
         fullDate: iso,
         isPast: isPast,
+        isTooFar: isTooFar,
+        isDisabled: isDisabled,
         isToday: isToday
       });
     }
@@ -377,15 +561,19 @@ document.addEventListener('DOMContentLoaded', () => {
       el.textContent = monthLabel;
     });
 
-    // Disable prev week button if weekOffset <= 0
+    // Disable prev week button if weekOffset <= 0, and next week button if maxDateStr is in/before current week
+    const lastDayOfWeek = daysData[daysData.length - 1]?.fullDate || todayStr;
     document.querySelectorAll('.btn-prev-week').forEach(btn => {
       btn.disabled = (weekOffset <= 0);
     });
+    document.querySelectorAll('.btn-next-week').forEach(btn => {
+      btn.disabled = (lastDayOfWeek >= maxDateStr);
+    });
 
-    // Check if selectedFullDate is still in the visible week, otherwise pick first non-past
-    const dateStillInView = daysData.find(d => d.fullDate === selectedFullDate && !d.isPast);
+    // Check if selectedFullDate is still in the visible week and enabled, otherwise pick first available
+    const dateStillInView = daysData.find(d => d.fullDate === selectedFullDate && !d.isDisabled);
     if (!dateStillInView) {
-      const firstAvailable = daysData.find(d => !d.isPast);
+      const firstAvailable = daysData.find(d => !d.isDisabled);
       if (firstAvailable) {
         selectedFullDate = firstAvailable.fullDate;
         selectedDate = firstAvailable.date;
@@ -406,10 +594,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       container.innerHTML = daysData.map(d => {
         const isActive = (d.fullDate === selectedFullDate);
-        const disabledAttr = d.isPast ? 'disabled aria-disabled="true"' : '';
-        const disabledClass = d.isPast ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : '';
-        const activeClass = isActive && !d.isPast ? 'active' : '';
-        const title = d.isPast ? 'Tanggal sudah terlewati' : (d.isToday ? 'Hari ini' : d.fullDate);
+        const disabledAttr = d.isDisabled ? 'disabled aria-disabled="true"' : '';
+        const disabledClass = d.isDisabled ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : '';
+        const activeClass = isActive && !d.isDisabled ? 'active' : '';
+        const title = d.isPast ? 'Tanggal sudah terlewati' : (d.isTooFar ? 'Booking hanya tersedia maksimal H-2' : (d.isToday ? 'Hari ini' : d.fullDate));
         const sizeClass = isMobile ? 'text-[10px] py-1' : '';
         const smallSize = isMobile ? 'text-[8.5px]' : '';
         const boldSize = isMobile ? 'text-[13px]' : '';
@@ -421,6 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data-date="${d.date}"
             data-full-date="${d.fullDate}"
             data-is-past="${d.isPast ? '1' : '0'}"
+            data-is-too-far="${d.isTooFar ? '1' : '0'}"
             data-is-today="${d.isToday ? '1' : '0'}"
             ${disabledAttr}
             title="${title}">
@@ -554,26 +743,19 @@ document.addEventListener('DOMContentLoaded', () => {
       };
     }
 
-    // Sync modal doctor info
-    if (modalDocImg) {
-      if (currentDoctor.image) {
-        modalDocImg.src = currentDoctor.image;
-        modalDocImg.alt = currentDoctor.name;
-        modalDocImg.style.display = 'block';
-        if (modalDocInitials) modalDocInitials.style.display = 'none';
-      } else {
-        modalDocImg.style.display = 'none';
-        if (modalDocInitials) {
-          modalDocInitials.textContent = currentDoctor.initials;
-          modalDocInitials.style.display = 'block';
-        }
+    if (regSymptoms && !regSymptoms.value.trim()) {
+      const typedKeluhan = panelKeluhanInput?.value.trim()
+        || mobilePanelKeluhanInput?.value.trim()
+        || searchInput?.value.trim()
+        || mobileSearchInput?.value.trim()
+        || '';
+      if (typedKeluhan) {
+        regSymptoms.value = typedKeluhan;
       }
     }
-    if (modalDocName) modalDocName.textContent = currentDoctor.name;
-    if (modalDocRating) modalDocRating.textContent = currentDoctor.rating;
-    if (modalDocSpecialty) modalDocSpecialty.textContent = currentDoctor.specialty;
-    if (modalDocSchedule) modalDocSchedule.textContent = `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
-    if (modalDocPrice) modalDocPrice.textContent = currentDoctor.price;
+
+    syncModalDoctorDisplay();
+    autoAssignDoctorFromModalSymptoms();
 
     // Clear error
     if (symptomsError) symptomsError.classList.add('hidden');
@@ -600,6 +782,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function syncModalDoctorDisplay() {
+    if (!currentDoctor) return;
+    if (modalDocImg) {
+      if (currentDoctor.image) {
+        modalDocImg.src = currentDoctor.image;
+        modalDocImg.alt = currentDoctor.name;
+        modalDocImg.style.display = 'block';
+        if (modalDocInitials) modalDocInitials.style.display = 'none';
+      } else {
+        modalDocImg.style.display = 'none';
+        if (modalDocInitials) {
+          modalDocInitials.textContent = currentDoctor.initials;
+          modalDocInitials.style.display = 'block';
+        }
+      }
+    }
+    if (modalDocName) modalDocName.textContent = currentDoctor.name;
+    if (modalDocRating) modalDocRating.textContent = currentDoctor.rating;
+    if (modalDocSpecialty) modalDocSpecialty.textContent = currentDoctor.specialty;
+    if (modalDocSchedule) modalDocSchedule.textContent = `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
+    if (modalDocPrice) modalDocPrice.textContent = currentDoctor.price;
+    renderDailyQueueBanner();
+  }
+
+  // Automatic Symptom-to-Doctor Assignment in Modal
+  function autoAssignDoctorFromModalSymptoms() {
+    if (!regSymptoms) return;
+    const rule = matchSymptomToCategory(regSymptoms.value);
+    if (!rule) return;
+
+    const matchingCard = findDoctorCardByCategory(rule.category);
+    if (matchingCard && String(matchingCard.dataset.id) !== String(currentDoctor?.id)) {
+      selectDoctor(matchingCard);
+      syncModalDoctorDisplay();
+    }
+  }
+
+  if (regSymptoms) {
+    regSymptoms.addEventListener('input', autoAssignDoctorFromModalSymptoms);
+  }
+
   // Quick symptom chips handling (toggle/append to textarea)
   quickSymptomsChips.forEach(chip => {
     chip.addEventListener('click', () => {
@@ -623,6 +846,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Clear error
       if (symptomsError) symptomsError.classList.add('hidden');
       if (regSymptoms) regSymptoms.classList.remove('!border-rose-500');
+      autoAssignDoctorFromModalSymptoms();
     });
   });
 
@@ -708,6 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
           severity: severityVal,
           notes: notesVal,
           doctor_id: currentDoctor?.id,
+          auto_match_doctor: true,
           booking_time: selectedTime,
           booking_date: selectedFullDate
         })
@@ -755,8 +980,20 @@ document.addEventListener('DOMContentLoaded', () => {
         // Automatically switch card to 'before' (NEXT APPOINTMENT Upcoming)
         setAppointmentMode('before', false);
 
-        // Show Rich Success Toast
-        showToast(`Pendaftaran Berhasil! Sesi dengan ${currentDoctor.name} dijadwalkan pada ${selectedDayName} ${selectedDate} · ${selectedTime} WIB (${durationVal})`);
+        const dQueueBadge = document.getElementById('desktop-before-queue-badge');
+        if (dQueueBadge && data.queue?.queue_number) {
+          dQueueBadge.textContent = `Antrean ${data.queue.queue_number}`;
+          dQueueBadge.classList.remove('hidden');
+        }
+        const mQueueBadge = document.getElementById('mobile-before-queue-badge');
+        if (mQueueBadge && data.queue?.queue_number) {
+          mQueueBadge.textContent = `Antrean ${data.queue.queue_number}`;
+          mQueueBadge.classList.remove('hidden');
+        }
+
+        // Show Rich Success Toast with Queue Number
+        const queueNum = data.queue?.queue_number ? ` (Antrean: ${data.queue.queue_number})` : '';
+        showToast(`Pendaftaran Berhasil!${queueNum} Sesi dengan ${currentDoctor.name} dijadwalkan pada ${selectedDayName} ${selectedDate} · ${selectedTime} WIB.`);
         syncBookedSlotsForDoctorAndDate();
 
         // Reset button
@@ -995,6 +1232,17 @@ document.addEventListener('DOMContentLoaded', () => {
           if (mobileBeforeDoc && data.doctor_name) mobileBeforeDoc.textContent = data.doctor_name;
           const mobileBeforeImg = document.querySelector('#mobile-state-before img');
           if (mobileBeforeImg && data.image) mobileBeforeImg.src = data.image;
+
+          const dQueueBadge = document.getElementById('desktop-before-queue-badge');
+          if (dQueueBadge && data.queue_number) {
+            dQueueBadge.textContent = `Antrean ${data.queue_number}`;
+            dQueueBadge.classList.remove('hidden');
+          }
+          const mQueueBadge = document.getElementById('mobile-before-queue-badge');
+          if (mQueueBadge && data.queue_number) {
+            mQueueBadge.textContent = `Antrean ${data.queue_number}`;
+            mQueueBadge.classList.remove('hidden');
+          }
         }
 
         if (data.mode !== currentAppointmentMode) {

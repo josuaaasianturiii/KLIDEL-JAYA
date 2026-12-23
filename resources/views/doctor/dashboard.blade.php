@@ -66,16 +66,16 @@
       <div class="flex items-center gap-3">
 
         <!-- Doctor Profile Pill -->
-        <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 hover:opacity-90 transition-opacity" title="Kelola Profil Saya">
-          <div class="w-9 h-9 rounded-full bg-blue-100 text-[#012D68] overflow-hidden flex items-center justify-center font-bold text-xs border border-white/60">
+        <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 transition-all no-underline" title="Kelola Profil Saya">
+          <div class="w-9 h-9 rounded-full bg-blue-50 text-[#012D68] overflow-hidden flex items-center justify-center font-bold text-xs ring-2 ring-white/50 shrink-0">
             @if(!empty($doctor['image']))
-              <img src="{{ asset($doctor['image']) }}" alt="{{ $doctor['name'] }}" class="w-full h-full object-cover">
+              <img src="{{ asset($doctor['image']) }}" alt="{{ $doctor['name'] }}" class="w-full h-full object-cover object-top">
             @else
               {{ $doctor['initials'] }}
             @endif
           </div>
 
-          <div class="hidden lg:block leading-tight text-left">
+          <div class="hidden lg:block leading-tight text-left pr-1">
             <b class="block text-xs font-bold text-white">{{ $doctor['name'] }}</b>
             <small class="block text-[10.5px] text-blue-200">{{ $doctor['specialty'] }}</small>
           </div>
