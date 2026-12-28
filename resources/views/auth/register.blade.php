@@ -11,11 +11,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
     <style>
-        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #EEF6FA;
+            background-image:
+                radial-gradient(at 15% 15%, rgba(8, 145, 178, 0.16) 0px, transparent 48%),
+                radial-gradient(at 85% 20%, rgba(1, 45, 104, 0.14) 0px, transparent 45%),
+                radial-gradient(at 50% 90%, rgba(16, 185, 129, 0.10) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .liquid-glass-register {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.68));
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            box-shadow: 0 20px 48px -12px rgba(1, 45, 104, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+        }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl p-7 sm:p-8">
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md liquid-glass-register rounded-3xl p-7 sm:p-8">
         <div class="text-center mb-6">
             <a href="{{ route('home') }}" class="inline-flex items-center justify-center mb-3">
                 <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
@@ -71,7 +86,7 @@
 
         <div class="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-500 space-y-2">
             <p>Sudah punya akun? <a href="{{ route('login') }}" class="font-bold text-[#012D68] hover:underline">Masuk di sini</a></p>
-            <p><a href="{{ route('home') }}" class="hover:underline">← Kembali ke Beranda Klinik</a></p>
+            <p><a href="{{ route('home') }}" class="hover:underline inline-flex items-center gap-1">&lsaquo; Kembali ke Beranda Klinik</a></p>
         </div>
     </div>
 </body>

@@ -53,6 +53,7 @@
     }
 
     * { box-sizing: border-box; }
+    html { scrollbar-gutter: stable; }
     body {
       font-family: var(--font-sans);
       font-size: 13px;
@@ -252,8 +253,24 @@
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
 
+    select.no-native-arrow {
+      -webkit-appearance: none !important;
+      -moz-appearance: none !important;
+      appearance: none !important;
+      background-image: none !important;
+    }
+
+    svg.icon-stroke,
+    .floating-bottom-nav svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     /* Mobile bottom navigation */
-    @media (max-width: 860px) {
+    @media (max-width: 960px) {
       .sidebar { display: none; }
       .main { padding: 16px 16px 80px; }
       .floating-bottom-nav {
@@ -286,7 +303,7 @@
         color: #ffffff !important;
       }
     }
-    @media (min-width: 861px) {
+    @media (min-width: 961px) {
       .floating-bottom-nav { display: none; }
     }
   </style>
@@ -294,95 +311,32 @@
 <body class="text-slate-800 antialiased min-h-screen">
 
   <!-- SVG Sprite -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
     <defs>
-      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
-      <symbol id="i-bill" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M7 15h2M12 15h5"/></symbol>
-      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
-      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
-      <symbol id="i-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
-      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
-      <symbol id="i-doctor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
-      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+      <symbol id="i-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M7 15h2M12 15h5"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="i-doctor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
     </defs>
   </svg>
 
   <div class="app">
 
     <!-- ====================================================================== -->
-    <!-- SIDEBAR: SESUAI DESAIN GAMBAR 1 (KLINIK MARISTELLA ADMIN SIDEBAR)      -->
+    <!-- SIDEBAR (Seragam lintas portal)                                        -->
     <!-- ====================================================================== -->
-    <aside class="sidebar">
-      
-      <!-- Brand & Admin Role Indicator -->
-      <div class="brand">
-        <a href="{{ route('home') }}" title="Klinik Maristella">
-          <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" />
-        </a>
-        <span class="role-indicator-badge">{{ !empty($user['role']) && strtoupper($user['role']) === 'APOTEKER' ? 'Apoteker' : 'Admin' }}</span>
-      </div>
-
-      <!-- Admin Navigation Menu (Matching Gambar 1 with Jadwal Dokter & Riwayat Pembayaran) -->
-      <nav class="sidebar-nav" aria-label="Navigasi admin">
-        
-        <!-- Menu 1: Jadwal Dokter (Link to Calendar) -->
-        <a href="{{ route('admin.calendar') }}" class="nav-item" title="Jadwal Dokter">
-          <svg><use href="#i-cal"/></svg>
-          <span>Jadwal Dokter</span>
-        </a>
-
-        <!-- Menu 2: Riwayat Pembayaran (Active Item on this page) -->
-        <a href="{{ route('admin.dashboard') }}" class="nav-item active" aria-current="page" title="Riwayat Pembayaran">
-          <span class="active-indicator"></span>
-          <svg><use href="#i-bill"/></svg>
-          <span>Riwayat Pembayaran</span>
-        </a>
-
-        <!-- Menu 3: Manajemen Dokter -->
-        <a href="{{ route('admin.doctors.index') }}" class="nav-item" title="Manajemen Dokter">
-          <svg><use href="#i-doctor"/></svg>
-          <span>Manajemen Dokter</span>
-        </a>
-
-        <!-- Menu 4: Profil Saya -->
-        <a href="{{ route('profile.edit') }}" class="nav-item" title="Profil Saya">
-          <svg><use href="#i-gear"/></svg>
-          <span>Profil Saya</span>
-        </a>
-
-      </nav>
-
-      <div class="spacer"></div>
-
-      <!-- Active Admin User Profile Card -->
-      <a href="{{ route('profile.edit') }}" class="user-card" id="adminUserCard" title="Kelola Profil Saya" style="text-decoration:none;">
-        <div class="avatar" style="overflow:hidden; display:flex; align-items:center; justify-content:center;">
-          @if(!empty($user['avatar_url']))
-            <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" style="width:100%;height:100%;object-fit:cover;object-position:top;">
-          @else
-            {{ $user['initials'] ?? 'AL' }}
-          @endif
-          <i class="status"></i>
-        </div>
-        <div class="min-w-0 flex-1">
-          <strong>{{ $user['name'] ?? 'Amélie Laurent' }}</strong>
-          <small>{{ $user['role'] ?? 'Administrator' }} · Profil</small>
-        </div>
-      </a>
-
-      <!-- Logout Button -->
-      <form action="{{ route('logout') }}" method="POST">
-        @csrf
-        <button type="submit" class="logout-btn" title="Keluar dari Portal Admin">
-          <svg style="width:14px;height:14px"><use href="#i-logout"/></svg>
-          <span>Keluar Portal</span>
-        </button>
-      </form>
-
-    </aside>
+    @include('layouts.portal-sidebar', [
+        'portalRole' => 'admin',
+        'activeNav' => 'dashboard',
+        'sidebarUser' => $user,
+    ])
 
     <!-- ====================================================================== -->
     <!-- MAIN CONTENT: RIWAYAT PEMBAYARAN SESUAI DESAIN KLINIK MARISTELLA       -->
@@ -392,12 +346,12 @@
       <!-- Topbar Header -->
       <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200/80">
         <div>
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2.5 flex-wrap">
             <h1 class="text-xl sm:text-2xl font-extrabold text-[#012D68] tracking-tight">
               Riwayat Pembayaran
             </h1>
-            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#012D68] border border-blue-200" title="Klinik Maristella / Hayat Clinic MMC">
-              Hayat Clinic MMC
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#012D68] border border-blue-200">
+              Klinik Maristella
             </span>
           </div>
           <p class="text-xs text-slate-500 font-medium mt-0.5">
@@ -409,21 +363,18 @@
         <div class="flex items-center gap-2.5 flex-wrap">
           
           <!-- Timeframe Selector -->
-          <div class="relative">
-            <select id="timeframe-select" onchange="window.location.href='{{ route('admin.dashboard') }}?timeframe=' + this.value" class="appearance-none h-9.5 pl-3.5 pr-8 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#012D68]/20 cursor-pointer shadow-xs transition-all">
+          <div>
+            <select id="timeframe-select" onchange="window.location.href='{{ route('admin.dashboard') }}?timeframe=' + this.value" class="h-9.5 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#012D68]/20 cursor-pointer shadow-xs transition-all">
               <option value="week" {{ ($timeframe ?? 'week') === 'week' ? 'selected' : '' }}>Minggu Ini</option>
               <option value="month" {{ ($timeframe ?? 'week') === 'month' ? 'selected' : '' }}>Bulan Ini</option>
               <option value="year" {{ ($timeframe ?? 'week') === 'year' ? 'selected' : '' }}>Tahun Ini</option>
               <option value="all" {{ ($timeframe ?? 'week') === 'all' ? 'selected' : '' }}>Semua Waktu</option>
             </select>
-            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-            </div>
           </div>
 
-          <!-- Export CSV Button (Matching Image 4 with Maristella Brand Colors) -->
+          <!-- Export CSV Button -->
           <a href="{{ route('admin.exportCsv', ['timeframe' => $timeframe ?? 'all']) }}" class="h-9.5 px-4 rounded-xl bg-[#012D68] hover:bg-[#083E88] active:scale-[0.98] text-white text-xs font-bold flex items-center gap-2 shadow-xs transition-all" title="Unduh data pembayaran dalam format CSV">
-            <svg class="w-4 h-4"><use href="#i-download"/></svg>
+            <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-download"/></svg>
             <span>Ekspor CSV</span>
           </a>
 
@@ -436,129 +387,135 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span>{{ session('success') }}</span>
           </div>
-          <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900 font-bold">✕</button>
+          <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900 font-bold" aria-label="Tutup notifikasi">Tutup</button>
         </div>
       @endif
 
       <!-- ====================================================================== -->
       <!-- ROW 1: 3 KPI METRIC SUMMARY CARDS                                      -->
       <!-- ====================================================================== -->
-      <section class="grid grid-cols-1 md:grid-cols-3 gap-4.5">
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-        <!-- Card 1: Total Visitors (Pasien) -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:shadow-md hover:border-blue-200">
-          <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-            <span class="font-bold text-slate-600 uppercase tracking-wider text-[11px]">Total Visitors</span>
-            <button type="button" class="text-slate-400 hover:text-slate-600" title="Informasi Pasien Terdaftar: {{ $totalVisitors }} Orang">•••</button>
+        <!-- Card 1: Total Pasien -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
+          <div class="flex items-center justify-between text-slate-500 text-xs mb-2">
+            <span class="font-semibold text-slate-600 text-xs">Total Pasien Terdaftar</span>
+            <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#012D68] flex items-center justify-center">
+              <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg>
+            </span>
           </div>
           <div class="flex items-baseline justify-between mt-1">
             <div class="flex items-baseline gap-2">
               <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $totalVisitors }}</span>
               <span class="inline-flex items-center gap-0.5 text-xs font-bold {{ ($visitorsGrowthPositive ?? true) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md">
-                {{ ($visitorsGrowthPositive ?? true) ? '▲ +' : '▼ ' }}{{ abs($visitorsGrowth ?? 14.8) }}%
+                {{ ($visitorsGrowthPositive ?? true) ? '+' : '-' }}{{ abs($visitorsGrowth ?? 0) }}%
               </span>
             </div>
           </div>
-          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Compared to Last Week</p>
+          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Dibandingkan minggu lalu</p>
         </div>
 
-        <!-- Card 2: Surgeries / Sesi Medis Selesai -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:shadow-md hover:border-blue-200">
-          <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-            <span class="font-bold text-slate-600 uppercase tracking-wider text-[11px]">Surgeries</span>
-            <button type="button" class="text-slate-400 hover:text-slate-600" title="Total Pemeriksaan Selesai: {{ $totalSurgeries }}">•••</button>
+        <!-- Card 2: Pemeriksaan Selesai -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
+          <div class="flex items-center justify-between text-slate-500 text-xs mb-2">
+            <span class="font-semibold text-slate-600 text-xs">Pemeriksaan Selesai</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-check"/></svg>
+            </span>
           </div>
           <div class="flex items-baseline justify-between mt-1">
             <div class="flex items-baseline gap-2">
               <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $totalSurgeries }}</span>
               <span class="inline-flex items-center gap-0.5 text-xs font-bold {{ ($surgeriesGrowthPositive ?? true) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md">
-                {{ ($surgeriesGrowthPositive ?? true) ? '▲ +' : '▼ ' }}{{ abs($surgeriesGrowth ?? 4.5) }}%
+                {{ ($surgeriesGrowthPositive ?? true) ? '+' : '-' }}{{ abs($surgeriesGrowth ?? 0) }}%
               </span>
             </div>
           </div>
-          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Compared to Last Week</p>
+          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Dibandingkan minggu lalu</p>
         </div>
 
-        <!-- Card 3: Revenue / Total Pendapatan -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:shadow-md hover:border-blue-200">
-          <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-            <span class="font-bold text-slate-600 uppercase tracking-wider text-[11px]">Revenue</span>
-            <button type="button" class="text-slate-400 hover:text-slate-600" title="Total Transaksi Lunas: ${{ number_format($totalRevenue, 2) }}">•••</button>
+        <!-- Card 3: Pendapatan Klinik -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
+          <div class="flex items-center justify-between text-slate-500 text-xs mb-2">
+            <span class="font-semibold text-slate-600 text-xs">Pendapatan Klinik</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+              <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bill"/></svg>
+            </span>
           </div>
           <div class="flex items-baseline justify-between mt-1">
-            <div class="flex items-baseline gap-2">
-              <span class="text-3xl font-extrabold text-slate-900 tracking-tight">
-                ${{ number_format($totalRevenue, 0) }}
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight tabular-nums">
+                Rp {{ number_format($totalRevenue, 0, ',', '.') }}
               </span>
               <span class="inline-flex items-center gap-0.5 text-xs font-bold {{ ($revenueGrowthPositive ?? false) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md">
-                {{ ($revenueGrowthPositive ?? false) ? '▲ +' : '▼ ' }}{{ abs($revenueGrowth ?? 7.9) }}%
+                {{ ($revenueGrowthPositive ?? false) ? '+' : '-' }}{{ abs($revenueGrowth ?? 0) }}%
               </span>
             </div>
           </div>
-          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Compared to Last Week</p>
+          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Dibandingkan minggu lalu</p>
         </div>
 
       </section>
 
       <!-- ====================================================================== -->
-      <!-- ROW 2: DAILY STATISTICS BAR CHART & MINI CALENDAR DYNAMIC DATABASE WIDGET -->
+      <!-- ROW 2: STATISTIK HARIAN & MINI KALENDER                                -->
       <!-- ====================================================================== -->
       <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-        <!-- Column Left (2 cols): Daily Statistics Bar Chart (Directly from Database) -->
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+        <!-- Column Left (2 cols): Statistik Harian -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between min-w-0">
           
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-              <h2 class="text-sm font-bold text-slate-900 tracking-tight">Daily Statistics</h2>
-              <p class="text-[11px] text-slate-400 font-medium">Perbandingan pasien medis &amp; pasien terjadwal</p>
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight">Statistik Harian</h2>
+              <p class="text-[11px] text-slate-400 font-medium">Perbandingan pasien selesai diperiksa &amp; pasien terjadwal</p>
             </div>
-            <div class="flex items-center gap-4 text-xs font-semibold">
+            <div class="flex items-center gap-3 text-xs font-semibold flex-wrap">
               <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#012D68]"></span>
-                <span class="text-slate-600 text-[11.5px]">Medical Patients</span>
+                <span class="text-slate-600 text-[11px]">Selesai Diperiksa</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-blue-300"></span>
-                <span class="text-slate-400 text-[11.5px]">Appointed Patients</span>
+                <span class="text-slate-500 text-[11px]">Pasien Terjadwal</span>
               </div>
             </div>
           </div>
 
           <!-- Visual Bar Chart (Dynamic from Database) -->
-          <div class="relative pt-6 pb-2">
+          <div class="relative pt-6 pb-2 pl-5">
             <!-- Y-Axis Gridlines -->
             @php
-              $s100 = $maxChartVal ?? 10;
-              $s75 = round(($maxChartVal ?? 10) * 0.75);
-              $s50 = round(($maxChartVal ?? 10) * 0.5);
-              $s25 = round(($maxChartVal ?? 10) * 0.25);
+              $s100 = $maxChartVal ?? 4;
+              $s75 = (int) round($s100 * 0.75);
+              $s50 = (int) round($s100 * 0.5);
+              $s25 = (int) round($s100 * 0.25);
             @endphp
-            <div class="absolute inset-x-0 top-0 bottom-8 flex flex-col justify-between pointer-events-none text-[10px] text-slate-300">
+            <div class="absolute inset-x-0 top-0 bottom-8 flex flex-col justify-between pointer-events-none text-[10px] text-slate-400">
               <div class="border-b border-dashed border-slate-100 flex items-center justify-between pb-0.5"><span>{{ $s100 }}</span></div>
               <div class="border-b border-dashed border-slate-100 flex items-center justify-between pb-0.5"><span>{{ $s75 }}</span></div>
               <div class="border-b border-dashed border-slate-100 flex items-center justify-between pb-0.5"><span>{{ $s50 }}</span></div>
               <div class="border-b border-dashed border-slate-100 flex items-center justify-between pb-0.5"><span>{{ $s25 }}</span></div>
-              <div class="border-b border-slate-200 flex items-center justify-between pb-0.5 text-slate-400 font-bold"><span>0</span></div>
+              <div class="border-b border-slate-200 flex items-center justify-between pb-0.5 text-slate-500 font-bold"><span>0</span></div>
             </div>
 
-            <!-- Bar Columns (MON - SUN) Styled with Maristella Navy & Sky Blue -->
-            <div class="relative h-44 flex items-end justify-between px-3 pt-4 z-10">
+            <!-- Bar Columns (SEN - MIN) -->
+            <div class="relative h-44 flex items-end justify-between px-1 sm:px-3 pt-4 z-10">
               @foreach (($dailyStats ?? []) as $stat)
-                <div class="flex flex-col items-center gap-2 group flex-1">
-                  <div class="flex items-end gap-1.5 h-36">
-                    <div class="w-5.5 bg-[#012D68] rounded-t-md transition-all group-hover:opacity-90 relative" style="height: {{ $stat['medical_pct'] }}%;" title="{{ $stat['day'] }} ({{ $stat['date'] }}) - Medical: {{ $stat['medical'] }}">
+                <div class="flex flex-col items-center gap-2 group flex-1 min-w-0">
+                  <div class="flex items-end gap-1 h-36">
+                    <div class="w-2.5 sm:w-5 bg-[#012D68] rounded-t-md transition-all group-hover:opacity-90 relative" style="height: {{ $stat['medical_pct'] }}%;" title="{{ $stat['day'] }} ({{ $stat['date'] }}) - Selesai: {{ $stat['medical'] }}">
                       @if (($stat['medical'] ?? 0) > 0)
                         <span class="opacity-0 group-hover:opacity-100 absolute -top-5 left-1/2 -translate-x-1/2 bg-[#012D68] text-white text-[9px] font-bold py-0.5 px-1 rounded pointer-events-none transition-opacity z-20">{{ $stat['medical'] }}</span>
                       @endif
                     </div>
-                    <div class="w-5.5 bg-blue-200 rounded-t-md transition-all group-hover:opacity-90 relative" style="height: {{ $stat['appointed_pct'] }}%;" title="{{ $stat['day'] }} ({{ $stat['date'] }}) - Appointed: {{ $stat['appointed'] }}">
+                    <div class="w-2.5 sm:w-5 bg-blue-200 rounded-t-md transition-all group-hover:opacity-90 relative" style="height: {{ $stat['appointed_pct'] }}%;" title="{{ $stat['day'] }} ({{ $stat['date'] }}) - Terjadwal: {{ $stat['appointed'] }}">
                       @if (($stat['appointed'] ?? 0) > 0)
                         <span class="opacity-0 group-hover:opacity-100 absolute -top-5 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[9px] font-bold py-0.5 px-1 rounded pointer-events-none transition-opacity z-20">{{ $stat['appointed'] }}</span>
                       @endif
                     </div>
                   </div>
-                  <span class="text-[11px] font-bold {{ ($stat['is_today'] ?? false) ? 'text-[#012D68] font-extrabold underline underline-offset-4' : 'text-slate-400' }} group-hover:text-slate-700">{{ $stat['day'] }}</span>
+                  <span class="text-[10px] sm:text-[11px] font-bold {{ ($stat['is_today'] ?? false) ? 'text-[#012D68] font-extrabold underline underline-offset-4' : 'text-slate-400' }} group-hover:text-slate-700">{{ $stat['day'] }}</span>
                 </div>
               @endforeach
             </div>
@@ -567,18 +524,17 @@
         </div>
 
         <!-- Column Right (1 col): Dynamic Mini Calendar Widget -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between min-w-0">
           
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h2 class="text-sm font-bold text-slate-900 tracking-tight" id="calendar-header-title">{{ $calendarMonthName ?? 'November' }}, {{ $calendarYear ?? 2026 }}</h2>
-              <span class="sr-only">January, 2026</span>
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight" id="calendar-header-title">{{ $calendarMonthName ?? 'Desember' }} {{ $calendarYear ?? 2026 }}</h2>
             </div>
             <div class="flex items-center gap-1 text-slate-400">
-              <a href="{{ route('admin.dashboard', ['month' => $prevMonth ?? 10, 'year' => $prevYear ?? 2026, 'timeframe' => $timeframe ?? 'week']) }}" class="p-1 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors" title="Bulan Sebelumnya">
+              <a href="{{ route('admin.dashboard', ['month' => $prevMonth ?? 11, 'year' => $prevYear ?? 2026, 'timeframe' => $timeframe ?? 'week']) }}" class="p-1 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors" title="Bulan Sebelumnya">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
               </a>
-              <a href="{{ route('admin.dashboard', ['month' => $nextMonth ?? 12, 'year' => $nextYear ?? 2026, 'timeframe' => $timeframe ?? 'week']) }}" class="p-1 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors" title="Bulan Selanjutnya">
+              <a href="{{ route('admin.dashboard', ['month' => $nextMonth ?? 1, 'year' => $nextYear ?? 2027, 'timeframe' => $timeframe ?? 'week']) }}" class="p-1 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors" title="Bulan Selanjutnya">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
               </a>
             </div>
@@ -587,7 +543,7 @@
           <!-- Calendar Grid -->
           <div class="text-xs">
             <div class="grid grid-cols-7 text-center font-bold text-[10.5px] text-slate-400 mb-2">
-              <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+              <span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span><span>MIN</span>
             </div>
             
             <div class="grid grid-cols-7 text-center gap-y-1.5 text-xs text-slate-700 font-medium">
@@ -630,7 +586,7 @@
       <!-- ====================================================================== -->
       <!-- ROW 3: TODAY'S APPOINTMENTS, RIWAYAT PEMBAYARAN & SEMUA PASIEN (ADMIN) -->
       <!-- ====================================================================== -->
-      <section class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+      <section class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-4 min-w-0 max-w-full overflow-hidden">
         
         <!-- Section Header with View Mode Switcher -->
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -640,7 +596,7 @@
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-bold">{{ $allBookings->count() }}</span>
             </button>
             <button type="button" id="admin-tab-btn-payments" onclick="switchAdminView('payments')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all">
-              Today's Appointments &amp; Riwayat Pembayaran
+              Jadwal Hari Ini &amp; Riwayat Pembayaran
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-800 font-bold">{{ $payments->count() }}</span>
             </button>
             <button type="button" id="admin-tab-btn-results" onclick="switchAdminView('results')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all">
@@ -681,7 +637,7 @@
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
             <div class="relative flex-1 max-w-sm">
               <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <svg class="w-4 h-4"><use href="#i-search"/></svg>
+                <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg>
               </div>
               <input 
                 type="text" 
@@ -694,9 +650,9 @@
               <button 
                 type="button" 
                 onclick="document.getElementById('quick-booking-modal').classList.remove('hidden')" 
-                class="h-9.5 px-3.5 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white font-bold flex items-center gap-1.5 shadow-xs active:scale-[0.98] transition-all"
+                class="h-9.5 px-3.5 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white font-bold flex items-center gap-1.5 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
               >
-                <svg class="w-4 h-4"><use href="#i-plus"/></svg>
+                <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-plus"/></svg>
                 <span>Janji Temu Baru</span>
               </button>
             </div>
@@ -858,7 +814,7 @@
                       </span>
                       @if(!empty($meds))
                         <div class="text-[11px] text-slate-600 mt-1 max-w-[200px] truncate" title="{{ collect($meds)->pluck('name')->implode(', ') }}">
-                          💊 {{ collect($meds)->pluck('name')->implode(', ') }}
+                          Obat: {{ collect($meds)->pluck('name')->implode(', ') }}
                         </div>
                       @endif
                     </td>
@@ -871,7 +827,7 @@
                       <div class="mt-0.5 flex items-center gap-1">
                         @if($isPaid)
                           <span class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ✓ Dibayar
+                            Dibayar
                           </span>
                         @else
                           <span class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
@@ -1543,7 +1499,7 @@
         <!-- Rincian Resep Obat yang Masuk ke Apoteker -->
         <div class="border border-slate-200 rounded-xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-            <b class="text-xs text-slate-900 uppercase tracking-wide font-bold">2. Rikues Resep Obat (Farmasi Apotek)</b>
+            <b class="text-xs text-slate-900 uppercase tracking-wide font-bold">2. Permintaan Resep Obat (Farmasi Apotek)</b>
             <span class="text-[11px] text-slate-500" id="dtl-pharmacist-info">Apoteker: -</span>
           </div>
 
@@ -1569,10 +1525,16 @@
   <!-- Mobile Floating Bottom Nav -->
   <div class="floating-bottom-nav">
     <a href="{{ route('admin.calendar') }}" title="Jadwal Dokter">
-      <svg class="w-5 h-5"><use href="#i-cal"/></svg>
+      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-cal"/></svg>
     </a>
     <a href="{{ route('admin.dashboard') }}" class="active" title="Riwayat Pembayaran">
-      <svg class="w-5 h-5"><use href="#i-bill"/></svg>
+      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bill"/></svg>
+    </a>
+    <a href="{{ route('admin.doctors.index') }}" title="Manajemen Dokter">
+      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-doctor"/></svg>
+    </a>
+    <a href="{{ route('profile.edit') }}" title="Profil Saya">
+      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-gear"/></svg>
     </a>
   </div>
 
@@ -1636,7 +1598,7 @@
           <div class="flex items-center justify-between font-bold text-emerald-900 mb-1.5">
             <span class="flex items-center gap-1.5">
               <span class="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[10px]">4-5</span>
-              Rikues Resep &amp; Pembuatan Obat oleh Apoteker
+              Permintaan Resep &amp; Peracikan Obat oleh Apoteker
             </span>
             <span id="mdl-rx-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-white text-emerald-700 border border-emerald-200">-</span>
           </div>
@@ -1819,10 +1781,10 @@
       // Step 2 & 3
       const examBadge = document.getElementById('mdl-exam-badge');
       if (data.exam_status === 'completed') {
-        examBadge.textContent = '✓ Selesai & Di-ACC Dokter';
+        examBadge.textContent = 'Selesai & Di-ACC Dokter';
         examBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
       } else if (data.exam_status === 'in_progress') {
-        examBadge.textContent = '⏳ Sedang Diperiksa';
+        examBadge.textContent = 'Sedang Diperiksa';
         examBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200';
       } else {
         examBadge.textContent = 'Menunggu Dokter';
@@ -1841,13 +1803,13 @@
       // Step 4 & 5
       const rxBadge = document.getElementById('mdl-rx-badge');
       if (data.rx_status === 'selesai') {
-        rxBadge.textContent = '✓ Obat Selesai & Diserahkan';
+        rxBadge.textContent = 'Obat Selesai & Diserahkan';
         rxBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
       } else if (data.rx_status === 'sedang_diracik') {
-        rxBadge.textContent = '🧪 Sedang Diracik Apoteker';
+        rxBadge.textContent = 'Sedang Diracik Apoteker';
         rxBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200';
       } else if (data.rx_status === 'perlu_diproses') {
-        rxBadge.textContent = '⚠️ Perlu Diproses Apoteker';
+        rxBadge.textContent = 'Perlu Diproses Apoteker';
         rxBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
       } else {
         rxBadge.textContent = 'Tanpa Resep Obat';

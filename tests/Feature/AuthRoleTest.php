@@ -49,7 +49,7 @@ class AuthRoleTest extends TestCase
         $response->assertSee('maristella-logo-horizontal.png');
         $response->assertSee('maristella-logo-vertical.png');
         $response->assertSee('Masuk ke Portal');
-        $response->assertSee('Pasien / User');
+        $response->assertSee('Pasien');
         $response->assertSee('Administrator');
     }
 

@@ -47,9 +47,6 @@ class AdminController extends Controller
         }
 
         $payments = $paymentsQuery->latest('paid_at')->latest('id')->get();
-        if ($payments->isEmpty()) {
-            $payments = Payment::with(['booking.patient', 'booking.doctor.poli', 'patient', 'doctor'])->latest('paid_at')->latest('id')->get();
-        }
 
         // Fetch All Patients across all doctors for Admin Visibility
         $patients = Patient::with(['bookings.doctor.poli', 'bookings.medicalRecord', 'payments'])
@@ -85,27 +82,28 @@ class AdminController extends Controller
             : 4.5;
         $surgeriesGrowthPositive = $surgeriesGrowth >= 0;
 
-        $totalRevenue = (float) Payment::where('status', '!=', 'canceled')->sum('net_amount');
+        $totalRevenue = (float) $payments->where('status', '!=', 'canceled')->sum('net_amount');
         $prevRevenue = (float) Payment::where('status', '!=', 'canceled')->where('paid_at', '<', now()->subDays(7))->sum('net_amount');
         $revenueGrowth = $prevRevenue > 0
             ? round((($totalRevenue - $prevRevenue) / $prevRevenue) * 100, 1)
-            : -7.9;
+            : 0.0;
         $revenueGrowthPositive = $revenueGrowth >= 0;
 
-        // Daily Statistics (MON - SUN) for current week from database
+        // Daily Statistics (SEN - MIN) for current week from database
         $startOfWeek = now()->startOfWeek();
         $dailyStats = [];
-        $maxChartVal = 1;
+        $maxRawVal = 0;
+        $idDayLabels = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'];
 
         for ($i = 0; $i < 7; $i++) {
             $date = $startOfWeek->copy()->addDays($i);
-            $dayCode = strtoupper($date->format('D'));
+            $dayCode = $idDayLabels[$i] ?? strtoupper($date->locale('id')->isoFormat('ddd'));
             $dateStr = $date->toDateString();
 
             $appointed = Booking::whereDate('booking_date', $dateStr)->count();
             $medical = Booking::whereDate('booking_date', $dateStr)->where('status', 'completed')->count();
 
-            $maxChartVal = max($maxChartVal, $appointed, $medical);
+            $maxRawVal = max($maxRawVal, $appointed, $medical);
 
             $dailyStats[] = [
                 'day' => $dayCode,
@@ -115,6 +113,9 @@ class AdminController extends Controller
                 'medical' => $medical,
             ];
         }
+
+        // Round up to nearest multiple of 4 (minimum 4) so Y-axis ticks (100/75/50/25/0) are distinct integers
+        $maxChartVal = (int) (ceil(max(4, $maxRawVal) / 4) * 4);
 
         foreach ($dailyStats as &$stat) {
             $stat['appointed_pct'] = $maxChartVal > 0 ? max(round(($stat['appointed'] / $maxChartVal) * 100), ($stat['appointed'] > 0 ? 10 : 4)) : 4;
@@ -131,7 +132,7 @@ class AdminController extends Controller
             $calendarDate = now();
         }
 
-        $calendarMonthName = $calendarDate->format('F');
+        $calendarMonthName = $calendarDate->locale('id')->translatedFormat('F');
         $calendarYear = $calendarDate->year;
         $prevMonthDate = $calendarDate->copy()->subMonth();
         $nextMonthDate = $calendarDate->copy()->addMonth();

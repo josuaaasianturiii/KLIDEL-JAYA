@@ -50,7 +50,7 @@ class HomeViewTest extends TestCase
         $response->assertSee('Tagihan Pemeriksaan');
         $response->assertSee('#BILL00124');
         $response->assertSee('Rp 435.000');
-        $response->assertSee('Bayar Sekarang');
+        $response->assertSee('Konfirmasi Pembayaran di Loket Admin');
         $response->assertSee('Konsultasi + Resep Obat');
         $response->assertSee('Rp 180.000');
         $response->assertSee('Pembayaran Berhasil');

@@ -80,10 +80,18 @@ class HomeController extends Controller
             $doctorModels = Doctor::with('poli')->get();
             if ($doctorModels->isNotEmpty()) {
                 $doctors = $doctorModels->map(function (Doctor $doc): array {
+                    $specMap = [
+                        'cardiologist' => 'Poli Kardiologi',
+                        'neurologist' => 'Poli Neurologi',
+                        'orthopedist' => 'Poli Ortopedi',
+                    ];
+                    $rawSpec = trim((string) $doc->spesialisasi);
+                    $specLabel = $specMap[strtolower($rawSpec)] ?? ($rawSpec !== '' ? $rawSpec : ($doc->poli?->nama_poli ?? 'Dokter Spesialis'));
+
                     return [
                         'id' => $doc->id,
                         'name' => $doc->nama_dokter,
-                        'specialty' => $doc->spesialisasi ?: ($doc->poli?->nama_poli ?? 'Dokter Spesialis'),
+                        'specialty' => $specLabel,
                         'category' => $doc->poli?->slug ?? $doc->spesialisasi,
                         'rating' => (float) ($doc->rating ?: 4.8),
                         'price' => $doc->price ?: ('Rp '.number_format((float) $doc->price_num, 0, ',', '.')),
@@ -91,8 +99,8 @@ class HomeController extends Controller
                         'initials' => $doc->initials ?: 'DR',
                         'image' => $doc->image ?: 'images/doctors/doctor-1.png',
                         'availability' => $doc->availability ?: '09:00 - 17:00 WIB',
-                        'experience' => $doc->experience ?: '5 tahun',
-                        'patients' => $doc->patients ?: '1.0k+ Pasien',
+                        'experience' => str_ireplace(['years', 'year'], 'tahun', $doc->experience ?: '5 tahun'),
+                        'patients' => trim(str_ireplace(['Up', 'Patients'], ['', ''], $doc->patients ?: '1.0k+')).' Pasien',
                     ];
                 })->toArray();
             }
@@ -154,9 +162,13 @@ class HomeController extends Controller
         $bookingTimeDisplay = '14 Agu 2026 · 14:30 WIB';
         if ($latestBooking) {
             $formattedDate = $latestBooking->booking_date ? Carbon::parse($latestBooking->booking_date)->translatedFormat('d M Y') : 'Hari Ini';
-            $jamStr = $latestBooking->jam_mulai ? Carbon::parse($latestBooking->jam_mulai)->format('H:i') : ($latestBooking->booking_time ?: '14:30');
-            if (! str_contains($jamStr, 'WIB')) {
-                $jamStr .= ' WIB';
+            if ($latestBooking->booking_time === 'Antrean Klinik') {
+                $jamStr = 'Antrean Klinik';
+            } else {
+                $jamStr = $latestBooking->jam_mulai ? Carbon::parse($latestBooking->jam_mulai)->format('H:i') : ($latestBooking->booking_time ?: '14:30');
+                if (! str_contains($jamStr, 'WIB')) {
+                    $jamStr .= ' WIB';
+                }
             }
             $bookingTimeDisplay = $formattedDate.' · '.$jamStr;
         }
@@ -184,9 +196,13 @@ class HomeController extends Controller
 
         $notifications = $this->resolveNotifications($latestBooking, $appointmentMode, $bill);
 
-        // 4. Real-time booking dates for current week (max H+2 from today)
+        // 4. Real-time booking dates for current week:
+        //    - Today (H-0): Clinic queue mode (no hourly slot selection)
+        //    - H+1 & H+2: Disabled (hourly booking requires at least 3 days advance notice / H-3)
+        //    - H+3 to H+14: Hourly booking mode
         $today = Carbon::today();
-        $maxBookingDate = Carbon::today()->addDays(2);
+        $minHourlyDate = Carbon::today()->addDays(3);
+        $maxBookingDate = Carbon::today()->addDays(14);
         $startOfWeek = Carbon::now()->startOfWeek(Carbon::SUNDAY);
         $bookingDays = [];
         $activeDayIndex = 0;
@@ -194,6 +210,7 @@ class HomeController extends Controller
         for ($i = 0; $i < 7; $i++) {
             $dayCarbon = $startOfWeek->copy()->addDays($i);
             $isPast = $dayCarbon->lt($today);
+            $isWithinLeadGap = $dayCarbon->gt($today) && $dayCarbon->lt($minHourlyDate);
             $isTooFar = $dayCarbon->gt($maxBookingDate);
             $isToday = $dayCarbon->isToday();
 
@@ -219,8 +236,9 @@ class HomeController extends Controller
                 'date' => $dayCarbon->format('d'),
                 'full_date' => $dayCarbon->format('Y-m-d'),
                 'is_past' => $isPast,
+                'is_within_lead_gap' => $isWithinLeadGap,
                 'is_too_far' => $isTooFar,
-                'is_disabled' => $isPast || $isTooFar,
+                'is_disabled' => $isPast || $isWithinLeadGap || $isTooFar,
                 'is_today' => $isToday,
             ];
         }
@@ -237,12 +255,9 @@ class HomeController extends Controller
             ['time' => '15:00', 'hour' => 15, 'start' => '15:00:00', 'end' => '16:00:00', 'period' => 'afternoon'],
             ['time' => '16:00', 'hour' => 16, 'start' => '16:00:00', 'end' => '17:00:00', 'period' => 'evening'],
             ['time' => '17:00', 'hour' => 17, 'start' => '17:00:00', 'end' => '18:00:00', 'period' => 'evening'],
-            ['time' => '18:00', 'hour' => 18, 'start' => '18:00:00', 'end' => '19:00:00', 'period' => 'evening'],
-            ['time' => '19:00', 'hour' => 19, 'start' => '19:00:00', 'end' => '20:00:00', 'period' => 'evening'],
-            ['time' => '20:00', 'hour' => 20, 'start' => '20:00:00', 'end' => '21:00:00', 'period' => 'evening'],
         ];
 
-        $currentMonthYear = Carbon::now()->translatedFormat('M Y');
+        $currentMonthYear = Carbon::now()->locale('id')->translatedFormat('M Y');
 
         return view('home', [
             'user' => $user,
@@ -433,9 +448,13 @@ class HomeController extends Controller
         if ($appointmentMode === 'before' && $latestBooking && $latestBooking->payment_status === 'unpaid') {
             $doctorName = $latestBooking->doctor?->nama_dokter ?? 'Dokter Pemeriksa';
             $formattedDate = $latestBooking->booking_date ? Carbon::parse($latestBooking->booking_date)->translatedFormat('d M Y') : 'Hari Ini';
-            $jamStr = $latestBooking->jam_mulai ? Carbon::parse($latestBooking->jam_mulai)->format('H:i') : ($latestBooking->booking_time ?: '');
-            if ($jamStr && ! str_contains($jamStr, 'WIB')) {
-                $jamStr .= ' WIB';
+            if ($latestBooking->booking_time === 'Antrean Klinik') {
+                $jamStr = 'Antrean Klinik';
+            } else {
+                $jamStr = $latestBooking->jam_mulai ? Carbon::parse($latestBooking->jam_mulai)->format('H:i') : ($latestBooking->booking_time ?: '');
+                if ($jamStr && ! str_contains($jamStr, 'WIB')) {
+                    $jamStr .= ' WIB';
+                }
             }
             $dateTime = trim($formattedDate.' · '.$jamStr, ' ·');
             $notifications[] = [
@@ -647,7 +666,7 @@ class HomeController extends Controller
      */
     public function storeBooking(Request $request, BookingService $bookingService): JsonResponse
     {
-        $maxDate = Carbon::today()->addDays(2)->toDateString();
+        $maxDate = Carbon::today()->addDays(14)->toDateString();
 
         $validated = $request->validate([
             'patient_name' => ['required', 'string'],
@@ -664,7 +683,7 @@ class HomeController extends Controller
             'jam_selesai' => ['nullable', 'string'],
         ], [
             'booking_date.after_or_equal' => 'Tanggal booking tidak boleh di masa lalu (sudah terlewati).',
-            'booking_date.before_or_equal' => 'Tanggal booking maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
+            'booking_date.before_or_equal' => 'Tanggal booking maksimal 14 hari ke depan.',
             'booking_date.date' => 'Format tanggal booking tidak valid.',
         ]);
 
@@ -675,10 +694,11 @@ class HomeController extends Controller
         session()->forget('just_paid_booking_id');
 
         $queueNumber = $booking->queue?->queue_number ?? '-';
+        $modeLabel = $booking->booking_time === 'Antrean Klinik' ? 'Antrean Klinik' : 'Jadwal Per Jam';
 
         return response()->json([
             'success' => true,
-            'message' => 'Pendaftaran Berhasil! Nomor Antrean: '.$queueNumber.' bersama '.($booking->doctor?->nama_dokter ?? 'Dokter').'.',
+            'message' => "Pendaftaran {$modeLabel} Berhasil! Nomor Antrean: {$queueNumber} bersama ".($booking->doctor?->nama_dokter ?? 'Dokter').'.',
             'booking' => $booking,
             'queue' => $booking->queue,
         ]);
@@ -703,7 +723,7 @@ class HomeController extends Controller
      */
     public function rescheduleBooking(Request $request, Booking $booking, BookingService $bookingService): JsonResponse
     {
-        $maxDate = Carbon::today()->addDays(2)->toDateString();
+        $maxDate = Carbon::today()->addDays(14)->toDateString();
 
         $validated = $request->validate([
             'booking_date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.$maxDate],
@@ -713,7 +733,7 @@ class HomeController extends Controller
         ], [
             'booking_date.required' => 'Tanggal jadwal baru wajib diisi.',
             'booking_date.after_or_equal' => 'Tanggal jadwal baru tidak boleh di masa lalu.',
-            'booking_date.before_or_equal' => 'Tanggal jadwal baru maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
+            'booking_date.before_or_equal' => 'Tanggal jadwal baru maksimal 14 hari ke depan.',
         ]);
 
         $updatedBooking = $bookingService->rescheduleBooking($booking, $validated, auth()->user());
@@ -744,6 +764,7 @@ class HomeController extends Controller
             'doctors' => $data['doctors'],
             'bookings' => $data['bookings'],
             'daily_queues' => $data['daily_queues'] ?? [],
+            'doctor_leaves' => $data['doctor_leaves'] ?? [],
         ]);
     }
 
@@ -788,23 +809,60 @@ class HomeController extends Controller
     public function medicalRecords(): View
     {
         $authUser = auth()->user();
+        $patient = ($authUser && Schema::hasTable('patients'))
+            ? Patient::where('user_id', $authUser->id)->latest('id')->first()
+            : null;
+
+        $dobDisplay = '-';
+        if ($patient?->dob) {
+            $dobCarbon = Carbon::parse($patient->dob);
+            $dobDisplay = $dobCarbon->format('d-m-Y').' ('.$dobCarbon->age.' tahun)';
+        }
+
+        $displayName = $patient?->full_name ?? $authUser?->name ?? 'Pasien';
         $user = [
-            'name' => $authUser?->name ?? 'Rina Anggraini',
-            'email' => $authUser?->email ?? 'rina.anggraini@aihealth.com',
-            'phone' => '+62 812 5550 1920',
+            'name' => $displayName,
+            'email' => $authUser?->email ?? '-',
+            'phone' => $patient?->phone ?? $authUser?->phone ?? '-',
             'avatar_url' => $authUser?->avatar_url ?? '',
-            'dob' => '12-06-1992 (34 tahun)',
-            'gender' => 'Perempuan',
-            'mrn' => '#GM-0214',
-            'address' => 'Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan, 12190',
+            'dob' => $dobDisplay,
+            'gender' => $patient?->gender ?? $authUser?->gender ?? '-',
+            'blood_type' => $patient?->blood_type ?? '-',
+            'mrn' => $patient?->mrn ?? ($patient ? '#GM-'.str_pad((string) $patient->id, 4, '0', STR_PAD_LEFT) : '-'),
+            'address' => $patient?->address ?? '-',
             'role' => $authUser ? ($authUser->isAdmin() ? 'Administrator' : 'Pasien') : 'Pasien',
-            'initials' => $authUser ? strtoupper(substr($authUser->name, 0, 1).substr(trim(strstr($authUser->name, ' ') ?: ''), 0, 1)) : 'RA',
+            'initials' => $authUser?->initials ?? strtoupper(substr($displayName, 0, 1).substr(trim(strstr($displayName, ' ') ?: ''), 0, 1)),
             'is_logged_in' => auth()->check(),
             'is_admin' => $authUser?->isAdmin() ?? false,
         ];
 
+        $bookings = collect();
+        if ($patient && Schema::hasTable('bookings')) {
+            $bookings = Booking::with(['doctor.poli', 'medicalRecord'])
+                ->where('patient_id', $patient->id)
+                ->latest('booking_date')
+                ->latest('id')
+                ->get();
+        }
+
+        $completedRecords = $bookings->filter(fn (Booking $b) => $b->medicalRecord !== null)->values();
+        $latestBookingWithRecord = $completedRecords->first();
+        $latestRecord = $latestBookingWithRecord?->medicalRecord;
+        $nextScheduled = $bookings
+            ->filter(fn (Booking $b) => ! in_array($b->status, ['completed', 'cancelled', 'batal'], true))
+            ->sortBy('booking_date')
+            ->first();
+
+        $latestMeds = is_array($latestRecord?->plan['medications'] ?? null) ? $latestRecord->plan['medications'] : [];
+
         return view('rekam-medis', [
             'user' => $user,
+            'patient' => $patient,
+            'completedRecords' => $completedRecords,
+            'latestBookingWithRecord' => $latestBookingWithRecord,
+            'latestRecord' => $latestRecord,
+            'latestMeds' => $latestMeds,
+            'nextScheduled' => $nextScheduled,
         ]);
     }
 }

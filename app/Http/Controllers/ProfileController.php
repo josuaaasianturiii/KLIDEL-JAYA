@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Booking;
+use App\Models\DoctorLeave;
+use App\Models\Queue;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -22,16 +27,91 @@ class ProfileController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
+        $sidebarMeta = [
+            'doctor_specialty' => 'Dokter Spesialis',
+            'doc_waiting_count' => 0,
+            'doc_patients_count' => 0,
+            'doc_upcoming_count' => 0,
+            'doc_leaves_count' => 0,
+            'apoteker_resep_count' => 0,
+            'apoteker_terminal' => 'APT-01',
+            'apoteker_shift' => 'Shift Sore',
+            'display_phone' => $user->phone ?: '',
+        ];
+
         // Eager load associated doctor or patient profile if present
         if ($user->isDoctor()) {
             $user->loadMissing('doctor.poli');
+            $doctor = $user->doctor;
+
+            if ($doctor) {
+                $sidebarMeta['doctor_specialty'] = $this->resolveDoctorSpecialtyLabel($doctor->poli?->nama_poli, $doctor->spesialisasi);
+
+                if (Schema::hasTable('queues')) {
+                    $sidebarMeta['doc_waiting_count'] = Queue::whereHas('booking', function ($q) use ($doctor) {
+                        $q->where('doctor_id', $doctor->id);
+                    })->where('status', 'waiting')->count();
+                }
+
+                $sidebarMeta['doc_patients_count'] = Booking::where('doctor_id', $doctor->id)
+                    ->where('status', 'completed')
+                    ->whereNotNull('patient_id')
+                    ->distinct('patient_id')
+                    ->count('patient_id');
+
+                $sidebarMeta['doc_upcoming_count'] = Booking::where('doctor_id', $doctor->id)
+                    ->whereDate('booking_date', '>=', Carbon::today())
+                    ->whereNotIn('status', ['cancelled', 'batal'])
+                    ->count();
+
+                if (Schema::hasTable('doctor_leaves')) {
+                    $sidebarMeta['doc_leaves_count'] = DoctorLeave::where('doctor_id', $doctor->id)
+                        ->whereDate('leave_date', '>=', Carbon::today())
+                        ->count();
+                }
+            }
+        } elseif ($user->isApoteker()) {
+            $sidebarMeta['apoteker_resep_count'] = Booking::with('medicalRecord')
+                ->whereHas('medicalRecord')
+                ->get()
+                ->filter(function (Booking $booking) {
+                    $meds = $booking->medicalRecord?->plan['medications'] ?? [];
+                    $status = $booking->medicalRecord?->plan['prescription_status'] ?? 'perlu_diproses';
+
+                    return is_array($meds) && count($meds) > 0 && in_array($status, ['perlu_diproses', 'sedang_diracik'], true);
+                })
+                ->count();
         } elseif ($user->isUser()) {
             $user->loadMissing('patient');
+            $sidebarMeta['display_phone'] = $user->phone ?: ($user->patient?->phone ?? '');
         }
 
         return view('profile.edit', [
             'user' => $user,
+            'sidebarMeta' => $sidebarMeta,
         ]);
+    }
+
+    private function resolveDoctorSpecialtyLabel(?string $poliName, ?string $rawSpecialty): string
+    {
+        if (! empty($poliName)) {
+            return 'Poli '.$poliName;
+        }
+
+        $map = [
+            'Cardiologist' => 'Poli Kardiologi',
+            'Neurologist' => 'Poli Neurologi',
+            'Orthopedist' => 'Poli Ortopedi',
+            'General Practitioner' => 'Poli Umum',
+            'Pediatrician' => 'Poli Anak',
+            'Dermatologist' => 'Poli Kulit & Kelamin',
+        ];
+
+        if (! empty($rawSpecialty) && isset($map[$rawSpecialty])) {
+            return $map[$rawSpecialty];
+        }
+
+        return $rawSpecialty ?: 'Dokter Spesialis';
     }
 
     /**
@@ -58,6 +138,7 @@ class ProfileController extends Controller
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
             'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'username.regex' => 'Username hanya boleh berisi huruf, angka, garis bawah, strip, atau titik.',
@@ -92,10 +173,14 @@ class ProfileController extends Controller
         }
 
         if ($user->isUser() && $user->patient) {
-            $user->patient->update([
+            $patientUpdate = [
                 'full_name' => $user->name,
                 'phone' => $user->phone ?? $user->patient->phone,
-            ]);
+            ];
+            if ($request->filled('address')) {
+                $patientUpdate['address'] = trim((string) $validated['address']);
+            }
+            $user->patient->update($patientUpdate);
         }
 
         return redirect()->route('profile.edit')->with('success', 'Profil Anda berhasil diperbarui!');

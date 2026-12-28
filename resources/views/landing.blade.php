@@ -12,17 +12,56 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #F2F7FB;
+            background-image:
+                radial-gradient(at 12% 8%, rgba(8, 145, 178, 0.14) 0px, transparent 48%),
+                radial-gradient(at 88% 12%, rgba(1, 45, 104, 0.12) 0px, transparent 45%),
+                radial-gradient(at 50% 88%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .liquid-glass-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.62));
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            box-shadow: 0 12px 32px -8px rgba(1, 45, 104, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .liquid-glass-nav {
+            background: rgba(255, 255, 255, 0.74);
+            backdrop-filter: blur(22px) saturate(185%);
+            -webkit-backdrop-filter: blur(22px) saturate(185%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: 0 6px 24px -6px rgba(1, 45, 104, 0.08);
+        }
+        a:focus-visible, button:focus-visible {
+            outline: 2px solid #0891B2;
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-transparency: reduce) {
+            .liquid-glass-card, .liquid-glass-nav {
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+                background: #ffffff;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased selection:bg-[#012D68] selection:text-white">
+<body class="text-slate-900 antialiased selection:bg-[#012D68] selection:text-white">
+    <a href="#tentang" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#012D68] focus:text-white focus:text-sm focus:font-bold">Lewati ke konten utama</a>
 
     <!-- Navbar -->
-    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <header class="sticky top-0 z-40 liquid-glass-nav">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4 py-3">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 no-underline">
-                <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
-                <span class="font-extrabold text-lg tracking-tight text-[#012D68] sm:hidden">Klinik Maristella</span>
+                <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-8 sm:h-9 w-auto object-contain">
             </a>
 
             <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
@@ -117,48 +156,48 @@
     <!-- Poliklinik Section -->
     <section id="layanan" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-10">
-            <span class="text-xs font-bold uppercase tracking-widest text-[#012D68]">Layanan Unggulan</span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">Poliklinik &amp; Spesialisasi</h2>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Poliklinik &amp; Spesialisasi</h2>
             <p class="text-sm sm:text-base text-slate-500 mt-2">Ditangani oleh dokter spesialis berpengalaman dengan fasilitas pemeriksaan modern.</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             @forelse ($polis as $poli)
-                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow-md transition-all">
-                    <div class="w-11 h-11 rounded-xl bg-blue-50 text-[#012D68] flex items-center justify-center font-extrabold text-lg mb-4">
+                <div class="liquid-glass-card rounded-2xl p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+                    <div class="w-11 h-11 rounded-xl bg-blue-50/90 text-[#012D68] flex items-center justify-center font-extrabold text-lg mb-4 border border-blue-100">
                         +
                     </div>
                     <h3 class="text-lg font-bold text-slate-900">{{ $poli->nama_poli }}</h3>
-                    <p class="text-xs font-semibold text-[#023E8A] mt-0.5">{{ $poli->name_en ?? $poli->slug }}</p>
-                    <p class="text-sm text-slate-500 mt-3 leading-relaxed">
+                    <p class="text-xs font-semibold text-[#023E8A] mt-0.5">Poliklinik Spesialis</p>
+                    <p class="text-sm text-slate-600 mt-3 leading-relaxed">
                         {{ $poli->deskripsi ?: 'Layanan konsultasi, diagnosis, dan terapi medis terpadu untuk kesehatan Anda.' }}
                     </p>
                 </div>
             @empty
-                <div class="bg-white rounded-2xl border border-slate-200 p-6">
+                <div class="liquid-glass-card rounded-2xl p-6">
                     <h3 class="text-lg font-bold text-slate-900">Poli Jantung, Saraf &amp; Ortopedi</h3>
-                    <p class="text-sm text-slate-500 mt-2">Layanan pemeriksaan medis spesialis terpadu di Klinik Maristella.</p>
+                    <p class="text-sm text-slate-600 mt-2">Layanan pemeriksaan medis spesialis terpadu di Klinik Maristella.</p>
                 </div>
             @endforelse
         </div>
     </section>
 
     <!-- Tim Dokter Section -->
-    <section id="dokter" class="py-14 bg-white border-y border-slate-200/80">
+    <section id="dokter" class="py-14 bg-white/50 backdrop-blur-sm border-y border-white/70">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
                 <div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-[#012D68]">Tim Medis</span>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">Dokter Spesialis Kami</h2>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Dokter Spesialis Kami</h2>
+                    <p class="text-sm text-slate-500 mt-1">Pilih jadwal pemeriksaan dengan dokter spesialis Klinik Maristella.</p>
                 </div>
-                <a href="{{ auth()->check() ? route('patient.dashboard') : route('login') }}" class="text-sm font-bold text-[#012D68] hover:underline">
-                    Buat Janji Temu Sekarang →
+                <a href="{{ auth()->check() ? route('patient.dashboard') : route('login') }}" class="text-sm font-bold text-[#012D68] hover:underline inline-flex items-center gap-1">
+                    <span>Buat Janji Temu Sekarang</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                 </a>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($doctors as $doc)
-                    <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 flex items-start gap-4 hover:border-[#012D68]/40 transition-all">
+                    <div class="liquid-glass-card rounded-2xl p-5 flex items-start gap-4 hover:border-[#0891B2]/45 transition-all duration-200 hover:-translate-y-0.5">
                         <img src="{{ asset($doc->image ?: 'images/doctors/doctor-1.png') }}" alt="{{ $doc->nama_dokter }}" class="w-16 h-16 rounded-2xl object-cover object-top bg-blue-50 border border-blue-100 shrink-0" onerror="this.style.display='none'">
                         <div class="min-w-0 flex-1">
                             <h3 class="font-bold text-base text-slate-900 truncate">{{ $doc->nama_dokter }}</h3>
@@ -176,30 +215,30 @@
     <!-- Alur Layanan Section -->
     <section id="alur" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-10">
-            <span class="text-xs font-bold uppercase tracking-widest text-[#012D68]">Cara Kerja</span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">Alur Layanan Pasien</h2>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Alur Layanan Pasien</h2>
+            <p class="text-sm text-slate-500 mt-1.5">Empat langkah terintegrasi dari pendaftaran hingga penebusan obat apotek.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="liquid-glass-card rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[#0891B2]/45">
                 <span class="inline-flex w-8 h-8 rounded-lg bg-[#012D68] text-white font-bold text-sm items-center justify-center mb-3">1</span>
                 <h3 class="font-bold text-slate-900">Login &amp; Pilih Jadwal</h3>
-                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Masuk ke portal pasien (<code class="text-[#012D68]">/pasient</code>), pilih dokter spesialis, tanggal, dan jam konsultasi.</p>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Masuk ke Portal Pasien, sampaikan keluhan Anda, lalu daftar Antrean Klinik hari ini atau pilih jadwal per jam (minimal H-3).</p>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="liquid-glass-card rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[#0891B2]/45">
                 <span class="inline-flex w-8 h-8 rounded-lg bg-[#012D68] text-white font-bold text-sm items-center justify-center mb-3">2</span>
                 <h3 class="font-bold text-slate-900">Pemeriksaan Dokter</h3>
-                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Dokter menerima antrean Anda, melakukan pemeriksaan medis, dan mencatat diagnosis SOAP.</p>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Dokter menerima antrean Anda, melakukan pemeriksaan medis, dan mencatat diagnosis SOAP.</p>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="liquid-glass-card rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[#0891B2]/45">
                 <span class="inline-flex w-8 h-8 rounded-lg bg-[#012D68] text-white font-bold text-sm items-center justify-center mb-3">3</span>
                 <h3 class="font-bold text-slate-900">ACC &amp; Resep Digital</h3>
-                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Dokter membuat ACC pemeriksaan dan meneruskan daftar resep obat langsung ke apoteker.</p>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Dokter membuat ACC pemeriksaan dan meneruskan daftar resep obat langsung ke apoteker.</p>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="liquid-glass-card rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[#0891B2]/45">
                 <span class="inline-flex w-8 h-8 rounded-lg bg-[#012D68] text-white font-bold text-sm items-center justify-center mb-3">4</span>
                 <h3 class="font-bold text-slate-900">Peracikan Obat Apotek</h3>
-                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Apoteker memproses dan meracik obat sesuai resep dokter hingga siap diserahkan kepada pasien.</p>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Apoteker memproses dan meracik obat sesuai resep dokter hingga siap diserahkan kepada pasien.</p>
             </div>
         </div>
     </section>

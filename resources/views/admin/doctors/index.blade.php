@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="{{ asset('images/maristella-icon.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   @else
@@ -18,17 +18,21 @@
   @endif
   <style>
     :root {
-      --brand-primary: #123F70;
-      --brand-primary-hover: #0E3259;
-      --brand-primary-tint: #EFF5FB;
-      --brand-primary-border: #C7D9EE;
-      --bg-canvas: #F7F9FC;
+      --brand-primary: #012D68;
+      --brand-primary-hover: #083E88;
+      --brand-primary-tint: #EFF6FF;
+      --brand-primary-border: #BFDBFE;
+      --bg-canvas: #F8FAFC;
       --bg-card: #FFFFFF;
-      --border-subtle: #E5EAF2;
+      --border-subtle: #E2E8F0;
       --text-main: #0F172A;
       --text-muted: #64748B;
       --status-active: #10B981;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    html {
+      scrollbar-gutter: stable;
     }
 
     html, body {
@@ -39,13 +43,68 @@
       -moz-osx-font-smoothing: grayscale;
     }
 
+    .doc-mgmt-mobile-bar {
+      display: none;
+    }
+    .floating-bottom-nav {
+      display: none;
+    }
+    @media (min-width: 961px) {
+      .doc-mgmt-mobile-bar {
+        display: none !important;
+      }
+    }
+    @media (max-width: 960px) {
+      .doc-mgmt-mobile-bar {
+        display: flex;
+      }
+      .floating-bottom-nav {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 16px;
+        display: flex;
+        gap: 8px;
+        background: #ffffff;
+        padding: 6px 12px;
+        border-radius: 999px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+        border: 1px solid #e2e8f0;
+        z-index: 40;
+      }
+      .floating-bottom-nav a {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: transparent;
+        color: #475569;
+        display: grid;
+        place-items: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+      }
+      .floating-bottom-nav a.active {
+        background: #012D68 !important;
+        color: #ffffff !important;
+      }
+      .floating-bottom-nav svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    }
+
     .sidebar-nav-link {
       display: flex;
       align-items: center;
       gap: 12px;
       padding: 10px 12px;
       border-radius: 12px;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 500;
       color: #475569;
       text-decoration: none;
@@ -54,11 +113,11 @@
     }
 
     .sidebar-nav-link svg {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 1.8;
+      stroke-width: 1.75;
       stroke-linecap: round;
       stroke-linejoin: round;
       flex-shrink: 0;
@@ -67,7 +126,7 @@
     }
 
     .sidebar-nav-link:hover {
-      background-color: var(--brand-primary-tint);
+      background-color: rgba(239, 246, 255, 0.6);
       color: var(--brand-primary);
     }
 
@@ -88,10 +147,10 @@
     .sidebar-nav-link.is-active::before {
       content: "";
       position: absolute;
-      left: -16px;
-      top: 8px;
-      bottom: 8px;
-      width: 3.5px;
+      left: -20px;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
       border-radius: 0 4px 4px 0;
       background-color: var(--brand-primary);
     }
@@ -161,6 +220,7 @@
       -webkit-appearance: none;
       -moz-appearance: none;
       appearance: none;
+      background-image: none !important;
       line-height: 1.5;
     }
   </style>
@@ -170,20 +230,20 @@
   <!-- SVG Sprite Definitions -->
   <svg width="0" height="0" class="hidden" style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
     <defs>
-      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
-      <symbol id="i-bill" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M7 15h2M12 15h5"/></symbol>
-      <symbol id="i-doctor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
-      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
-      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
-      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
-      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
-      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
-      <symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
-      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+      <symbol id="i-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M7 15h2M12 15h5"/></symbol>
+      <symbol id="i-doctor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></symbol>
       <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></symbol>
@@ -202,7 +262,7 @@
                 'poli_nama' => $doc->poli?->nama_poli ?? 'Umum',
                 'poli_en' => $doc->poli?->name_en ?? $doc->poli?->slug ?? '',
                 'spesialisasi' => $doc->spesialisasi,
-                'price' => $doc->price ?: ('Rp ' . number_format((float) $doc->price_num, 0, ',', '.')),
+                'price' => 'Rp ' . number_format((float) $doc->price_num, 0, ',', '.'),
                 'price_num' => (float) $doc->price_num,
                 'availability' => $doc->availability ?: '09:00 - 17:00 WIB',
                 'experience' => $doc->experience ?: '5 tahun',
@@ -230,160 +290,40 @@
   <!-- Floating Tooltip Element -->
   <div id="floating-tooltip" role="tooltip" data-placement="top"></div>
 
-  <div class="min-h-screen w-full flex flex-col lg:flex-row bg-[#F7F9FC]">
+  <div class="doc-mgmt-shell min-h-screen w-full max-w-[1440px] mx-auto flex bg-[#F8FAFC]">
 
     <!-- ===================================================================== -->
-    <!-- DESKTOP SIDEBAR (KONSISTEN DENGAN DESAIN UTAMA KLINIK MARISTELLA)     -->
+    <!-- DESKTOP SIDEBAR (SERAGAM LINTAS PORTAL KLINIK MARISTELLA)             -->
     <!-- ===================================================================== -->
-    <aside class="hidden lg:flex lg:flex-col lg:w-[248px] lg:shrink-0 bg-white border-r border-[#E5EAF2] lg:sticky lg:top-0 lg:h-screen px-4 py-6 z-30">
-      <!-- Brand & Role Badge -->
-      <div class="flex items-center justify-between gap-2 px-2 pb-5 mb-5 border-b border-slate-100">
-        <a href="{{ route('home') }}" title="Klinik Maristella" class="flex items-center min-w-0">
-          <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-8 w-auto object-contain" />
-        </a>
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF5FB] text-[#123F70] border border-[#C7D9EE] shrink-0">
-          {{ $roleBadgeText }}
-        </span>
-      </div>
-
-      <!-- Navigation -->
-      <div class="px-2 mb-2">
-        <span class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Menu Utama</span>
-      </div>
-      <nav class="flex flex-col gap-1" aria-label="Navigasi admin">
-        <a href="{{ route('admin.calendar') }}" class="sidebar-nav-link" title="Jadwal Dokter">
-          <svg><use href="#i-cal"/></svg>
-          <span>Jadwal Dokter</span>
-        </a>
-
-        <a href="{{ route('admin.dashboard') }}" class="sidebar-nav-link" title="Riwayat Pembayaran">
-          <svg><use href="#i-bill"/></svg>
-          <span>Riwayat Pembayaran</span>
-        </a>
-
-        <a href="{{ route('admin.doctors.index') }}" class="sidebar-nav-link is-active" aria-current="page" title="Manajemen Dokter">
-          <svg><use href="#i-doctor"/></svg>
-          <span>Manajemen Dokter</span>
-        </a>
-
-        <a href="{{ route('profile.edit') }}" class="sidebar-nav-link" title="Profil Saya">
-          <svg><use href="#i-gear"/></svg>
-          <span>Profil Saya</span>
-        </a>
-      </nav>
-
-      <div class="flex-1"></div>
-
-      <!-- Bottom User Card & Logout -->
-      <div class="pt-4 border-t border-slate-100 space-y-2.5">
-        <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F7F9FC] border border-[#E5EAF2] hover:border-[#C7D9EE] hover:bg-[#EFF5FB]/60 transition-colors no-underline" title="Kelola Profil Saya">
-          <div class="relative w-9 h-9 rounded-xl bg-[#123F70] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
-            @if(!empty($user['avatar_url']))
-              <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" class="w-full h-full object-cover object-top">
-            @else
-              {{ $user['initials'] ?? 'AL' }}
-            @endif
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white absolute -bottom-0.5 -right-0.5"></span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <strong class="block text-[13px] font-semibold text-slate-900 truncate">{{ $user['name'] ?? 'Administrator' }}</strong>
-            <small class="block text-[11px] text-slate-500 truncate">{{ $user['role'] ?? 'Administrator' }} · Aktif</small>
-          </div>
-        </a>
-
-        <form action="{{ route('logout') }}" method="POST">
-          @csrf
-          <button type="submit" class="w-full h-9 px-3 rounded-xl border border-[#E5EAF2] bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer" title="Keluar dari Portal Admin">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-logout"/></svg>
-            <span>Keluar Portal</span>
-          </button>
-        </form>
-      </div>
-    </aside>
-
-    <!-- ===================================================================== -->
-    <!-- MOBILE & TABLET TOP BAR + SLIDE-OVER SIDEBAR DRAWER                   -->
-    <!-- ===================================================================== -->
-    <div class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E5EAF2] px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <button type="button" onclick="openMobileSidebar()" class="w-10 h-10 rounded-xl border border-[#E5EAF2] bg-white hover:bg-[#F7F9FC] text-slate-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer" aria-label="Buka menu navigasi">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-menu"/></svg>
-        </button>
-        <a href="{{ route('home') }}" class="flex items-center gap-2 min-w-0">
-          <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-7 w-auto object-contain" />
-        </a>
-      </div>
-
-      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF5FB] text-[#123F70] border border-[#C7D9EE] shrink-0">
-        {{ $roleBadgeText }}
-      </span>
-    </div>
-
-    <!-- Mobile / Tablet Slide-over Sidebar Backdrop & Drawer -->
-    <div id="mobileSidebarBackdrop" class="lg:hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 hidden opacity-0 transition-opacity duration-200" onclick="closeMobileSidebar()"></div>
-    <aside id="mobileSidebarDrawer" class="lg:hidden fixed top-0 left-0 bottom-0 w-72 max-w-[85vw] bg-white border-r border-[#E5EAF2] z-50 px-4 py-5 flex flex-col transform -translate-x-full transition-transform duration-200 shadow-2xl" aria-label="Menu navigasi mobile">
-      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
-        <div class="flex items-center gap-2">
-          <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-7 w-auto object-contain" />
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#EFF5FB] text-[#123F70] border border-[#C7D9EE]">
-            {{ $roleBadgeText }}
-          </span>
-        </div>
-        <button type="button" onclick="closeMobileSidebar()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer" aria-label="Tutup menu">✕</button>
-      </div>
-
-      <nav class="flex flex-col gap-1">
-        <a href="{{ route('admin.calendar') }}" class="sidebar-nav-link">
-          <svg><use href="#i-cal"/></svg>
-          <span>Jadwal Dokter</span>
-        </a>
-        <a href="{{ route('admin.dashboard') }}" class="sidebar-nav-link">
-          <svg><use href="#i-bill"/></svg>
-          <span>Riwayat Pembayaran</span>
-        </a>
-        <a href="{{ route('admin.doctors.index') }}" class="sidebar-nav-link is-active" aria-current="page">
-          <svg><use href="#i-doctor"/></svg>
-          <span>Manajemen Dokter</span>
-        </a>
-        <a href="{{ route('profile.edit') }}" class="sidebar-nav-link">
-          <svg><use href="#i-gear"/></svg>
-          <span>Profil Saya</span>
-        </a>
-      </nav>
-
-      <div class="flex-1"></div>
-
-      <div class="pt-4 border-t border-slate-100 space-y-2.5">
-        <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F7F9FC] border border-[#E5EAF2] no-underline">
-          <div class="relative w-9 h-9 rounded-xl bg-[#123F70] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
-            @if(!empty($user['avatar_url']))
-              <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" class="w-full h-full object-cover object-top">
-            @else
-              {{ $user['initials'] ?? 'AL' }}
-            @endif
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white absolute -bottom-0.5 -right-0.5"></span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <strong class="block text-[13px] font-semibold text-slate-900 truncate">{{ $user['name'] ?? 'Administrator' }}</strong>
-            <small class="block text-[11px] text-slate-500 truncate">{{ $user['role'] ?? 'Administrator' }} · Aktif</small>
-          </div>
-        </a>
-
-        <form action="{{ route('logout') }}" method="POST">
-          @csrf
-          <button type="submit" class="w-full h-9 px-3 rounded-xl border border-[#E5EAF2] bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-logout"/></svg>
-            <span>Keluar Portal</span>
-          </button>
-        </form>
-      </div>
-    </aside>
+    @include('layouts.portal-sidebar', [
+        'portalRole' => 'admin',
+        'activeNav' => 'doctors',
+        'sidebarUser' => $user,
+    ])
 
     <!-- ===================================================================== -->
     <!-- MAIN CONTENT AREA                                                     -->
     <!-- ===================================================================== -->
-    <main class="flex-1 min-w-0 bg-[#F7F9FC]">
-      <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+    <main class="flex-1 min-w-0 bg-[#F8FAFC]">
+      <!-- MOBILE & TABLET TOP BAR (<= 960px) -->
+      <div class="doc-mgmt-mobile-bar sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 min-w-0">
+          <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-7 w-auto object-contain" />
+        </a>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#EFF6FF] text-[#012D68] border border-[#BFDBFE]">
+            {{ $roleBadgeText }}
+          </span>
+          <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit" class="p-2 text-rose-600 rounded-lg bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer" title="Keluar Portal">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-logout"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="doc-mgmt-content w-full px-4 sm:px-6 lg:px-8 pt-6 pb-24 space-y-6">
 
         <!-- Flash Notification: Success -->
         @if (session('success'))
@@ -448,9 +388,9 @@
         <!-- 2. COMPACT & PROPORTIONAL KPI STAT CARDS -->
         <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Statistik dokter">
           <!-- Stat 1: Total Dokter -->
-          <div class="bg-white rounded-2xl border border-[#E5EAF2] p-4.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex items-start justify-between gap-3 hover:border-[#C7D9EE] transition-colors">
+          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Total Dokter</span>
+              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Total Dokter</span>
               <strong class="text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums leading-none">{{ $stats['total_doctors'] }}</strong>
               <span class="text-xs text-slate-500 mt-2 block">Tampil di portal pasien</span>
             </div>
@@ -460,13 +400,13 @@
           </div>
 
           <!-- Stat 2: Akun Portal Aktif -->
-          <div class="bg-white rounded-2xl border border-[#E5EAF2] p-4.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex items-start justify-between gap-3 hover:border-emerald-200 transition-colors">
+          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Akun Portal Aktif</span>
+              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Akun Portal Aktif</span>
               <strong class="text-2xl font-bold text-emerald-600 mt-1.5 block tabular-nums leading-none">{{ $stats['doctors_with_account'] }}</strong>
               <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 mt-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Siap login ke /login/dokter
+                Akun portal dokter siap digunakan
               </span>
             </div>
             <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
@@ -475,9 +415,9 @@
           </div>
 
           <!-- Stat 3: Poliklinik Aktif -->
-          <div class="bg-white rounded-2xl border border-[#E5EAF2] p-4.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex items-start justify-between gap-3 hover:border-[#C7D9EE] transition-colors">
+          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Poliklinik Aktif</span>
+              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Poliklinik Aktif</span>
               <strong class="text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums leading-none">{{ $stats['total_polis'] }}</strong>
               <span class="text-xs text-slate-500 mt-2 block">Departemen spesialisasi</span>
             </div>
@@ -487,11 +427,11 @@
           </div>
 
           <!-- Stat 4: Rata-rata Tarif Sesi -->
-          <div class="bg-white rounded-2xl border border-[#E5EAF2] p-4.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex items-start justify-between gap-3 hover:border-[#C7D9EE] transition-colors">
+          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Rata-rata Tarif</span>
-              <strong class="text-xl sm:text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums leading-none whitespace-nowrap">Rp {{ number_format($stats['avg_fee'], 0, ',', '.') }}</strong>
-              <span class="text-xs text-slate-500 mt-2 block">Sesi konsultasi dasar</span>
+              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Rata-rata Tarif</span>
+              <strong class="text-xl sm:text-2xl font-bold text-[#012D68] mt-1.5 block tabular-nums leading-none whitespace-nowrap">Rp {{ number_format($stats['avg_fee'], 0, ',', '.') }}</strong>
+              <span class="text-xs text-slate-500 mt-2 block">Per sesi konsultasi</span>
             </div>
             <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-bill"/></svg>
@@ -501,7 +441,7 @@
 
         <!-- 3. SEARCH & POLIKLINIK FILTER BAR -->
         <section aria-label="Pencarian dan filter dokter">
-          <form method="GET" action="{{ route('admin.doctors.index') }}" class="bg-white rounded-2xl border border-[#E5EAF2] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col md:flex-row md:items-center gap-3">
+          <form method="GET" action="{{ route('admin.doctors.index') }}" class="liquid-glass-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-3">
             <div class="relative flex-1 min-w-0">
               <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg>
               <input
@@ -514,21 +454,20 @@
             </div>
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-              <div class="relative">
+              <div>
                 <select
                   name="poli_id"
                   onchange="this.form.submit()"
                   aria-label="Filter Poliklinik"
-                  class="poli-filter-select w-full sm:w-auto h-10 pl-3.5 pr-9 rounded-xl border border-[#DCE3EC] bg-[#F7F9FC] text-[13px] font-medium text-slate-700 outline-none focus:bg-white focus:border-[#123F70] focus:ring-2 focus:ring-[#123F70]/15 transition-all cursor-pointer"
+                  class="w-full sm:w-auto h-10 px-3.5 rounded-xl border border-[#DCE3EC] bg-[#F7F9FC] text-[13px] font-medium text-slate-700 outline-none focus:bg-white focus:border-[#123F70] focus:ring-2 focus:ring-[#123F70]/15 transition-all cursor-pointer"
                 >
                   <option value="">Semua Poliklinik ({{ $stats['total_polis'] }})</option>
                   @foreach ($polis as $poli)
                     <option value="{{ $poli->id }}" {{ (string)$selectedPoliId === (string)$poli->id ? 'selected' : '' }}>
-                      {{ $poli->nama_poli }} ({{ $poli->name_en ?? $poli->slug }})
+                      {{ $poli->nama_poli }}
                     </option>
                   @endforeach
                 </select>
-                <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
               </div>
 
               <button type="submit" class="h-10 px-4 rounded-xl bg-[#123F70] hover:bg-[#0E3259] text-white font-semibold text-[13px] inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer">
@@ -546,7 +485,7 @@
 
         <!-- 4. DOCTORS DIRECTORY TABLE (DESKTOP/TABLET) & CARDS (MOBILE) -->
         <section aria-label="Daftar dokter">
-          <div class="bg-white rounded-2xl border border-[#E5EAF2] shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+          <div class="liquid-glass-card rounded-2xl overflow-hidden">
 
             <!-- Table Card Header -->
             <div class="px-5 py-4 border-b border-[#EEF2F7] flex flex-wrap items-center justify-between gap-2">
@@ -638,10 +577,10 @@
 
                       <!-- 4. Tarif Konsultasi -->
                       <td class="py-4 px-4 whitespace-nowrap">
-                        <span class="font-semibold text-slate-900 text-[13px] tabular-nums block">
-                          {{ $doc->price ?: 'Rp ' . number_format((float) $doc->price_num, 0, ',', '.') }}
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50/90 text-emerald-800 border border-emerald-200/80 font-bold text-[12.5px] tabular-nums">
+                          Rp {{ number_format((float) $doc->price_num, 0, ',', '.') }}
                         </span>
-                        <span class="text-[11px] text-slate-400 block mt-0.5">/ sesi konsultasi</span>
+                        <span class="text-[11px] text-slate-500 block mt-1">/ sesi konsultasi</span>
                       </td>
 
                       <!-- 5. Jam Praktik & Pengalaman -->
@@ -652,7 +591,7 @@
                             {{ $doc->availability ?: '09:00 - 17:00 WIB' }}
                           </span>
                           <span class="block text-[11.5px] text-slate-500">
-                            Pengalaman: {{ $doc->experience ?: '5 tahun' }}
+                            Pengalaman: {{ str_ireplace(['years', 'year'], 'tahun', $doc->experience ?: '5 tahun') }}
                           </span>
                         </div>
                       </td>
@@ -771,7 +710,7 @@
 
                     <div>
                       <span class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 block">Tarif Sesi</span>
-                      <span class="font-semibold text-slate-900 mt-0.5 block tabular-nums">{{ $doc->price ?: 'Rp ' . number_format((float) $doc->price_num, 0, ',', '.') }}</span>
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs mt-0.5 tabular-nums">Rp {{ number_format((float) $doc->price_num, 0, ',', '.') }}</span>
                     </div>
 
                     <div>
@@ -786,7 +725,7 @@
 
                     <div>
                       <span class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 block">Pengalaman</span>
-                      <span class="font-medium text-slate-700 mt-0.5 block">{{ $doc->experience ?: '5 tahun' }}</span>
+                      <span class="font-medium text-slate-700 mt-0.5 block">{{ str_ireplace(['years', 'year'], 'tahun', $doc->experience ?: '5 tahun') }}</span>
                     </div>
                   </div>
 
@@ -835,6 +774,22 @@
       </div>
     </main>
   </div>
+
+  <!-- Mobile Floating Bottom Nav (Admin <= 960px) -->
+  <nav class="floating-bottom-nav" aria-label="Navigasi Mobile Admin">
+    <a href="{{ route('admin.calendar') }}" title="Jadwal Dokter">
+      <svg><use href="#i-cal"/></svg>
+    </a>
+    <a href="{{ route('admin.dashboard') }}" title="Riwayat Pembayaran">
+      <svg><use href="#i-bill"/></svg>
+    </a>
+    <a href="{{ route('admin.doctors.index') }}" class="active" title="Manajemen Dokter">
+      <svg><use href="#i-doctor"/></svg>
+    </a>
+    <a href="{{ route('profile.edit') }}" title="Profil Saya">
+      <svg><use href="#i-gear"/></svg>
+    </a>
+  </nav>
 
   <!-- ========================================================================= -->
   <!-- MODAL: DETAIL DOKTER & AKUN PORTAL                                        -->

@@ -50,18 +50,30 @@ class UserProfileTest extends TestCase
             ->assertSee($doctor->name)
             ->assertSee('Dokter Spesialis')
             ->assertSee('object-top')
-            ->assertSee(route('doctor.dashboard'));
+            ->assertSee(route('doctor.dashboard', ['menu' => 'exam']), false)
+            ->assertSee(route('doctor.dashboard', ['menu' => 'patients']), false)
+            ->assertSee(route('doctor.dashboard', ['menu' => 'schedule']), false)
+            ->assertSee(route('doctor.dashboard', ['menu' => 'leave']), false)
+            ->assertSee(route('doctor.dashboard', ['menu' => 'stats']), false)
+            ->assertSee('Izin Praktik');
 
         $this->actingAs($apoteker)->get(route('profile.edit'))
             ->assertOk()
             ->assertSee($apoteker->name)
             ->assertSee('Apoteker')
-            ->assertSee(route('apoteker.dashboard'));
+            ->assertSee(route('apoteker.dashboard', ['tab' => 'informasi']), false)
+            ->assertSee(route('apoteker.dashboard', ['tab' => 'resep']), false)
+            ->assertSee(route('apoteker.dashboard', ['tab' => 'laporan']), false)
+            ->assertSee('Informasi Obat')
+            ->assertSee('Resep Pasien');
 
         $this->actingAs($patient)->get(route('profile.edit'))
             ->assertOk()
             ->assertSee($patient->name)
             ->assertSee('Pasien')
+            ->assertSee('Jadwal Dokter')
+            ->assertSee('Rekam Medis')
+            ->assertSee('Profil Saya')
             ->assertSee(route('patient.dashboard'));
     }
 
@@ -202,5 +214,70 @@ class UserProfileTest extends TestCase
 
         $response->assertSessionHasErrors(['current_password']);
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    /**
+     * 9. Test uniform sidebar structure and patient phone sync across all portal views.
+     */
+    public function test_consistent_portal_sidebar_and_patient_phone_sync_across_all_roles(): void
+    {
+        $patient = User::where('role', 'user')->first();
+        $patient->update(['phone' => null]);
+
+        foreach ([route('patient.dashboard'), route('calendar'), route('rekam-medis'), route('profile.edit')] as $url) {
+            $this->actingAs($patient)->get($url)
+                ->assertOk()
+                ->assertSee('km-sidebar')
+                ->assertSee('Beranda')
+                ->assertSee('Jadwal Dokter')
+                ->assertSee('Rekam Medis')
+                ->assertSee('Profil Saya')
+                ->assertSee('Keluar Portal');
+        }
+
+        $linkedPatient = $patient->fresh('patient')->patient;
+        if ($linkedPatient && $linkedPatient->phone) {
+            $this->actingAs($patient)->get(route('profile.edit'))
+                ->assertOk()
+                ->assertSee($linkedPatient->phone);
+        }
+
+        $admin = User::where('role', 'admin')->first();
+        foreach ([route('admin.dashboard'), route('admin.calendar'), route('admin.doctors.index'), route('profile.edit')] as $url) {
+            $this->actingAs($admin)->get($url)
+                ->assertOk()
+                ->assertSee('km-sidebar')
+                ->assertSee('Jadwal Dokter')
+                ->assertSee('Riwayat Pembayaran')
+                ->assertSee('Manajemen Dokter')
+                ->assertSee('Profil Saya')
+                ->assertSee('Keluar Portal');
+        }
+
+        $doctor = User::where('role', 'doctor')->first();
+        foreach ([route('doctor.dashboard'), route('profile.edit')] as $url) {
+            $this->actingAs($doctor)->get($url)
+                ->assertOk()
+                ->assertSee('km-sidebar')
+                ->assertSee('Pemeriksaan')
+                ->assertSee('Riwayat Pasien')
+                ->assertSee('Jadwal &amp; Kalender', false)
+                ->assertSee('Izin Praktik')
+                ->assertSee('Statistik Medis')
+                ->assertSee('Profil Saya')
+                ->assertSee('Keluar Portal');
+        }
+
+        $apoteker = User::where('role', 'apoteker')->first();
+        foreach ([route('apoteker.dashboard'), route('profile.edit')] as $url) {
+            $this->actingAs($apoteker)->get($url)
+                ->assertOk()
+                ->assertSee('km-sidebar')
+                ->assertSee('Informasi Obat')
+                ->assertSee('Resep Pasien')
+                ->assertSee('Laporan &amp; Riwayat', false)
+                ->assertSee('Profil Saya')
+                ->assertSee('Keluar Portal');
+        }
     }
 }

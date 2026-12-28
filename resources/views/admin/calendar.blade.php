@@ -171,6 +171,29 @@
   .sidebar-nav .nav-item.active svg {
     color: var(--brand-primary);
   }
+  .sidebar-nav .nav-item {
+    position: relative;
+  }
+  .sidebar-nav .nav-item svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .sidebar-nav .nav-item .active-indicator {
+    display: block;
+    position: absolute;
+    left: -20px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--brand-primary);
+  }
 
   .nav {
     display: flex;
@@ -273,7 +296,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    padding: 20px 24px;
+    padding: 24px 32px 48px;
     background: var(--bg-muted);
   }
 
@@ -973,99 +996,71 @@
   }
   .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
 
-  @media (max-width: 900px) {
+  @media (max-width: 960px) {
+    .sidebar { display: none !important; }
+    .main { padding: 16px 14px 88px; overflow-x: hidden; width: 100%; }
+    .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
+    .crumbs { flex-wrap: wrap; font-size: 12px; }
+    .top-actions .search { width: 100% !important; }
+    .tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+    .toolbar { gap: 8px; padding: 10px 12px; }
     .daily-body { grid-template-columns: 1fr; height: auto; }
     .grid { height: 480px; }
     .panel { border-left: none; border-top: 1px solid var(--border); }
     .week-grid-cols { grid-template-columns: repeat(2, 1fr); }
+    .month-full-grid { gap: 4px; }
+    .month-full-cell { min-height: 64px; padding: 5px; }
+    .floating-bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 16px;
+      display: flex;
+      gap: 8px;
+      background: #ffffff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      border: 1px solid var(--border);
+      z-index: 40;
+    }
+    .floating-bottom-nav a {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      text-decoration: none;
+    }
+    .floating-bottom-nav a.active {
+      background: var(--brand-primary) !important;
+      color: #ffffff !important;
+    }
+    .floating-bottom-nav svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+    }
+  }
+  @media (min-width: 961px) {
+    .floating-bottom-nav { display: none; }
   }
 </style>
 </head>
 <body>
 
 <div class="app">
-  <!-- ===== Sidebar (Klinik Maristella) ===== -->
-  <aside class="sidebar">
-    <div class="brand">
-      <img src="{{ asset('images/maristella-icon.png') }}" alt="Logo Klinik Maristella">
-      <span class="role-indicator-badge" id="sidebarRoleBadge">{{ !empty($user['is_admin']) && ($role ?? 'admin') === 'admin' ? (!empty($user['role']) && strtoupper($user['role']) === 'APOTEKER' ? 'APOTEKER' : 'ADMIN') : 'PASIEN' }}</span>
-    </div>
-
-    <!-- Patient Navigation -->
-    <nav class="sidebar-nav" id="patientSidebarNav" style="{{ !empty($user['is_admin']) && ($role ?? 'admin') === 'admin' ? 'display: none;' : 'display: flex;' }}">
-      <a href="{{ route('home') }}" class="nav-item">
-        <svg><use href="#i-home"/></svg>
-        <span>Beranda</span>
-      </a>
-      <a href="{{ route('calendar') }}" class="nav-item active">
-        <svg><use href="#i-cal"/></svg>
-        <span>Jadwal Dokter</span>
-      </a>
-      <a href="{{ route('rekam-medis') }}" class="nav-item">
-        <svg><use href="#i-doc"/></svg>
-        <span>Rekam Medis</span>
-      </a>
-      <a href="{{ route('profile.edit') }}" class="nav-item">
-        <svg><use href="#i-set"/></svg>
-        <span>Profil Saya</span>
-      </a>
-      @auth
-        <form action="{{ route('logout') }}" method="POST" style="width: 100%; margin: 0;">
-          @csrf
-          <button type="submit" class="nav-item" style="color: #dc2626;">
-            <svg><use href="#i-logout"/></svg>
-            <span>Keluar</span>
-          </button>
-        </form>
-      @else
-        <a href="{{ route('login') }}" class="nav-item" style="color: var(--brand-primary); font-weight: 700;">
-          <svg><use href="#i-logout"/></svg>
-          <span>Masuk</span>
-        </a>
-      @endauth
-    </nav>
-
-    @if(!empty($user['is_admin']))
-    <!-- Admin Navigation (Khusus Administrator) -->
-    <div id="adminSidebarNav" style="{{ ($role ?? 'admin') === 'admin' ? 'display: block;' : 'display: none;' }}">
-      <nav class="nav" aria-label="Navigasi admin">
-        <a href="{{ route('admin.calendar') }}" class="active" title="Jadwal Dokter">
-          <svg><use href="#i-cal"/></svg>
-          <span>Jadwal Dokter</span>
-        </a>
-        <a href="{{ route('admin.dashboard') }}" title="Riwayat Pembayaran">
-          <svg><use href="#i-bill"/></svg>
-          <span>Riwayat Pembayaran</span>
-        </a>
-        <a href="{{ route('admin.doctors.index') }}" title="Manajemen Dokter">
-          <svg><use href="#i-user"/></svg>
-          <span>Manajemen Dokter</span>
-        </a>
-        <a href="{{ route('profile.edit') }}" title="Profil Saya">
-          <svg><use href="#i-set"/></svg>
-          <span>Profil Saya</span>
-        </a>
-      </nav>
-      <hr class="divider">
-    </div>
-    @endif
-
-    <!-- Active User Card Profile Link -->
-    <a href="{{ route('profile.edit') }}" class="user-card-link" id="sidebarUserCard" title="Kelola Profil Saya">
-      <div class="avatar" id="sidebarAvatar">
-        @if(!empty($user['avatar_url']))
-          <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}">
-        @else
-          {{ $user['initials'] ?? 'US' }}
-        @endif
-        <i class="status"></i>
-      </div>
-      <div style="min-width:0; flex:1;">
-        <strong id="sidebarUserName" style="display:block; font-size:12.5px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $user['name'] ?? 'Pengguna' }}</strong>
-        <small id="sidebarUserRole" style="display:block; font-size:11px; color:var(--text-tertiary);">{{ $user['role'] ?? 'Pasien' }}</small>
-      </div>
-    </a>
-  </aside>
+  <!-- ===== Sidebar (Seragam lintas portal) ===== -->
+  @include('layouts.portal-sidebar', [
+      'portalRole' => (!empty($user['is_admin']) && ($role ?? 'admin') === 'admin') ? 'admin' : 'patient',
+      'activeNav' => 'calendar',
+      'dualCalendarNav' => true,
+      'sidebarUser' => $user,
+  ])
 
   <!-- ===== Main Content Area ===== -->
   <main class="main">
@@ -1085,14 +1080,6 @@
           <svg><use href="#i-search"/></svg>
           <input id="q" placeholder="Cari nama pasien/dokter..." style="border:0; outline:0; width:100%; font-size:12px;">
         </label>
-
-        @if(!empty($user['is_admin']))
-        <!-- Role Toggle (Switcher hanya untuk Administrator) -->
-        <div style="display:inline-flex; border:1px solid var(--border); border-radius:var(--radius-md); overflow:hidden;">
-          <button type="button" class="view-btn {{ ($role ?? 'admin') === 'patient' ? 'active' : '' }}" onclick="switchRole('patient')">Pasien</button>
-          <button type="button" class="view-btn {{ ($role ?? 'admin') === 'admin' ? 'active' : '' }}" onclick="switchRole('admin')">Admin</button>
-        </div>
-        @endif
       </div>
     </div>
 
@@ -1113,7 +1100,7 @@
           $docColor = $colors[$index % count($colors)];
         @endphp
         <button class="tab" data-doctor="{{ $doc->id }}" onclick="filterDoctor('{{ $doc->id }}')">
-          <span class="dot" style="background: {{ $docColor }};"></span>{{ $doc->nama_dokter }} ({{ $doc->spesialisasi }})
+          <span class="dot" style="background: {{ $docColor }};"></span>{{ $doc->nama_dokter }} ({{ $doc->poli?->nama_poli ?? $doc->spesialisasi }})
         </button>
       @endforeach
     </div>
@@ -1316,24 +1303,40 @@
 <!-- Global Toast Notification -->
 <div id="appToast" class="toast"></div>
 
+<!-- Mobile Floating Bottom Nav -->
+<nav class="floating-bottom-nav" aria-label="Navigasi Mobile">
+  @if(!empty($user['is_admin']) && ($role ?? 'admin') === 'admin')
+    <a href="{{ route('admin.calendar') }}" class="active" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
+    <a href="{{ route('admin.dashboard') }}" title="Riwayat Pembayaran"><svg><use href="#i-bill"/></svg></a>
+    <a href="{{ route('admin.doctors.index') }}" title="Manajemen Dokter"><svg><use href="#i-doctor"/></svg></a>
+    <a href="{{ route('profile.edit') }}" title="Profil Saya"><svg><use href="#i-set"/></svg></a>
+  @else
+    <a href="{{ route('patient.dashboard') }}" title="Beranda"><svg><use href="#i-home"/></svg></a>
+    <a href="{{ route('calendar') }}" class="active" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
+    <a href="{{ route('rekam-medis') }}" title="Rekam Medis"><svg><use href="#i-doc"/></svg></a>
+    <a href="{{ route('profile.edit') }}" title="Profil Saya"><svg><use href="#i-set"/></svg></a>
+  @endif
+</nav>
+
 <!-- SVG Sprite Icons -->
-<svg style="display:none;">
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
-  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></symbol>
-  <symbol id="i-bill" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-  <symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
-  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
-  <symbol id="i-l" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
-  <symbol id="i-r" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
-  <symbol id="i-cl" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
-  <symbol id="i-cr" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
-  <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+<svg style="display:none;" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+  <symbol id="i-doctor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></symbol>
+  <symbol id="i-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="i-cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-cr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
 </svg>
 
 <!-- ========================================== -->
@@ -1573,7 +1576,7 @@ function renderDetailPanel() {
     
     infoSec.innerHTML = `
       <div class="patient-privacy-notice">
-        <b style="color:#065f46;">🟢 Slot Jam Kosong:</b><br>
+        <b style="color:#065f46; display:inline-flex; align-items:center; gap:6px;"><span style="width:8px;height:8px;border-radius:999px;background:#10b981;display:inline-block;"></span>Slot Jam Kosong:</b><br>
         Dokter siap menerima konsultasi pasien pada jam ini. Anda dapat membuat booking baru dengan menekan tombol di bawah.
       </div>
     `;
@@ -1729,14 +1732,14 @@ async function cancelBooking(id) {
 
     const data = await res.json();
     if (res.ok) {
-      showToast("✅ Jadwal booking berhasil dibatalkan. Slot jam kini kosong.");
+      showToast("Jadwal booking berhasil dibatalkan. Slot jam kini kosong.");
       activeBookingId = null;
       await fetchCalendarData();
     } else {
-      showToast("❌ Gagal membatalkan booking: " + (data.message || "Terjadi kesalahan"));
+      showToast("Gagal membatalkan booking: " + (data.message || "Terjadi kesalahan"));
     }
   } catch (err) {
-    showToast("❌ Gagal memproses pembatalan ke server.");
+    showToast("Gagal memproses pembatalan ke server.");
   }
 }
 
@@ -1795,7 +1798,7 @@ function checkSlotAvailability() {
   const maxIso = `${maxObj.getFullYear()}-${String(maxObj.getMonth() + 1).padStart(2, '0')}-${String(maxObj.getDate()).padStart(2, '0')}`;
 
   if (dateVal && (dateVal < todayIso || dateVal > maxIso)) {
-    alertBox.innerHTML = `⚠️ <b>Batas Tanggal Booking:</b> Booking hanya tersedia untuk hari ini hingga maksimal H-2 (${maxIso}).`;
+    alertBox.innerHTML = `<b>Batas Tanggal Booking:</b> Booking hanya tersedia untuk hari ini hingga maksimal H-2 (${maxIso}).`;
     alertBox.className = "alert-box alert-danger-box";
     alertBox.style.display = "block";
     submitBtn.disabled = true;
@@ -1859,7 +1862,7 @@ async function handleBookingSubmit(e) {
     const data = await res.json();
     if (!res.ok) {
       const errMsg = data.message || Object.values(data.errors || {})[0]?.[0] || "Gagal menyimpan booking.";
-      alertBox.innerHTML = `⚠️ <b>Gagal Menyimpan:</b> ${escapeHtml(errMsg)}`;
+      alertBox.innerHTML = `<b>Gagal Menyimpan:</b> ${escapeHtml(errMsg)}`;
       alertBox.className = "alert-box alert-danger-box";
       alertBox.style.display = "block";
       submitBtn.disabled = false;
@@ -1872,9 +1875,9 @@ async function handleBookingSubmit(e) {
     activeBookingId = data.booking?.id || null;
     updateDateHeader();
     await fetchCalendarData();
-    showToast("✅ Janji konsultasi berhasil disimpan ke database!");
+    showToast("Janji konsultasi berhasil disimpan ke database.");
   } catch (err) {
-    alertBox.innerHTML = `⚠️ <b>Koneksi Terganggu:</b> Gagal menghubungi server.`;
+    alertBox.innerHTML = `<b>Koneksi Terganggu:</b> Gagal menghubungi server.`;
     alertBox.className = "alert-box alert-danger-box";
     alertBox.style.display = "block";
   } finally {

@@ -120,6 +120,12 @@ Route::middleware(['doctor'])
 
         Route::get('/queue-summary', [DoctorController::class, 'queueSummary'])
             ->name('queueSummary');
+
+        Route::post('/leaves', [DoctorController::class, 'storeLeave'])
+            ->name('leaves.store');
+
+        Route::delete('/leaves/{leave}', [DoctorController::class, 'destroyLeave'])
+            ->name('leaves.destroy');
     });
 
 // =====================================================

@@ -396,7 +396,7 @@
     /* GRID 2-KOLOM: 1fr 340px */
     .grid {
       display: grid;
-      grid-template-columns: 1fr 340px;
+      grid-template-columns: minmax(0, 1fr) 340px;
       gap: 18px;
       align-items: start;
     }
@@ -406,6 +406,14 @@
       border-radius: 16px;
       box-shadow: 0 1px 3px rgba(11, 44, 107, .04);
       overflow: hidden;
+      min-width: 0;
+      max-width: 100%;
+    }
+    @media (max-width: 640px) {
+      th, td { padding: 10px 8px !important; font-size: 11.5px !important; }
+      .sku .nm { font-size: 12.5px !important; }
+      .sys, .act input { font-size: 13.5px !important; }
+      .scope { padding: 12px 12px; gap: 8px; }
     }
 
     /* KOLOM KIRI (TABEL STOK OPNAME) */
@@ -728,18 +736,29 @@
     }
 
     /* MODAL POPUPS */
-    .modal {
+    body .modal {
       position: fixed;
       inset: 0;
-      background: rgba(1, 31, 77, .5);
+      width: 100%;
+      max-width: none;
+      border-radius: 0;
+      border: 0;
+      background: rgba(1, 31, 77, .45);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
       z-index: 50;
-      backdrop-filter: blur(3px);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transform: none;
     }
-    .modal.open { display: flex; }
+    body .modal.open {
+      display: flex;
+      opacity: 1;
+      pointer-events: auto;
+    }
     .dlg {
       background: #ffffff;
       border-radius: 18px;
@@ -930,104 +949,63 @@
         transition: all 0.2s ease;
         text-decoration: none;
       }
+      .floating-bottom-nav a svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
       .floating-bottom-nav a.active {
         background: var(--brand-primary) !important;
         color: #ffffff !important;
       }
+      .mobile-logout-form { display: inline-flex; }
     }
     @media (min-width: 961px) {
       .floating-bottom-nav { display: none; }
+      .mobile-logout-form { display: none; }
     }
   </style>
 </head>
 <body>
 
   <!-- SVG Icons Collection (Identik dengan sistem portal Klinik Maristella) -->
-  <svg style="display:none">
+  <svg style="display:none" aria-hidden="true">
     <defs>
-      <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
-      <symbol id="i-prescription" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></symbol>
-      <symbol id="i-report" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
-      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="i-pill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
+      <symbol id="i-prescription" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></symbol>
+      <symbol id="i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
     </defs>
   </svg>
 
   <div class="app">
 
     <!-- ====================================================================== -->
-    <!-- 1. SISTEM MENU KIRI: IDENTIK DENGAN DESAIN SEBELUMNYA                   -->
+    <!-- 1. SISTEM MENU KIRI: SERAGAM LINTAS PORTAL                             -->
     <!-- ====================================================================== -->
-    <aside class="sidebar">
-      
-      <!-- Brand & Role Badge -->
-      <div class="brand">
-        <a href="{{ route('home') }}" title="Klinik Maristella">
-          <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" />
-        </a>
-        <span class="role-indicator-badge">Apoteker</span>
-      </div>
-
-      <!-- Navigasi Apoteker: Menu Pertama adalah 'Informasi Obat' -->
-      <nav class="sidebar-nav" aria-label="Navigasi Utama Apoteker">
-        
-        <!-- Menu 1: Informasi Obat (Utama / Aktif) -->
-        <a href="#informasi-obat" class="nav-item active" id="navItemInformasi" onclick="switchApotekerTab('informasi', event)" title="Informasi & Stok Obat">
-          <span class="active-indicator"></span>
-          <svg><use href="#i-pill"/></svg>
-          <span>Informasi Obat</span>
-        </a>
-
-        <!-- Menu 2: Resep Pasien -->
-        <a href="#resep-pasien" class="nav-item" id="navItemResep" onclick="switchApotekerTab('resep', event)" title="Daftar Resep Pasien">
-          <svg><use href="#i-prescription"/></svg>
-          <span>Resep Pasien</span>
-          @php $activeResepCount = ($stats['perlu_count'] ?? 0) + ($stats['racik_count'] ?? 0); @endphp
-          <span class="nav-badge" id="resepCountBadge" style="{{ $activeResepCount > 0 ? '' : 'display:none;' }}">{{ $activeResepCount }}</span>
-        </a>
-
-        <!-- Menu 3: Laporan -->
-        <a href="#laporan-obat" class="nav-item" id="navItemLaporan" onclick="switchApotekerTab('laporan', event)" title="Laporan & Riwayat Obat">
-          <svg><use href="#i-report"/></svg>
-          <span>Laporan & Riwayat</span>
-        </a>
-
-      </nav>
-
-      <div class="spacer"></div>
-
-      <!-- Informasi Terminal & Shift -->
-      <div class="shift-box">
-        <b class="mono">{{ $apoteker['terminal'] ?? 'APT-01' }}</b>
-        <span>{{ $apoteker['shift'] ?? 'Shift Sore' }} · Terminal Aktif</span>
-      </div>
-
-      <!-- User Card Apoteker -->
-      <a href="{{ route('profile.edit') }}" class="user-card" id="apotekerUserCard" title="Kelola Profil Saya" style="text-decoration:none;">
-        <div class="avatar" style="overflow:hidden; display:flex; align-items:center; justify-content:center;">
-          @if(!empty($apoteker['avatar_url']))
-            <img src="{{ $apoteker['avatar_url'] }}" alt="{{ $apoteker['name'] }}" style="width:100%;height:100%;object-fit:cover;object-position:top;">
-          @else
-            {{ $apoteker['initials'] ?? 'AL' }}
-          @endif
-          <i class="status"></i>
-        </div>
-        <div class="min-w-0 flex-1">
-          <strong>{{ $apoteker['name'] ?? 'Amélie Laurent' }}</strong>
-          <small>{{ $apoteker['role'] ?? 'Apoteker' }} · Profil</small>
-        </div>
-      </a>
-
-      <!-- Logout Form -->
-      <form action="{{ route('logout') }}" method="POST">
-        @csrf
-        <button type="submit" class="logout-btn" title="Keluar dari Portal Apoteker">
-          <svg style="width:14px;height:14px"><use href="#i-logout"/></svg>
-          <span>Keluar Portal</span>
-        </button>
-      </form>
-
-    </aside>
+    @include('layouts.portal-sidebar', [
+        'portalRole' => 'apoteker',
+        'activeNav' => 'informasi',
+        'spaApoteker' => true,
+        'sidebarUser' => [
+            'name' => $apoteker['name'] ?? 'Amélie Laurent',
+            'initials' => $apoteker['initials'] ?? 'AL',
+            'avatar_url' => $apoteker['avatar_url'] ?? '',
+            'is_logged_in' => true,
+            'is_apoteker' => true,
+        ],
+        'apotekerMeta' => [
+            'resep_count' => ($stats['perlu_count'] ?? 0) + ($stats['racik_count'] ?? 0),
+            'terminal' => $apoteker['terminal'] ?? 'APT-01',
+            'shift' => $apoteker['shift'] ?? 'Shift Sore',
+        ],
+    ])
 
     <!-- ====================================================================== -->
     <!-- 2. MAIN CONTENT AREA (SESUAI DENGAN DESAIN APOTEK STOK OPNAME)         -->
@@ -1037,7 +1015,13 @@
       <!-- Topbar Terminal Apotek -->
       <header class="topbar">
         <span>MARISTELLA · TERMINAL APOTEK</span>
-        <span>{{ $apoteker['terminal'] ?? 'APT-01' }} / <span class="ok">ONLINE</span> · SYNC <span id="topbarSyncTime">{{ date('H:i') }}</span></span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span>{{ $apoteker['terminal'] ?? 'APT-01' }} · <span class="ok">ONLINE</span> · {{ date('H:i') }}</span>
+          <form action="{{ route('logout') }}" method="POST" class="mobile-logout-form" style="margin:0;">
+            @csrf
+            <button type="submit" style="border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:6px; padding:2px 8px; font-size:10px; font-weight:700; cursor:pointer;">Keluar</button>
+          </form>
+        </div>
       </header>
 
       <!-- TAB 1: INFORMASI OBAT & STOK OPNAME (MENU UTAMA) -->
@@ -1047,7 +1031,7 @@
           <div>
             <div class="crumb">STOK / OPN-{{ date('md-H') }}</div>
             <h1>Stok Opname Obat <span class="pill">Berlangsung</span></h1>
-            <div class="sub">{{ $apoteker['terminal'] ?? 'APT-01' }} · {{ date('d M Y') }} · {{ $apoteker['shift'] ?? 'Shift Sore' }}</div>
+            <div class="sub">{{ $apoteker['terminal'] ?? 'APT-01' }} · {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('d M Y') }} · {{ $apoteker['shift'] ?? 'Shift Sore' }}</div>
           </div>
           <div class="meta">
             <b id="hLines">0 jenis · 0 terhitung</b>
@@ -1074,19 +1058,21 @@
               <span class="cnt" id="cnt">Memuat obat...</span>
               <button type="button" class="addbtn" onclick="openAdd()">+ Tambah Obat</button>
             </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>JENIS OBAT</th>
-                  <th>RAK</th>
-                  <th class="r">HARGA</th>
-                  <th class="r">STOK</th>
-                </tr>
-              </thead>
-              <tbody id="rows">
-                <!-- Di-render dinamis oleh JavaScript -->
-              </tbody>
-            </table>
+            <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
+              <table style="min-width: 100%;">
+                <thead>
+                  <tr>
+                    <th>JENIS OBAT</th>
+                    <th>RAK</th>
+                    <th class="r">HARGA</th>
+                    <th class="r">STOK</th>
+                  </tr>
+                </thead>
+                <tbody id="rows">
+                  <!-- Di-render dinamis oleh JavaScript -->
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <!-- KOLOM KANAN: PANEL RIWAYAT TRANSAKSI OBAT TERPILIH -->
@@ -1176,21 +1162,21 @@
                   <div style="text-align:right;">
                     <div class="order-status-badge-container">
                       @if($status === 'perlu_diproses')
-                        <span class="badge" style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca; font-size:11px; padding:4px 10px;">⏳ PERLU DIPROSES</span>
+                        <span class="badge" style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca; font-size:11px; padding:4px 10px;">PERLU DIPROSES</span>
                       @elseif($status === 'sedang_diracik')
-                        <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:11px; padding:4px 10px;">🧪 SEDANG DIRACIK</span>
+                        <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:11px; padding:4px 10px;">SEDANG DIRACIK</span>
                       @else
-                        <span class="badge in" style="font-size:11px; padding:4px 10px;">✓ SELESAI &amp; DISERAHKAN</span>
+                        <span class="badge in" style="font-size:11px; padding:4px 10px;">SELESAI &amp; DISERAHKAN</span>
                       @endif
                     </div>
-                    <small style="display:block; color:var(--muted); margin-top:4px;">{{ $order->booking_date }} · {{ $order->booking_time }}</small>
+                    <small style="display:block; color:var(--muted); margin-top:4px;">{{ $order->booking_date ? \Carbon\Carbon::parse($order->booking_date)->locale('id')->translatedFormat('d M Y') : '-' }} · {{ substr((string) $order->booking_time, 0, 5) }}</small>
                   </div>
                 </div>
 
                 <!-- Daftar Obat di Resep -->
                 <div style="background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:14px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <b style="font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted);">Daftar Obat &amp; Berapa Kali Penggunaan:</b>
+                    <b style="font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);">Daftar Obat &amp; Aturan Pakai</b>
                     <span class="mono" style="font-size:11px; color:var(--muted); font-weight:600;">{{ count($meds) }} Jenis Obat</span>
                   </div>
                   @if(is_array($meds) && count($meds) > 0)
@@ -1213,9 +1199,12 @@
                               Aturan Pakai: {{ $med['frequency'] ?? '3x1 sehari sesudah makan' }}
                             </div>
                             <div style="text-align:right; min-width:80px;">
-                              <span class="mono" style="font-weight:800; font-size:13px; color:var(--text);">{{ $med['quantity'] ?? 10 }} {{ $med['satuan'] ?? 'Item' }}</span>
+                              <span class="mono" style="font-weight:800; font-size:13px; color:var(--text);">{{ $med['quantity'] ?? 1 }} {{ $med['satuan'] ?? 'Strip' }}</span>
                               @if(!empty($med['harga']))
-                                <small style="color:var(--navy); display:block; font-size:11px; font-weight:700;">Rp {{ number_format($med['harga'], 0, ',', '.') }}/pcs</small>
+                                <small style="color:var(--navy); display:block; font-size:11px; font-weight:700;">Rp {{ number_format($med['harga'], 0, ',', '.') }}/{{ $med['satuan'] ?? 'Strip' }}</small>
+                              @endif
+                              @if(!empty($med['deskripsi']))
+                                <small style="color:var(--muted); display:block; font-size:10px;">{{ explode('.', $med['deskripsi'])[0] }}</small>
                               @endif
                             </div>
                           </div>
@@ -1231,23 +1220,23 @@
                 <div class="order-action-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:4px;">
                   <div class="order-status-info" style="font-size:11.5px; color:var(--muted);">
                     @if($status === 'perlu_diproses')
-                      <span>💡 Klik <b>ACC &amp; Mulai Racik</b> untuk mengonfirmasi resep dari dokter.</span>
+                      <span>Klik <b>ACC &amp; Mulai Racik</b> untuk mengonfirmasi resep dari dokter.</span>
                     @elseif($status === 'sedang_diracik')
-                      <span style="color:#b45309; font-weight:600;">🧪 Sedang diracik oleh <b>{{ $plan['pharmacist_name'] ?? 'Apoteker' }}</b> sejak {{ $plan['acc_at'] ?? 'tadi' }}.</span>
+                      <span style="color:#b45309; font-weight:600;">Sedang diracik oleh <b>{{ $plan['pharmacist_name'] ?? 'Apoteker' }}</b> sejak {{ $plan['acc_at'] ?? 'tadi' }}.</span>
                     @else
-                      <span style="color:var(--green); font-weight:600;">✓ Diserahkan oleh <b>{{ $plan['pharmacist_name'] ?? 'Apoteker' }}</b> pada {{ $plan['completed_at'] ?? '-' }}. Stok telah dikurangkan.</span>
+                      <span style="color:var(--green); font-weight:600;">Diserahkan oleh <b>{{ $plan['pharmacist_name'] ?? 'Apoteker' }}</b> pada {{ $plan['completed_at'] ?? '-' }}. Stok telah dikurangkan.</span>
                     @endif
                   </div>
 
                   <div class="order-action-buttons" style="display:flex; gap:8px;">
                     @if($status === 'perlu_diproses')
                       <button type="button" class="btn2" onclick="cetakEtiket({{ $order->id }}, '{{ addslashes($patient?->full_name ?? 'Pasien') }}', '{{ $order->booking_code }}')">Cetak Resep</button>
-                      <button type="button" class="btn2 pri" onclick="accResep({{ $order->id }})">✓ ACC &amp; Mulai Racik Obat</button>
+                      <button type="button" class="btn2 pri" onclick="accResep({{ $order->id }})">ACC &amp; Mulai Racik Obat</button>
                     @elseif($status === 'sedang_diracik')
                       <button type="button" class="btn2" onclick="cetakEtiket({{ $order->id }}, '{{ addslashes($patient?->full_name ?? 'Pasien') }}', '{{ $order->booking_code }}')">Cetak Etiket</button>
-                      <button type="button" class="btn2 pri" style="background:#059669; border-color:#059669;" onclick="selesaiResep({{ $order->id }})">💊 Selesai &amp; Serahkan Obat</button>
+                      <button type="button" class="btn2 pri" style="background:#059669; border-color:#059669;" onclick="selesaiResep({{ $order->id }})">Selesai &amp; Serahkan Obat</button>
                     @else
-                      <span class="badge ok" style="font-size:11px;">✓ Obat Selesai Diserahkan</span>
+                      <span class="badge ok" style="font-size:11px;">Obat Selesai Diserahkan</span>
                     @endif
                   </div>
                 </div>
@@ -1275,7 +1264,7 @@
           </div>
           <div class="meta">
             <b>{{ count($drugs) }} Katalog Obat</b>
-            <small>Pembaruan Terakhir: {{ date('d M Y, H:i') }}</small>
+            <small>Pembaruan Terakhir: {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('d M Y, H:i') }}</small>
           </div>
         </div>
 
@@ -1307,15 +1296,18 @@
   </div>
 
   <!-- FLOATING BOTTOM NAVIGATION (UNTUK LAYAR MOBILE) -->
-  <nav class="floating-bottom-nav">
-    <a href="#informasi" class="active" id="mNavInformasi" title="Informasi Obat" onclick="switchApotekerTab('informasi', event)">
+  <nav class="floating-bottom-nav" aria-label="Navigasi Mobile Apoteker">
+    <a href="{{ route('apoteker.dashboard', ['tab' => 'informasi']) }}" class="active" id="mNavInformasi" title="Informasi Obat" onclick="switchApotekerTab('informasi', event)">
       <svg width="20" height="20"><use href="#i-pill"/></svg>
     </a>
-    <a href="#resep" id="mNavResep" title="Resep Pasien" onclick="switchApotekerTab('resep', event)">
+    <a href="{{ route('apoteker.dashboard', ['tab' => 'resep']) }}" id="mNavResep" title="Resep Pasien" onclick="switchApotekerTab('resep', event)">
       <svg width="20" height="20"><use href="#i-prescription"/></svg>
     </a>
-    <a href="#laporan" id="mNavLaporan" title="Laporan" onclick="switchApotekerTab('laporan', event)">
+    <a href="{{ route('apoteker.dashboard', ['tab' => 'laporan']) }}" id="mNavLaporan" title="Laporan &amp; Riwayat" onclick="switchApotekerTab('laporan', event)">
       <svg width="20" height="20"><use href="#i-report"/></svg>
+    </a>
+    <a href="{{ route('profile.edit') }}" title="Profil Saya">
+      <svg width="20" height="20"><use href="#i-gear"/></svg>
     </a>
   </nav>
 
@@ -1359,7 +1351,7 @@
           </div>
           <div class="fld">
             <label>KEMASAN / SATUAN</label>
-            <input name="desc" placeholder="mis. Tablet · strip isi 10">
+            <input name="desc" placeholder="mis. Strip · 1 Strip isi 10 butir">
           </div>
           <div class="fld">
             <label>KATEGORI</label>
@@ -1637,13 +1629,15 @@
     });
 
     // Tambah Obat Baru Form Handler
-    function handleFormTambahObat(e) {
+    async function handleFormTambahObat(e) {
       e.preventDefault();
-      const f = new FormData(e.target);
+      const formEl = e.target;
+      const submitBtn = formEl.querySelector('button[type="submit"]');
+      const f = new FormData(formEl);
       const g = k => (f.get(k) || '').toString().trim();
       const id = g('id').toUpperCase();
 
-      if (DRUGS.some(d => d.id === id)) {
+      if (DRUGS.some(d => d.id.toUpperCase() === id)) {
         toast('Kode obat sudah terdaftar!');
         return;
       }
@@ -1654,58 +1648,77 @@
       const name = g('name');
       const catVal = g('cat');
       const rak = g('rak').toUpperCase();
-      const desc = g('desc') || 'Kemasan standar';
+      const desc = g('desc') || 'Strip · 1 Strip isi 10 butir';
 
-      const newDrug = {
-        id,
-        name,
-        desc,
-        cat: catVal,
-        rak,
-        sys,
-        act,
-        price: harga,
-        h: sys > 0 ? [{
-          t: 'in',
-          time: new Date().toTimeString().slice(0, 5),
-          d: 'Hari ini',
-          q: sys,
-          p: 'Stok awal (input manual)',
-          r: 'OPN-BARU'
-        }] : []
-      };
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan...';
+      }
 
-      // Simpan juga ke backend database via AJAX
-      fetch("{{ route('apoteker.tambahObat') }}", {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-        },
-        body: JSON.stringify({
-          kode_obat: id,
-          nama_obat: name,
-          kategori: catVal,
-          satuan: desc,
+      try {
+        const response = await fetch("{{ route('apoteker.tambahObat') }}", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+          },
+          body: JSON.stringify({
+            kode_obat: id,
+            nama_obat: name,
+            kategori: catVal,
+            satuan: desc,
+            rak: rak,
+            harga: harga,
+            stok: sys
+          })
+        });
+
+        const res = await response.json().catch(() => ({}));
+        if (!response.ok || !res.success) {
+          const firstErr = res.errors ? Object.values(res.errors).flat()[0] : null;
+          toast(firstErr || res.message || 'Gagal menyimpan obat ke database.');
+          return;
+        }
+
+        const savedObat = res.obat || {};
+        const newDrug = {
+          id: savedObat.kode_obat || id,
+          name: savedObat.nama_obat || name,
+          desc: `${savedObat.satuan || 'Strip'} · ${savedObat.deskripsi || desc}`,
+          cat: savedObat.kategori || catVal,
           rak: rak,
-          harga: harga,
-          stok: sys
-        })
-      }).then(r => r.json()).then(res => {
-        toast(`${name} berhasil disimpan ke database!`);
-      }).catch(() => {
-        toast(`${name} ditambahkan ke sesi!`);
-      });
+          sys: Number(savedObat.stok ?? sys),
+          act: Number(savedObat.stok ?? act),
+          price: Number(savedObat.harga ?? harga),
+          h: sys > 0 ? [{
+            t: 'in',
+            time: new Date().toTimeString().slice(0, 5),
+            d: 'Hari ini',
+            q: sys,
+            p: 'Stok awal (input manual)',
+            r: 'OPN-BARU'
+          }] : []
+        };
 
-      DRUGS.push(newDrug);
-      counted.add(id);
-      sel = id;
+        DRUGS.push(newDrug);
+        counted.add(newDrug.id);
+        sel = newDrug.id;
 
-      if (cat !== 'Semua' && cat !== catVal) cat = 'Semua';
+        if (cat !== 'Semua' && cat !== newDrug.cat) cat = 'Semua';
 
-      closeModals();
-      render();
+        formEl.reset();
+        closeModals();
+        render();
+        toast(`${newDrug.name} berhasil disimpan ke database!`);
+      } catch (err) {
+        toast('Terjadi kesalahan jaringan saat menyimpan obat.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Simpan Obat';
+        }
+      }
     }
 
     // Selesaikan Stok Opname
@@ -1826,19 +1839,19 @@
 
           const badgeContainer = card.querySelector('.order-status-badge-container');
           if (badgeContainer) {
-            badgeContainer.innerHTML = '<span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:11px; padding:4px 10px;">🧪 SEDANG DIRACIK</span>';
+            badgeContainer.innerHTML = '<span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:11px; padding:4px 10px;">SEDANG DIRACIK</span>';
           }
 
           const infoEl = card.querySelector('.order-status-info');
           if (infoEl) {
-            infoEl.innerHTML = '<span style="color:#b45309; font-weight:600;">🧪 Sedang diracik oleh <b>Apoteker</b> sejak baru saja.</span>';
+            infoEl.innerHTML = '<span style="color:#b45309; font-weight:600;">Sedang diracik oleh <b>Apoteker</b> sejak baru saja.</span>';
           }
 
           const actionsEl = card.querySelector('.order-action-buttons');
           if (actionsEl) {
             actionsEl.innerHTML = `
               <button type="button" class="btn2" onclick="cetakEtiket(${bookingId})">Cetak Etiket</button>
-              <button type="button" class="btn2 pri" style="background:#059669; border-color:#059669;" onclick="selesaiResep(${bookingId})">💊 Selesai &amp; Serahkan Obat</button>
+              <button type="button" class="btn2 pri" style="background:#059669; border-color:#059669;" onclick="selesaiResep(${bookingId})">Selesai &amp; Serahkan Obat</button>
             `;
           }
         }
@@ -1947,6 +1960,15 @@
     document.addEventListener('DOMContentLoaded', () => {
       render();
       applyResepFilter();
+
+      const urlTab = new URLSearchParams(window.location.search).get('tab');
+      if (['informasi', 'resep', 'laporan'].includes(urlTab)) {
+        switchApotekerTab(urlTab);
+      } else if (window.location.hash === '#resep-pasien') {
+        switchApotekerTab('resep');
+      } else if (window.location.hash === '#laporan-obat') {
+        switchApotekerTab('laporan');
+      }
 
       // Real-time polling for incoming doctor prescriptions
       let knownOrderTotal = {{ $orders->count() }};

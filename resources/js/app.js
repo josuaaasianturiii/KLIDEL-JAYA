@@ -344,13 +344,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function selectDoctor(card) {
     if (!card) return;
-    doctorCards.forEach(c => c.classList.remove('selected'));
-    card.classList.add('selected');
+    const targetId = String(card.dataset.id || '');
+    doctorCards.forEach(c => {
+      if (targetId && String(c.dataset.id || '') === targetId) {
+        c.classList.add('selected');
+      } else {
+        c.classList.remove('selected');
+      }
+    });
 
     currentDoctor = extractDoctorData(card);
     updateDesktopPanel(currentDoctor);
+    updateMobileSheet(currentDoctor);
     syncBookedSlotsForDoctorAndDate();
   }
+
+  doctorCards.forEach(card => {
+    card.addEventListener('click', () => {
+      selectDoctor(card);
+      if (window.innerWidth < 1024) {
+        openMobileSheet(currentDoctor);
+      }
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectDoctor(card);
+        if (window.innerWidth < 1024) {
+          openMobileSheet(currentDoctor);
+        }
+      }
+    });
+  });
 
   // ==========================================
   // Real-Time Date & Daily Queue Picker Logic
@@ -364,10 +389,25 @@ document.addEventListener('DOMContentLoaded', () => {
     by_hour: {}
   };
 
+  function updateBookingModeUI() {
+    ['desktop', 'mobile'].forEach(prefix => {
+      const queuePanel = document.getElementById(`${prefix}-queue-mode-panel`);
+      const hourlyPanel = document.getElementById(`${prefix}-hourly-mode-panel`);
+      if (queuePanel) queuePanel.classList.toggle('hidden', !selectedIsToday);
+      if (hourlyPanel) hourlyPanel.classList.toggle('hidden', selectedIsToday);
+    });
+
+    if (modalDocSchedule) {
+      modalDocSchedule.textContent = selectedIsToday
+        ? `${selectedDayName} ${selectedDate} · Antrean Klinik`
+        : `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
+    }
+  }
+
   function renderDailyQueueBanner() {
     const count = Number(dailyQueueSummary?.active_count || 0);
     const nextNo = dailyQueueSummary?.next_queue_number || '-';
-    const dateLabel = `${selectedDayName} ${selectedDate}`;
+    const dateLabel = selectedIsToday ? 'Hari Ini (Antrean Klinik)' : `${selectedDayName} ${selectedDate}`;
 
     ['desktop-daily-queue-info', 'mobile-daily-queue-info', 'modal-daily-queue-info'].forEach(id => {
       const el = document.getElementById(id);
@@ -376,6 +416,52 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Antrean <b>${dateLabel}</b>: <b>${count} pasien</b> terdaftar · Estimasi No. Antrean Anda: <span class="px-1.5 py-0.5 rounded bg-[#012D68] text-white font-bold">${nextNo}</span>`
         : `Antrean <b>${dateLabel}</b>: <b>Belum ada antrean</b> · Estimasi No. Antrean Anda: <span class="px-1.5 py-0.5 rounded bg-[#012D68] text-white font-bold">${nextNo}</span>`;
     });
+
+    updateBookingModeUI();
+  }
+
+  function updateDoctorLeaveUI(doctorLeaves) {
+    const leaves = doctorLeaves && typeof doctorLeaves === 'object' ? doctorLeaves : {};
+
+    document.querySelectorAll('.doctor-card').forEach(card => {
+      const docId = String(card.dataset.doctorId || '');
+      const isLeave = Boolean(leaves[docId]);
+      card.classList.toggle('opacity-60', isLeave);
+
+      let badge = card.querySelector('.doctor-leave-badge');
+      if (isLeave && !badge) {
+        badge = document.createElement('span');
+        badge.className = 'doctor-leave-badge inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold';
+        badge.textContent = 'Sedang Izin';
+        card.appendChild(badge);
+      } else if (!isLeave && badge) {
+        badge.remove();
+      }
+    });
+
+    const curId = currentDoctor?.id ? String(currentDoctor.id) : '';
+    const currentLeave = curId ? (leaves[curId] || null) : null;
+
+    document.querySelectorAll('.btn-book-session').forEach(btn => {
+      if (currentLeave) {
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        btn.textContent = 'Dokter Sedang Izin';
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        btn.textContent = 'Buat Janji Temu';
+      }
+    });
+
+    if (currentLeave) {
+      const reasonText = currentLeave.reason ? ` (${currentLeave.reason})` : '';
+      const msg = `<span class="text-rose-700 font-semibold">Dokter sedang izin praktik pada tanggal ini${reasonText}. Silakan pilih tanggal atau dokter lain.</span>`;
+      ['desktop-daily-queue-info', 'mobile-daily-queue-info', 'modal-daily-queue-info'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = msg;
+      });
+    }
   }
 
   async function syncBookedSlotsForDoctorAndDate() {
@@ -408,6 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       renderDailyQueueBanner();
+      updateDoctorLeaveUI(data.doctor_leaves || {});
       updateTimeSlotsAvailability(selectedIsToday);
     } catch (_) {
       // Non-blocking UI sync
@@ -471,7 +558,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function handleDayPillClick(btn) {
     if (btn.disabled || btn.classList.contains('disabled') || btn.dataset.isPast === '1') {
-      showToast('Tanggal ini sudah terlewati dan tidak dapat dibooking.', '⚠️');
+      const msg = btn.dataset.isWithinLeadGap === '1'
+        ? 'Booking per jam minimal 3 hari sebelum kedatangan (H-3). Untuk hari ini, gunakan Antrean Klinik.'
+        : 'Tanggal ini tidak tersedia untuk dibooking.';
+      showToast(msg, '⚠️');
       return;
     }
 
@@ -481,19 +571,16 @@ document.addEventListener('DOMContentLoaded', () => {
     selectedIsToday = (btn.dataset.isToday === '1');
 
     document.querySelectorAll('.day-pill').forEach(b => {
-      if (b.dataset.fullDate === selectedFullDate && b.dataset.isPast !== '1') {
+      if (b.dataset.fullDate === selectedFullDate && !b.disabled && b.dataset.isPast !== '1') {
         b.classList.add('active');
       } else {
         b.classList.remove('active');
       }
     });
 
+    updateBookingModeUI();
     updateTimeSlotsAvailability(selectedIsToday);
     syncBookedSlotsForDoctorAndDate();
-
-    if (modalDocSchedule) {
-      modalDocSchedule.textContent = `${selectedDayName} ${selectedDate} · ${selectedTime} WIB`;
-    }
   }
 
   function handleSlotPillClick(btn) {
@@ -520,7 +607,9 @@ document.addEventListener('DOMContentLoaded', () => {
     weekOffset = offset;
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const maxDateObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+    const minHourlyObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+    const minHourlyStr = `${minHourlyObj.getFullYear()}-${String(minHourlyObj.getMonth() + 1).padStart(2, '0')}-${String(minHourlyObj.getDate()).padStart(2, '0')}`;
+    const maxDateObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
     const maxDateStr = `${maxDateObj.getFullYear()}-${String(maxDateObj.getMonth() + 1).padStart(2, '0')}-${String(maxDateObj.getDate()).padStart(2, '0')}`;
 
     // Compute Sunday of target week
@@ -536,8 +625,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const d = new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + i);
       const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const isPast = iso < todayStr;
+      const isWithinLeadGap = iso > todayStr && iso < minHourlyStr;
       const isTooFar = iso > maxDateStr;
-      const isDisabled = isPast || isTooFar;
+      const isDisabled = isPast || isWithinLeadGap || isTooFar;
       const isToday = iso === todayStr;
       endMonth = d.getMonth();
 
@@ -546,6 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
         date: String(d.getDate()).padStart(2, '0'),
         fullDate: iso,
         isPast: isPast,
+        isWithinLeadGap: isWithinLeadGap,
         isTooFar: isTooFar,
         isDisabled: isDisabled,
         isToday: isToday
@@ -597,7 +688,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const disabledAttr = d.isDisabled ? 'disabled aria-disabled="true"' : '';
         const disabledClass = d.isDisabled ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : '';
         const activeClass = isActive && !d.isDisabled ? 'active' : '';
-        const title = d.isPast ? 'Tanggal sudah terlewati' : (d.isTooFar ? 'Booking hanya tersedia maksimal H-2' : (d.isToday ? 'Hari ini' : d.fullDate));
+        const title = d.isPast
+          ? 'Tanggal sudah terlewati'
+          : (d.isWithinLeadGap
+            ? 'Booking per jam minimal 3 hari sebelum kedatangan (H-3)'
+            : (d.isTooFar ? 'Tanggal booking maksimal 14 hari ke depan' : (d.isToday ? 'Hari ini (Antrean Klinik)' : `${d.fullDate} (Booking Per Jam)`)));
         const sizeClass = isMobile ? 'text-[10px] py-1' : '';
         const smallSize = isMobile ? 'text-[8.5px]' : '';
         const boldSize = isMobile ? 'text-[13px]' : '';
@@ -609,6 +704,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data-date="${d.date}"
             data-full-date="${d.fullDate}"
             data-is-past="${d.isPast ? '1' : '0'}"
+            data-is-within-lead-gap="${d.isWithinLeadGap ? '1' : '0'}"
             data-is-too-far="${d.isTooFar ? '1' : '0'}"
             data-is-today="${d.isToday ? '1' : '0'}"
             ${disabledAttr}
@@ -651,6 +747,9 @@ document.addEventListener('DOMContentLoaded', () => {
       chip.classList.toggle('bg-[#012D68]', isMatch);
       chip.classList.toggle('text-white', isMatch);
       chip.classList.toggle('border-[#012D68]', isMatch);
+      chip.classList.toggle('bg-white', !isMatch);
+      chip.classList.toggle('text-slate-600', !isMatch);
+      chip.classList.toggle('border-slate-200', !isMatch);
     });
 
     let firstVisibleValidSlot = null;
@@ -732,7 +831,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const severityPills = document.querySelectorAll('#severity-selector .severity-pill');
 
   // Open & Close Booking Intake Modal
+  let lastBookingModalOpener = null;
+
   function openBookingModal() {
+    lastBookingModalOpener = document.activeElement;
     if (!currentDoctor) {
       currentDoctor = {
         id: 3,
@@ -767,6 +869,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // slight delay for transition
       requestAnimationFrame(() => {
         bookingModalBackdrop.classList.add('open');
+        if (regSymptoms) regSymptoms.focus();
       });
       document.body.style.overflow = 'hidden';
     }
@@ -778,6 +881,9 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
         bookingModalBackdrop.classList.add('hidden');
         document.body.style.overflow = '';
+        if (lastBookingModalOpener && typeof lastBookingModalOpener.focus === 'function') {
+          lastBookingModalOpener.focus();
+        }
       }, 200);
     }
   }
@@ -933,7 +1039,7 @@ document.addEventListener('DOMContentLoaded', () => {
           notes: notesVal,
           doctor_id: currentDoctor?.id,
           auto_match_doctor: true,
-          booking_time: selectedTime,
+          booking_time: selectedIsToday ? 'Antrean Klinik' : selectedTime,
           booking_date: selectedFullDate
         })
       })
@@ -1174,15 +1280,25 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   // AUTOMATIC REAL-TIME EXAMINATION STATUS SYNC
   // ==========================================================================
+  let appointmentPollTimer = null;
+
   async function syncAppointmentStatus(notifyOnExamination = true) {
+    if (!window.clinicRoutes?.appointmentStatus) return;
     try {
-      const statusUrl = window.clinicRoutes?.appointmentStatus || '/appointment-status';
+      const statusUrl = window.clinicRoutes.appointmentStatus;
       const res = await fetch(statusUrl, {
         headers: {
           'Accept': 'application/json',
           'X-Requested-With': 'XMLHttpRequest'
         }
       });
+      if (res.status === 401 || res.status === 419) {
+        if (appointmentPollTimer) {
+          clearInterval(appointmentPollTimer);
+          appointmentPollTimer = null;
+        }
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
       if (data && data.mode) {
@@ -1257,8 +1373,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Poll periodically every 4 seconds to automatically detect when doctor completes examination
-  setInterval(() => syncAppointmentStatus(true), 4000);
+  // Poll periodically every 4 seconds only on authenticated patient views
+  if (window.clinicRoutes?.appointmentStatus) {
+    appointmentPollTimer = setInterval(() => syncAppointmentStatus(true), 4000);
+    window.addEventListener('focus', () => syncAppointmentStatus(true));
+  }
 
   // Listen for instant cross-tab notification when doctor submits SOAP
   window.addEventListener('storage', (event) => {
@@ -1266,9 +1385,6 @@ document.addEventListener('DOMContentLoaded', () => {
       syncAppointmentStatus(true);
     }
   });
-
-  // Also sync immediately when window regains focus
-  window.addEventListener('focus', () => syncAppointmentStatus(true));
 
   // Drawer and Modal Elements
   const billOverlay = document.getElementById('overlay');

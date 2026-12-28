@@ -104,7 +104,8 @@ class DatabaseIntegrationTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('queues', [
-            'time_slot' => '10:00 AM',
+            'booking_id' => $response->json('booking.id'),
+            'time_slot' => 'Antrean Klinik',
             'status' => 'waiting',
         ]);
     }
@@ -200,8 +201,18 @@ class DatabaseIntegrationTest extends TestCase
             'doctor_examined' => true,
         ]);
 
-        // 5. Patient pays the bill -> payment saved to database & card transitions to 'welcome'
-        $payResponse = $this->actingAs($patientUser)->postJson(route('payment.process'), [
+        // 5. Patient cannot self-confirm payment (403); Admin cashier confirms -> status becomes 'welcome'
+        $this->actingAs($patientUser)->postJson(route('payment.process'), [
+            'booking_id' => $bookingResponse->json('booking.id'),
+            'invoice_number' => '#BILL00124',
+            'amount' => 435.00,
+            'tariff_plan' => 'with_medicine',
+            'payment_method' => 'cash',
+        ])->assertForbidden();
+
+        $adminUser = User::factory()->create(['role' => 'admin']);
+        $payResponse = $this->actingAs($adminUser)->postJson(route('payment.process'), [
+            'booking_id' => $bookingResponse->json('booking.id'),
             'invoice_number' => '#BILL00124',
             'amount' => 435.00,
             'tariff_plan' => 'with_medicine',
@@ -214,8 +225,9 @@ class DatabaseIntegrationTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('payments', [
+            'booking_id' => $bookingResponse->json('booking.id'),
             'invoice_number' => '#BILL00124',
-            'amount' => 150020.00,
+            'amount' => 20020.00,
             'status' => 'confirmed',
         ]);
 
@@ -228,7 +240,7 @@ class DatabaseIntegrationTest extends TestCase
     }
 
     /**
-     * Test admin dashboard with payment history and CSV export matching Image 4.
+     * Test admin dashboard with payment history and CSV export.
      */
     public function test_admin_dashboard_riwayat_pembayaran_and_csv_export(): void
     {
@@ -236,26 +248,25 @@ class DatabaseIntegrationTest extends TestCase
 
         $admin = User::where('role', 'admin')->first();
 
-        // 1. Admin accesses dashboard
-        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+        // 1. Admin accesses dashboard (all timeframe so seeded transactions match totalRevenue)
+        $response = $this->actingAs($admin)->get(route('admin.dashboard', ['timeframe' => 'all']));
         $response->assertOk();
-        $response->assertSee('Hayat Clinic MMC');
-        $response->assertSee('Total Visitors');
-        $response->assertSee('Surgeries');
-        $response->assertSee('Revenue');
-        $response->assertSee('Daily Statistics');
-        $response->assertSee('January, 2026');
-        $response->assertSee("Today's Appointments", false);
+        $response->assertSee('Klinik Maristella');
+        $response->assertSee('Total Pasien Terdaftar');
+        $response->assertSee('Pemeriksaan Selesai');
+        $response->assertSee('Pendapatan Klinik');
+        $response->assertSee('Statistik Harian');
+        $response->assertSee('Jadwal Hari Ini &amp; Riwayat Pembayaran', false);
         $response->assertSee('Riwayat Pembayaran');
         $response->assertSee('Isa Isgenderov');
         $response->assertSee('Murad Mamedli');
         $response->assertSee('Diana Huseynova');
-        $response->assertSee('Export CSV');
+        $response->assertSee('Ekspor CSV');
 
         // Verify KPIs are connected to database values
         $response->assertSee((string) Patient::count());
         $response->assertSee((string) Booking::where('status', 'completed')->count());
-        $response->assertSee(number_format((float) Payment::where('status', '!=', 'canceled')->sum('net_amount'), 0));
+        $response->assertSee(number_format((float) Payment::where('status', '!=', 'canceled')->sum('net_amount'), 0, ',', '.'));
 
         // 2. Export CSV
         $csvResponse = $this->actingAs($admin)->get(route('admin.exportCsv'));
@@ -393,8 +404,16 @@ class DatabaseIntegrationTest extends TestCase
             'payment_status' => 'unpaid',
         ]);
 
-        // STEP 5: Pasien selesai membayar (Payment saved to database, mode 'welcome')
-        $payResponse = $this->actingAs($patientUser)->postJson(route('payment.process'), [
+        // STEP 5: Pembayaran dikonfirmasi Admin kasir -> mode 'welcome'
+        $this->actingAs($patientUser)->postJson(route('payment.process'), [
+            'booking_id' => $bookingId,
+            'invoice_number' => $bookingData['booking_code'],
+            'amount' => 435.00,
+            'tariff_plan' => 'with_medicine',
+            'payment_method' => 'cash',
+        ])->assertForbidden();
+
+        $payResponse = $this->actingAs($adminUser)->postJson(route('payment.process'), [
             'booking_id' => $bookingId,
             'invoice_number' => $bookingData['booking_code'],
             'amount' => 435.00,
@@ -410,7 +429,7 @@ class DatabaseIntegrationTest extends TestCase
         // Verify payment is saved to payments table using authoritative server total_amount
         $this->assertDatabaseHas('payments', [
             'booking_id' => $bookingId,
-            'amount' => 450000.00,
+            'amount' => 190000.00,
             'status' => 'confirmed',
         ]);
 

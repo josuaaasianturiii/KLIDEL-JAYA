@@ -46,10 +46,16 @@
 
     body {
       margin: 0;
+      overflow-x: hidden;
       font-family: var(--font-sans);
       font-size: var(--fs-body);
       color: var(--color-text-primary);
-      background: var(--color-bg-page);
+      background-color: #EEF6FA;
+      background-image:
+        radial-gradient(at 15% 15%, rgba(8, 145, 178, 0.16) 0px, transparent 48%),
+        radial-gradient(at 85% 20%, rgba(1, 45, 104, 0.14) 0px, transparent 45%),
+        radial-gradient(at 50% 90%, rgba(16, 185, 129, 0.10) 0px, transparent 50%);
+      background-attachment: fixed;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -66,10 +72,23 @@
       gap: 40px;
       width: min(1120px, 100%);
       padding: 40px;
-      background: var(--color-surface);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.64));
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.82);
       border-radius: var(--radius-card);
-      box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+      box-shadow:
+        0 20px 48px -12px rgba(1, 45, 104, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
       animation: fade-up .4s ease-out both;
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .login-card {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: #ffffff;
+      }
     }
 
     /* ---------- Form column ---------- */
@@ -548,11 +567,13 @@
       height: 100%;
       border-radius: 28px;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #F0FDFB 0%, #E6F4F7 60%, #FFFFFF 100%);
+      background: linear-gradient(155deg, rgba(240, 253, 251, 0.85) 0%, rgba(224, 242, 254, 0.65) 55%, rgba(255, 255, 255, 0.78) 100%);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
       box-shadow:
-        0 12px 32px -8px rgba(0, 99, 131, 0.12),
-        0 2px 8px rgba(0, 0, 0, 0.04);
-      border: 1px solid #D5E7EE;
+        0 16px 36px -8px rgba(1, 45, 104, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.75);
       animation: fade-in .6s ease-out both;
       display: flex;
       align-items: center;
@@ -571,7 +592,7 @@
 
     .login-hero-img {
       width: 100%;
-      max-width: 360px;
+      max-width: 240px;
       height: auto;
       object-fit: contain;
       object-position: center center;
@@ -585,12 +606,57 @@
     }
 
     .login-hero-tagline {
-      margin: 22px 0 0;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #006383;
-      letter-spacing: 0.2px;
+      margin: 18px 0 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #012D68;
+      letter-spacing: 0.15px;
       text-align: center;
+    }
+
+    .login-hero-features {
+      margin-top: 24px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .login-hero-feature {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(8, 145, 178, 0.18);
+      box-shadow: 0 2px 8px rgba(1, 45, 104, 0.04);
+      text-align: left;
+    }
+
+    .login-hero-feature-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #E0F2FE;
+      color: #012D68;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .login-hero-feature strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0F172A;
+    }
+
+    .login-hero-feature span {
+      display: block;
+      font-size: 11px;
+      color: #475569;
+      margin-top: 1px;
     }
 
     /* ---------- Animations ---------- */
@@ -701,7 +767,7 @@
               <path d="M4 21a8 8 0 0 1 16 0"/>
             </svg>
 
-            <span>Pasien / User</span>
+            <span>Pasien</span>
           </button>
 
           <!-- Dokter -->
@@ -980,7 +1046,6 @@
             <!-- Dokter Saran -->
             <a href="{{ route('quick-login', 'saran') }}"
                class="demo-pill"
-               style="grid-column: span 2;"
                title="Masuk sebagai Dr. Saran Mitchell (Ortopedi)">
 
               <span class="demo-avatar doc-av"
@@ -989,7 +1054,7 @@
               </span>
 
               <span class="demo-text">
-                <strong>Dr. Saran Mitchell (Ortopedi)</strong>
+                <strong>Dr. Saran (Ortopedi)</strong>
                 <small>saran@aihealth.com</small>
               </span>
             </a>
@@ -1014,13 +1079,48 @@
         <div class="login-hero-container">
 
           <img
-            src="{{ asset('images/maristella-logo-vertical.png') }}?v={{ @filemtime(public_path('images/maristella-logo-vertical.png')) }}"
+            src="{{ asset('images/maristella-logo-vertical.png') }}"
             alt="Klinik Maristella"
-            class="login-hero-img" />
+            class="login-hero-img"
+            onerror="this.style.display='none'; document.getElementById('login-hero-fallback').style.display='flex';" />
+
+          <div id="login-hero-fallback" style="display:none;" class="items-center justify-center w-20 h-20 rounded-2xl bg-[#012D68] text-white font-extrabold text-2xl shadow-md">
+            KM
+          </div>
 
           <p class="login-hero-tagline">
             Pelayanan Kesehatan Modern, Humanis &amp; Terpercaya
           </p>
+
+          <div class="login-hero-features">
+            <div class="login-hero-feature">
+              <span class="login-hero-feature-icon" aria-hidden="true">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              </span>
+              <div>
+                <strong>Antrean Klinik &amp; Booking H-3</strong>
+                <span>Daftar antrean hari ini atau pesan jam kunjungan H-3.</span>
+              </div>
+            </div>
+            <div class="login-hero-feature">
+              <span class="login-hero-feature-icon" aria-hidden="true">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </span>
+              <div>
+                <strong>Rekam Medis SOAP Terintegrasi</strong>
+                <span>Riwayat medis, hasil pemeriksaan, dan resep tercatat rapi.</span>
+              </div>
+            </div>
+            <div class="login-hero-feature">
+              <span class="login-hero-feature-icon" aria-hidden="true">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              </span>
+              <div>
+                <strong>Portal Aman &amp; Berbasis Peran</strong>
+                <span>Akses terpisah untuk Pasien, Dokter, Apoteker, dan Admin.</span>
+              </div>
+            </div>
+          </div>
 
         </div>
       </aside>

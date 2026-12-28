@@ -252,25 +252,49 @@ class ApotekerController extends Controller
      */
     public function storeObat(Request $request): JsonResponse|RedirectResponse
     {
+        if ($request->filled('kode_obat')) {
+            $request->merge([
+                'kode_obat' => strtoupper(trim((string) $request->input('kode_obat'))),
+            ]);
+        }
+
         $validated = $request->validate([
             'kode_obat' => ['required', 'string', 'max:50', 'unique:obats,kode_obat'],
             'nama_obat' => ['required', 'string', 'max:150'],
             'kategori' => ['required', 'string', 'max:100'],
-            'satuan' => ['nullable', 'string', 'max:50'],
+            'satuan' => ['nullable', 'string', 'max:100'],
             'rak' => ['nullable', 'string', 'max:50'],
             'stok' => ['required', 'integer', 'min:0'],
             'harga' => ['nullable', 'numeric', 'min:0'],
             'deskripsi' => ['nullable', 'string', 'max:255'],
+        ], [
+            'kode_obat.unique' => 'Kode obat sudah terdaftar di database.',
         ]);
 
-        $deskripsi = ($validated['deskripsi'] ?? 'Kemasan standar').' · Rak: '.strtoupper($validated['rak'] ?? 'A-01');
+        $rawSatuan = trim((string) ($validated['satuan'] ?? ''));
+        $satuan = 'Strip';
+        $descPart = trim((string) ($validated['deskripsi'] ?? ''));
+
+        if ($rawSatuan !== '') {
+            if (str_contains($rawSatuan, '·')) {
+                [$unitPart, $restPart] = array_map('trim', explode('·', $rawSatuan, 2));
+                $satuan = $unitPart !== '' ? mb_substr($unitPart, 0, 50) : 'Strip';
+                if ($descPart === '' && $restPart !== '') {
+                    $descPart = $restPart;
+                }
+            } else {
+                $satuan = mb_substr($rawSatuan, 0, 50);
+            }
+        }
+
+        $deskripsi = ($descPart !== '' ? $descPart : '1 Strip isi 10 butir').' · Rak: '.strtoupper($validated['rak'] ?? 'A-01');
 
         $obat = Obat::create([
-            'kode_obat' => strtoupper($validated['kode_obat']),
+            'kode_obat' => $validated['kode_obat'],
             'nama_obat' => $validated['nama_obat'],
             'kategori' => $validated['kategori'],
-            'satuan' => $validated['satuan'] ?? 'Pcs',
-            'harga' => $validated['harga'] ?? 2000,
+            'satuan' => $satuan,
+            'harga' => $validated['harga'] ?? 8000,
             'stok' => $validated['stok'],
             'deskripsi' => $deskripsi,
             'is_active' => true,

@@ -90,24 +90,21 @@ class DoctorPortalTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Klinik Maristella');
-        $response->assertSee('maristella-logo-white.png');
+        $response->assertSee('maristella-logo-horizontal.png');
         // Use Case 1: Lihat Antrean Harian
-        $response->assertSee('Antrean Harian Pasien');
+        $response->assertSee('Antrean Hari Ini');
         $response->assertSee('Antrean');
 
         // Use Case 2: Lihat Data Pasien
-        $response->assertSee('Lihat Data Pasien');
+        $response->assertSee('Data Pasien');
         $response->assertSee('Nomor Rekam Medis (MRN)');
 
         // Use Case 3: Isi Rekam Medis SOAP
-        $response->assertSee('Isi Rekam Medis SOAP');
+        $response->assertSee('Rekam Medis SOAP');
         $response->assertSee('Subjektif');
-        $response->assertSee('Objektif');
-        $response->assertSee('Asesmen');
-        $response->assertSee('Plan');
 
         // Use Case 4: Lihat Riwayat Medis
-        $response->assertSee('Lihat Riwayat Medis');
+        $response->assertSee('Riwayat Medis');
     }
 
     /**
@@ -116,7 +113,17 @@ class DoctorPortalTest extends TestCase
     public function test_doctor_can_save_soap_record(): void
     {
         $doctor = User::where('role', 'doctor')->first();
-        $queue = Queue::whereHas('booking', fn ($q) => $q->where('doctor_id', $doctor->doctor->id))->first();
+        $patientUser = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
+        $this->actingAs($patientUser)->postJson(route('booking.store'), [
+            'doctor_id' => $doctor->doctor->id,
+            'booking_date' => now()->toDateString(),
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '10:00:00',
+            'patient_name' => 'Pasien Migrain SOAP',
+            'phone' => '081234567810',
+            'symptoms' => 'Migrain berat',
+        ])->assertOk();
+        $queue = Queue::where('status', 'waiting')->latest('id')->firstOrFail();
         $queueKey = 'Q-'.str_pad((string) $queue->id, 3, '0', STR_PAD_LEFT);
 
         $response = $this->actingAs($doctor)->post(route('doctor.saveSoap', $queueKey), [

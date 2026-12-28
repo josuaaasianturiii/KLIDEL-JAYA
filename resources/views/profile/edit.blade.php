@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profil Saya — {{ config('app.name', 'KLIDEL-JAYA') }}</title>
+    <title>Profil Saya — {{ config('app.name', 'Klinik Maristella') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/maristella-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,6 +25,9 @@
             --text-secondary: #475569;
             --icon-default: #64748b;
         }
+        html {
+            scrollbar-gutter: stable;
+        }
         body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             background: #F8FAFC;
@@ -32,47 +35,50 @@
         }
         .app-layout {
             display: flex;
+            max-width: 1440px;
             width: 100%;
+            margin: 0 auto;
             min-height: 100vh;
         }
         .profile-sidebar {
             width: var(--sidebar-w);
+            flex-shrink: 0;
             background-color: #ffffff;
             border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            position: fixed;
+            position: sticky;
             top: 0;
-            bottom: 0;
-            left: 0;
+            height: 100vh;
             z-index: 40;
-            padding: 24px 16px;
+            padding: 20px;
             box-sizing: border-box;
         }
         .profile-sidebar .brand {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 4px 20px 4px;
-            border-bottom: 1px solid var(--border-light);
-            margin-bottom: 16px;
+            gap: 10px;
+            padding: 0;
+            margin-bottom: 24px;
         }
         .profile-sidebar .brand img {
-            height: 32px;
+            height: 36px;
             width: auto;
             object-fit: contain;
         }
         .role-indicator-badge {
             display: inline-flex;
             align-items: center;
-            padding: 2px 8px;
-            border-radius: 9999px;
-            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
             font-weight: 700;
             background-color: #EFF6FF;
             color: #012D68;
             border: 1px solid #BFDBFE;
-            text-transform: capitalize;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
         .profile-sidebar .sidebar-nav {
             display: flex;
@@ -94,11 +100,11 @@
             transition: all 0.15s ease;
         }
         .profile-sidebar .sidebar-nav .nav-item svg {
-            width: 18px;
-            height: 18px;
+            width: 20px;
+            height: 20px;
             stroke: currentColor;
             fill: none;
-            stroke-width: 1.8;
+            stroke-width: 1.75;
             flex-shrink: 0;
             color: var(--icon-default);
         }
@@ -112,7 +118,7 @@
         .profile-sidebar .sidebar-nav .nav-item.active {
             background-color: var(--brand-primary-tint);
             color: var(--brand-primary);
-            font-weight: 700;
+            font-weight: 600;
         }
         .profile-sidebar .sidebar-nav .nav-item.active svg {
             color: var(--brand-primary);
@@ -120,10 +126,10 @@
         .profile-sidebar .sidebar-nav .nav-item .active-indicator {
             display: block;
             position: absolute;
-            left: -16px;
-            top: 8px;
-            bottom: 8px;
-            width: 4px;
+            left: -20px;
+            top: 10px;
+            bottom: 10px;
+            width: 3px;
             border-radius: 0 4px 4px 0;
             background-color: var(--brand-primary);
         }
@@ -133,16 +139,70 @@
         .profile-main-area {
             flex: 1;
             min-width: 0;
-            margin-left: var(--sidebar-w);
             display: flex;
             flex-direction: column;
+        }
+        .profile-mobile-header {
+            display: none;
+        }
+        .floating-bottom-nav {
+            display: none;
+        }
+        .sidebar-nav .nav-item .nav-badge-count {
+            margin-left: auto;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            line-height: 1.4;
         }
         @media (max-width: 960px) {
             .profile-sidebar {
                 display: none;
             }
-            .profile-main-area {
-                margin-left: 0;
+            .profile-mobile-header {
+                display: block;
+            }
+            .profile-main-area main {
+                padding-bottom: 92px;
+            }
+            .floating-bottom-nav {
+                position: fixed;
+                left: 50%;
+                transform: translateX(-50%);
+                bottom: 16px;
+                display: flex;
+                gap: 8px;
+                background: #ffffff;
+                padding: 6px 12px;
+                border-radius: 999px;
+                box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+                border: 1px solid var(--border);
+                z-index: 40;
+            }
+            .floating-bottom-nav a {
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                background: transparent;
+                color: var(--text-secondary);
+                display: grid;
+                place-items: center;
+                text-decoration: none;
+                transition: all 0.2s ease;
+            }
+            .floating-bottom-nav a.active {
+                background: var(--brand-primary) !important;
+                color: #ffffff !important;
+            }
+            .floating-bottom-nav svg {
+                width: 20px;
+                height: 20px;
+                stroke: currentColor;
+                fill: none;
+                stroke-width: 1.9;
+                stroke-linecap: round;
+                stroke-linejoin: round;
             }
         }
     </style>
@@ -153,6 +213,7 @@
         $backUrl = route('patient.dashboard');
         $roleShort = 'Pasien';
         $roleFull = 'Pasien';
+        $doctorSpecialtyLabel = $sidebarMeta['doctor_specialty'] ?? 'Dokter Spesialis';
         if ($user->isAdmin()) {
             $backUrl = route('admin.dashboard');
             $roleShort = 'Admin';
@@ -171,162 +232,86 @@
     <!-- SVG Sprite Definitions -->
     <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
         <defs>
-            <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
-            <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
-            <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
-            <symbol id="i-bill" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
-            <symbol id="i-doctor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></symbol>
-            <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
-            <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
-            <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-            <symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+            <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+            <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+            <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+            <symbol id="i-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
+            <symbol id="i-doctor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></symbol>
+            <symbol id="i-pill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
+            <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+            <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+            <symbol id="i-exam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></symbol>
+            <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></symbol>
+            <symbol id="i-leave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.636" y1="5.636" x2="18.364" y2="18.364"/></symbol>
+            <symbol id="i-stats" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+            <symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z"/></symbol>
         </defs>
     </svg>
 
     <div class="app-layout">
         <!-- ====================================================================== -->
-        <!-- SIDEBAR NAVIGASI (KONSISTEN UNTUK SEMUA STAKEHOLDER)                   -->
+        <!-- SIDEBAR NAVIGASI (SERAGAM LINTAS PORTAL & PERAN)                       -->
         <!-- ====================================================================== -->
-        <aside class="profile-sidebar">
-            <div class="brand">
-                <a href="{{ $backUrl }}" class="flex items-center gap-2 no-underline" title="Klinik Maristella">
-                    <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella">
-                </a>
-                <span class="role-indicator-badge">{{ $roleShort }}</span>
-            </div>
-
-            @if($user->isAdmin())
-                <nav class="sidebar-nav" aria-label="Navigasi Admin">
-                    <a href="{{ route('admin.calendar') }}" class="nav-item" title="Jadwal Dokter">
-                        <svg><use href="#i-cal"/></svg>
-                        <span>Jadwal Dokter</span>
-                    </a>
-                    <a href="{{ route('admin.dashboard') }}" class="nav-item" title="Riwayat Pembayaran">
-                        <svg><use href="#i-bill"/></svg>
-                        <span>Riwayat Pembayaran</span>
-                    </a>
-                    <a href="{{ route('admin.doctors.index') }}" class="nav-item" title="Manajemen Dokter">
-                        <svg><use href="#i-doctor"/></svg>
-                        <span>Manajemen Dokter</span>
-                    </a>
-                    <a href="{{ route('profile.edit') }}" class="nav-item active" aria-current="page" title="Profil Saya">
-                        <span class="active-indicator"></span>
-                        <svg><use href="#i-gear"/></svg>
-                        <span>Profil Saya</span>
-                    </a>
-                </nav>
-            @elseif($user->isApoteker())
-                <nav class="sidebar-nav" aria-label="Navigasi Apoteker">
-                    <a href="{{ route('apoteker.dashboard') }}" class="nav-item" title="Portal Apoteker">
-                        <svg><use href="#i-pill"/></svg>
-                        <span>Portal Apoteker</span>
-                    </a>
-                    <a href="{{ route('obat.index') }}" class="nav-item" title="Manajemen Obat">
-                        <svg><use href="#i-doc"/></svg>
-                        <span>Manajemen Obat</span>
-                    </a>
-                    <a href="{{ route('profile.edit') }}" class="nav-item active" aria-current="page" title="Profil Saya">
-                        <span class="active-indicator"></span>
-                        <svg><use href="#i-gear"/></svg>
-                        <span>Profil Saya</span>
-                    </a>
-                </nav>
-            @elseif($user->isDoctor())
-                <nav class="sidebar-nav" aria-label="Navigasi Dokter">
-                    <a href="{{ route('doctor.dashboard') }}" class="nav-item" title="Dashboard Dokter">
-                        <svg><use href="#i-cal"/></svg>
-                        <span>Dashboard Dokter</span>
-                    </a>
-                    <a href="{{ route('profile.edit') }}" class="nav-item active" aria-current="page" title="Profil Saya">
-                        <span class="active-indicator"></span>
-                        <svg><use href="#i-gear"/></svg>
-                        <span>Profil Saya</span>
-                    </a>
-                </nav>
-            @else
-                <nav class="sidebar-nav" aria-label="Navigasi Pasien">
-                    <a href="{{ route('patient.dashboard') }}" class="nav-item" title="Beranda">
-                        <svg><use href="#i-home"/></svg>
-                        <span>Beranda</span>
-                    </a>
-                    <a href="{{ route('calendar') }}" class="nav-item" title="Jadwal Dokter">
-                        <svg><use href="#i-cal"/></svg>
-                        <span>Jadwal Dokter</span>
-                    </a>
-                    <a href="{{ route('rekam-medis') }}" class="nav-item" title="Rekam Medis">
-                        <svg><use href="#i-doc"/></svg>
-                        <span>Rekam Medis</span>
-                    </a>
-                    <a href="{{ route('profile.edit') }}" class="nav-item active" aria-current="page" title="Profil Saya">
-                        <span class="active-indicator"></span>
-                        <svg><use href="#i-gear"/></svg>
-                        <span>Profil Saya</span>
-                    </a>
-                </nav>
-            @endif
-
-            <div class="spacer"></div>
-
-            <!-- Profile Summary Card in Sidebar -->
-            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2.5 mb-2">
-                <div class="w-9 h-9 rounded-full {{ !empty($user->avatar_url) ? 'bg-blue-50 border border-blue-100' : 'bg-[#012D68]' }} text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
-                    @if(!empty($user->avatar_url))
-                        <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-full h-full object-cover object-top">
-                    @else
-                        {{ $user->initials }}
-                    @endif
-                </div>
-                <div class="min-w-0 flex-1">
-                    <strong class="block text-xs font-bold text-slate-800 truncate">{{ $user->name }}</strong>
-                    <small class="block text-[11px] text-slate-500 truncate">{{ $roleFull }}</small>
-                </div>
-            </div>
-
-            <!-- Logout Button in Sidebar -->
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="w-full py-2 px-3 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl flex items-center gap-2 transition-colors">
-                    <svg class="w-4 h-4"><use href="#i-logout"/></svg>
-                    <span>Keluar</span>
-                </button>
-            </form>
-        </aside>
+        @include('layouts.portal-sidebar', [
+            'activeNav' => 'profile',
+            'asideClass' => 'profile-sidebar',
+            'sidebarUser' => [
+                'name' => $user->name,
+                'initials' => $user->initials,
+                'avatar_url' => $user->avatar_url ?? '',
+                'is_logged_in' => true,
+                'is_admin' => $user->isAdmin(),
+                'is_doctor' => $user->isDoctor(),
+                'is_apoteker' => $user->isApoteker(),
+            ],
+            'doctorMeta' => [
+                'specialty' => $doctorSpecialtyLabel,
+                'waiting' => $sidebarMeta['doc_waiting_count'] ?? 0,
+                'patients' => $sidebarMeta['doc_patients_count'] ?? 0,
+                'upcoming' => $sidebarMeta['doc_upcoming_count'] ?? 0,
+                'leaves' => $sidebarMeta['doc_leaves_count'] ?? 0,
+            ],
+            'apotekerMeta' => [
+                'resep_count' => $sidebarMeta['apoteker_resep_count'] ?? 0,
+                'terminal' => $sidebarMeta['apoteker_terminal'] ?? 'APT-01',
+                'shift' => $sidebarMeta['apoteker_shift'] ?? 'Shift Sore',
+            ],
+        ])
 
         <!-- ====================================================================== -->
         <!-- MAIN CONTENT AREA                                                      -->
         <!-- ====================================================================== -->
         <div class="profile-main-area">
 
-            <!-- Top Navigation Header -->
-            <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <a href="{{ $backUrl }}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors shrink-0">
+            <!-- Mobile Header (Only visible when sidebar collapses <= 960px) -->
+            <header class="profile-mobile-header bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+                <div class="max-w-6xl mx-auto px-4 h-15 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <a href="{{ $backUrl }}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                             </svg>
-                            <span>Kembali ke Dashboard</span>
+                            <span>Kembali</span>
                         </a>
-                        <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
                         <div class="flex items-center gap-2 min-w-0">
-                            <img src="{{ asset('images/maristella-icon.png') }}" alt="Logo" class="h-7 w-auto object-contain shrink-0">
-                            <span class="font-extrabold text-[#012D68] tracking-tight text-base sm:text-lg truncate">Klinik Maristella</span>
+                            <img src="{{ asset('images/maristella-icon.png') }}" alt="Logo" class="h-6 w-auto object-contain shrink-0">
+                            <span class="font-extrabold text-[#012D68] tracking-tight text-sm truncate">Klinik Maristella</span>
                         </div>
                     </div>
 
-                    <!-- Role Badge & Header Logout -->
-                    <div class="flex items-center gap-3 shrink-0">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider
+                    <!-- Role Badge & Mobile Header Logout -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider
                             @if($user->isAdmin()) bg-purple-100 text-purple-700 border border-purple-200
                             @elseif($user->isDoctor()) bg-blue-100 text-blue-800 border border-blue-200
                             @elseif($user->isApoteker()) bg-emerald-100 text-emerald-700 border border-emerald-200
                             @else bg-slate-100 text-slate-700 border border-slate-200 @endif">
-                            {{ $roleFull }}
+                            {{ $roleShort }}
                         </span>
 
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button type="submit" class="p-2 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors" title="Keluar">
+                            <button type="submit" class="p-2 text-rose-600 rounded-lg bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer" title="Keluar">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                                 </svg>
@@ -337,7 +322,7 @@
             </header>
 
             <!-- Main Container -->
-            <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 pb-12">
                 
                 <!-- Flash Messages -->
                 @if(session('success'))
@@ -420,7 +405,7 @@
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400 font-medium">Telepon</span>
-                                <span class="text-slate-700 font-semibold">{{ $user->phone ?: '-' }}</span>
+                                <span class="text-slate-700 font-semibold">{{ ($sidebarMeta['display_phone'] ?? $user->phone) ?: '-' }}</span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400 font-medium">ID Akun</span>
@@ -435,7 +420,7 @@
                                 <div class="pt-3 border-t border-slate-100">
                                     <span class="block text-[11px] font-bold text-[#012D68] uppercase tracking-wider mb-2">Informasi Dokter Praktik</span>
                                     <div class="space-y-1.5 text-[11.5px]">
-                                        <div class="flex justify-between"><span class="text-slate-400">Poli / Spesialisasi</span><span class="font-semibold text-slate-800">{{ $user->doctor->spesialisasi }}</span></div>
+                                        <div class="flex justify-between"><span class="text-slate-400">Poli / Spesialisasi</span><span class="font-semibold text-slate-800">{{ $doctorSpecialtyLabel }}</span></div>
                                         <div class="flex justify-between"><span class="text-slate-400">Biaya Konsultasi</span><span class="font-semibold text-emerald-700">{{ $user->doctor->price }}</span></div>
                                         <div class="flex justify-between"><span class="text-slate-400">Jam Praktik</span><span class="font-semibold text-slate-800">{{ $user->doctor->availability }}</span></div>
                                     </div>
@@ -517,8 +502,56 @@
                                         <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1">
                                             Nomor Telepon / WhatsApp
                                         </label>
-                                        <input type="text" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" placeholder="Contoh: +62 812-3456-7890"
+                                        <input type="text" id="phone" name="phone" value="{{ old('phone', $sidebarMeta['display_phone'] ?? $user->phone) }}" placeholder="Contoh: +62 812-3456-7890"
                                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                                    </div>
+                                </div>
+
+                                <!-- Domisili / Alamat (API Wilayah Indonesia - EMSIFA) -->
+                                <div class="p-4 rounded-2xl bg-sky-50/50 border border-sky-100 space-y-3" id="wilayah-picker"
+                                    data-provinces-url="{{ route('api.v1.wilayah.provinces') }}"
+                                    data-regencies-url="{{ url('/api/v1/wilayah/regencies') }}"
+                                    data-districts-url="{{ url('/api/v1/wilayah/districts') }}"
+                                    data-villages-url="{{ url('/api/v1/wilayah/villages') }}">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-[#012D68]">Domisili &amp; Alamat Lengkap</span>
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#0891B2] border border-cyan-200">API Wilayah Indonesia (EMSIFA)</span>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="wilayah-province" class="block text-[11px] font-semibold text-slate-600 mb-1">Provinsi</label>
+                                            <select id="wilayah-province" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:border-[#012D68] outline-none">
+                                                <option value="">Memuat provinsi...</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="wilayah-regency" class="block text-[11px] font-semibold text-slate-600 mb-1">Kabupaten / Kota</label>
+                                            <select id="wilayah-regency" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:border-[#012D68] outline-none disabled:bg-slate-100 disabled:text-slate-400">
+                                                <option value="">Pilih provinsi dulu</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="wilayah-district" class="block text-[11px] font-semibold text-slate-600 mb-1">Kecamatan</label>
+                                            <select id="wilayah-district" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:border-[#012D68] outline-none disabled:bg-slate-100 disabled:text-slate-400">
+                                                <option value="">Pilih kab/kota dulu</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="wilayah-village" class="block text-[11px] font-semibold text-slate-600 mb-1">Kelurahan / Desa</label>
+                                            <select id="wilayah-village" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:border-[#012D68] outline-none disabled:bg-slate-100 disabled:text-slate-400">
+                                                <option value="">Pilih kecamatan dulu</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="address-detail" class="block text-[11px] font-semibold text-slate-600 mb-1">Detail Jalan / No. Rumah</label>
+                                        <input type="text" id="address-detail" placeholder="Contoh: Jl. Sudirman No. 12, RT 01/RW 02"
+                                            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:border-[#012D68] outline-none">
+                                    </div>
+                                    <div>
+                                        <label for="address-full" class="block text-[11px] font-semibold text-slate-600 mb-1">Alamat Tersimpan</label>
+                                        <input type="text" id="address-full" name="address" value="{{ old('address', $user->patient?->address ?? '') }}" placeholder="Alamat otomatis terisi dari pilihan wilayah di atas"
+                                            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 focus:border-[#012D68] outline-none">
                                     </div>
                                 </div>
 
@@ -529,7 +562,7 @@
                                             <span>Hak Akses / Peran</span>
                                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                                         </label>
-                                        <input type="text" value="{{ ucfirst($user->role) }}" disabled
+                                        <input type="text" value="{{ $roleFull }}" disabled
                                             class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-500 font-semibold cursor-not-allowed">
                                         <p class="text-[10.5px] text-slate-400 mt-1">Peran akun dikelola otomatis oleh sistem.</p>
                                     </div>
@@ -615,11 +648,38 @@
 
             <!-- Footer -->
             <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-400">
-                <p>© {{ date('Y') }} Klinik Maristella (KLIDEL-JAYA). Sistem Informasi Manajemen Klinik & Rekam Medis Elektronik.</p>
+                <p>&copy; {{ date('Y') }} Klinik Maristella. Sistem Informasi Manajemen Klinik &amp; Rekam Medis Elektronik.</p>
             </footer>
 
         </div>
     </div>
+
+    <!-- Mobile Floating Bottom Navigation -->
+    <nav class="floating-bottom-nav" aria-label="Navigasi Mobile">
+        @if($user->isAdmin())
+            <a href="{{ route('admin.calendar') }}" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
+            <a href="{{ route('admin.dashboard') }}" title="Riwayat Pembayaran"><svg><use href="#i-bill"/></svg></a>
+            <a href="{{ route('admin.doctors.index') }}" title="Manajemen Dokter"><svg><use href="#i-doctor"/></svg></a>
+            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-gear"/></svg></a>
+        @elseif($user->isApoteker())
+            <a href="{{ route('apoteker.dashboard', ['tab' => 'informasi']) }}" title="Informasi Obat"><svg><use href="#i-pill"/></svg></a>
+            <a href="{{ route('apoteker.dashboard', ['tab' => 'resep']) }}" title="Resep Pasien"><svg><use href="#i-doc"/></svg></a>
+            <a href="{{ route('apoteker.dashboard', ['tab' => 'laporan']) }}" title="Laporan &amp; Riwayat"><svg><use href="#i-stats"/></svg></a>
+            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-gear"/></svg></a>
+        @elseif($user->isDoctor())
+            <a href="{{ route('doctor.dashboard', ['menu' => 'exam']) }}" title="Pemeriksaan"><svg><use href="#i-exam"/></svg></a>
+            <a href="{{ route('doctor.dashboard', ['menu' => 'patients']) }}" title="Riwayat Pasien"><svg><use href="#i-users"/></svg></a>
+            <a href="{{ route('doctor.dashboard', ['menu' => 'schedule']) }}" title="Jadwal &amp; Kalender"><svg><use href="#i-cal"/></svg></a>
+            <a href="{{ route('doctor.dashboard', ['menu' => 'leave']) }}" title="Izin Praktik"><svg><use href="#i-leave"/></svg></a>
+            <a href="{{ route('doctor.dashboard', ['menu' => 'stats']) }}" title="Statistik Medis"><svg><use href="#i-stats"/></svg></a>
+            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-profile"/></svg></a>
+        @else
+            <a href="{{ route('patient.dashboard') }}" title="Beranda"><svg><use href="#i-home"/></svg></a>
+            <a href="{{ route('calendar') }}" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
+            <a href="{{ route('rekam-medis') }}" title="Rekam Medis"><svg><use href="#i-doc"/></svg></a>
+            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-gear"/></svg></a>
+        @endif
+    </nav>
 
     <!-- Image Preview Script -->
     <script>
@@ -641,6 +701,96 @@
                 reader.readAsDataURL(file);
             }
         });
+
+        // Cascading Indonesian Regions (EMSIFA API)
+        (function () {
+            const picker = document.getElementById('wilayah-picker');
+            if (!picker) return;
+
+            const selProv = document.getElementById('wilayah-province');
+            const selReg = document.getElementById('wilayah-regency');
+            const selDist = document.getElementById('wilayah-district');
+            const selVill = document.getElementById('wilayah-village');
+            const inpDetail = document.getElementById('address-detail');
+            const inpFull = document.getElementById('address-full');
+
+            function selectedText(selectEl) {
+                const opt = selectEl.options[selectEl.selectedIndex];
+                return opt && opt.value ? opt.textContent.trim() : '';
+            }
+
+            function syncFullAddress() {
+                const parts = [
+                    inpDetail.value.trim(),
+                    selectedText(selVill) ? 'Kel. ' + selectedText(selVill) : '',
+                    selectedText(selDist) ? 'Kec. ' + selectedText(selDist) : '',
+                    selectedText(selReg),
+                    selectedText(selProv),
+                ].filter(Boolean);
+
+                if (parts.length > 0) {
+                    inpFull.value = parts.join(', ');
+                }
+            }
+
+            async function loadOptions(url, selectEl, placeholder) {
+                selectEl.disabled = true;
+                selectEl.innerHTML = `<option value="">Memuat...</option>`;
+                try {
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    const json = await res.json();
+                    const items = Array.isArray(json.data) ? json.data : [];
+                    selectEl.innerHTML = `<option value="">${placeholder}</option>`;
+                    items.forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.id;
+                        opt.textContent = item.name;
+                        selectEl.appendChild(opt);
+                    });
+                    selectEl.disabled = false;
+                } catch (_) {
+                    selectEl.innerHTML = `<option value="">Gagal memuat data</option>`;
+                }
+            }
+
+            loadOptions(picker.dataset.provincesUrl, selProv, '-- Pilih Provinsi --');
+
+            selProv.addEventListener('change', () => {
+                selReg.innerHTML = '<option value="">Pilih kab/kota</option>';
+                selDist.innerHTML = '<option value="">Pilih kab/kota dulu</option>';
+                selVill.innerHTML = '<option value="">Pilih kecamatan dulu</option>';
+                selReg.disabled = true;
+                selDist.disabled = true;
+                selVill.disabled = true;
+                if (selProv.value) {
+                    loadOptions(`${picker.dataset.regenciesUrl}/${selProv.value}`, selReg, '-- Pilih Kab/Kota --');
+                }
+                syncFullAddress();
+            });
+
+            selReg.addEventListener('change', () => {
+                selDist.innerHTML = '<option value="">Pilih kecamatan</option>';
+                selVill.innerHTML = '<option value="">Pilih kecamatan dulu</option>';
+                selDist.disabled = true;
+                selVill.disabled = true;
+                if (selReg.value) {
+                    loadOptions(`${picker.dataset.districtsUrl}/${selReg.value}`, selDist, '-- Pilih Kecamatan --');
+                }
+                syncFullAddress();
+            });
+
+            selDist.addEventListener('change', () => {
+                selVill.innerHTML = '<option value="">Pilih kelurahan</option>';
+                selVill.disabled = true;
+                if (selDist.value) {
+                    loadOptions(`${picker.dataset.villagesUrl}/${selDist.value}`, selVill, '-- Pilih Kelurahan/Desa --');
+                }
+                syncFullAddress();
+            });
+
+            selVill.addEventListener('change', syncFullAddress);
+            inpDetail.addEventListener('input', syncFullAddress);
+        })();
     </script>
 </body>
 </html>

@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Doctor;
+use App\Models\DoctorLeave;
 use App\Models\MedicalRecord;
 use App\Models\Obat;
 use App\Models\Patient;
 use App\Models\Queue;
+use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -249,8 +251,9 @@ class DoctorController extends Controller
             'name' => $doctorModel?->nama_dokter
                 ?? ($authUser?->name ?? 'Dr. Dokter Spesialis'),
 
-            'specialty' => ($doctorModel?->poli?->nama_poli ?? 'Spesialis').
-                ' ('.($doctorModel?->spesialisasi ?? 'Dokter').')',
+            'specialty' => $doctorModel?->poli?->nama_poli
+                ? 'Poli '.$doctorModel->poli->nama_poli
+                : ($doctorModel?->spesialisasi ?? 'Dokter Spesialis'),
 
             'hospital' => 'Klinik Maristella',
 
@@ -343,11 +346,169 @@ class DoctorController extends Controller
             ))
             : 0;
 
+        // Riwayat Pasien Saya (strictly scoped to this doctor)
+        $completedDoctorBookings = Booking::with(['patient', 'medicalRecord'])
+            ->where('doctor_id', $doctorModel->id)
+            ->where('status', 'completed')
+            ->latest('booking_date')
+            ->latest('id')
+            ->get();
+
+        $doctorPatients = $completedDoctorBookings
+            ->filter(fn (Booking $b) => $b->patient !== null)
+            ->groupBy('patient_id')
+            ->map(function ($group) {
+                /** @var Booking $latest */
+                $latest = $group->first();
+                $p = $latest->patient;
+                $rec = $latest->medicalRecord;
+                $meds = is_array($rec?->plan['medications'] ?? null) ? $rec->plan['medications'] : [];
+
+                return [
+                    'id' => $p->id,
+                    'mrn' => $p->mrn ?? '#GM-0'.$p->id,
+                    'name' => $p->full_name,
+                    'gender' => $p->gender ?? '-',
+                    'age' => $p->dob ? Carbon::parse($p->dob)->age.' tahun' : '-',
+                    'phone' => $p->phone ?? '-',
+                    'visit_count' => $group->count(),
+                    'last_visit' => $latest->booking_date ? Carbon::parse($latest->booking_date)->locale('id')->translatedFormat('d M Y') : '-',
+                    'last_diagnosis' => $rec?->assessmen['primary_diagnosis'] ?? 'Pemeriksaan Klinis',
+                    'last_therapy' => count($meds) > 0
+                        ? collect($meds)->pluck('name')->implode(', ')
+                        : ($rec?->plan['clinical_action'] ?? 'Konsultasi & edukasi medis'),
+                ];
+            })
+            ->values();
+
+        // Jadwal Praktik, Booking Mendatang & Izin Dokter
+        $doctorSchedules = Schedule::where('doctor_id', $doctorModel->id)->get();
+        $upcomingBookings = Booking::with(['patient', 'queue'])
+            ->where('doctor_id', $doctorModel->id)
+            ->whereDate('booking_date', '>=', Carbon::today())
+            ->whereNotIn('status', ['cancelled', 'batal'])
+            ->orderBy('booking_date')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        $calendarStart = Carbon::today()->startOfMonth()->subDays(7);
+        $calendarEnd = Carbon::today()->endOfMonth()->addDays(14);
+        $calendarBookings = Booking::with(['patient', 'queue'])
+            ->where('doctor_id', $doctorModel->id)
+            ->whereBetween('booking_date', [$calendarStart->toDateString(), $calendarEnd->toDateString()])
+            ->whereNotIn('status', ['cancelled', 'batal'])
+            ->orderBy('booking_date')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        $calendarBookingsByDate = $calendarBookings
+            ->groupBy(fn (Booking $b) => Carbon::parse($b->booking_date)->toDateString())
+            ->map(function ($group) {
+                return $group->map(function (Booking $b) {
+                    $p = $b->patient;
+                    $q = $b->queue;
+                    $dateStr = Carbon::parse($b->booking_date)->toDateString();
+                    $createdSameDay = $b->created_at && Carbon::parse($b->created_at)->toDateString() === $dateStr;
+                    $status = $q?->status ?? $b->status ?? 'pending';
+
+                    return [
+                        'id' => $b->id,
+                        'queue_db_id' => $q?->id,
+                        'queue_key' => $q ? 'Q-'.str_pad((string) $q->id, 3, '0', STR_PAD_LEFT) : null,
+                        'queue_no' => $q?->queue_number ?? '-',
+                        'patient_name' => $p?->full_name ?? $b->patient_name ?? 'Pasien',
+                        'age' => $p?->dob ? Carbon::parse($p->dob)->age : null,
+                        'gender' => $p?->gender ?? '-',
+                        'time_slot' => substr((string) ($b->jam_mulai ?? '09:00'), 0, 5).' - '.substr((string) ($b->jam_selesai ?? '10:00'), 0, 5),
+                        'complaint' => $b->complaint ?? 'Konsultasi medis',
+                        'status' => $status,
+                        'is_prebooked' => ! $createdSameDay,
+                        'booking_date' => $dateStr,
+                    ];
+                })->values();
+            });
+
+        $doctorLeaves = Schema::hasTable('doctor_leaves')
+            ? DoctorLeave::where('doctor_id', $doctorModel->id)
+                ->whereDate('leave_date', '>=', Carbon::today())
+                ->orderBy('leave_date')
+                ->get()
+            : collect();
+
+        $doctorLeavesByDate = $doctorLeaves->keyBy(fn (DoctorLeave $l) => Carbon::parse($l->leave_date)->toDateString())
+            ->map(fn (DoctorLeave $l) => [
+                'id' => $l->id,
+                'leave_date' => Carbon::parse($l->leave_date)->toDateString(),
+                'reason' => $l->reason,
+            ]);
+
+        // Rekap Jasa & Statistik Medis (CliniQ Overview)
+        $allDoctorBookings = Booking::where('doctor_id', $doctorModel->id)
+            ->whereNotIn('status', ['cancelled', 'batal'])
+            ->get();
+        $totalAppointments = $allDoctorBookings->count();
+        $completedTotal = $completedDoctorBookings->count();
+        $completionRate = $totalAppointments > 0 ? round(($completedTotal / $totalAppointments) * 100, 1) : 0.0;
+        $withMedicineCount = $completedDoctorBookings->filter(fn (Booking $b) => ($b->tariff_plan ?? '') === 'with_medicine')->count();
+        $consultOnlyCount = $completedTotal - $withMedicineCount;
+        $totalDoctorFee = $completedDoctorBookings->sum(function (Booking $b) use ($doctorModel) {
+            return (float) ($b->medicalRecord?->plan['consultation_fee'] ?? $doctorModel->price_num ?? 180000);
+        });
+        $monthlyTargetFee = max(5000000, (int) (ceil(max($totalDoctorFee, 1) / 1000000) * 1000000));
+
+        $dailyTrend = collect(range(6, 0))->map(function (int $daysAgo) use ($allDoctorBookings) {
+            $d = Carbon::today()->subDays($daysAgo)->locale('id');
+            $ds = $d->toDateString();
+
+            return [
+                'label' => $d->translatedFormat('d M'),
+                'count' => $allDoctorBookings->filter(fn (Booking $b) => $b->booking_date && Carbon::parse($b->booking_date)->toDateString() === $ds)->count(),
+            ];
+        })->values();
+
+        $weekStart = Carbon::today()->startOfWeek();
+        $weeklyBars = collect(range(0, 6))->map(function (int $offset) use ($weekStart, $allDoctorBookings) {
+            $d = $weekStart->copy()->addDays($offset)->locale('id');
+            $ds = $d->toDateString();
+            $cnt = $allDoctorBookings->filter(fn (Booking $b) => $b->booking_date && Carbon::parse($b->booking_date)->toDateString() === $ds)->count();
+
+            return [
+                'day' => $d->translatedFormat('D'),
+                'count' => $cnt,
+                'is_today' => $d->isToday(),
+            ];
+        })->values();
+
+        $weeklyCapacity = max(1, (int) ($doctorSchedules->sum('kuota') ?: 30));
+        $weeklyBookedCount = $weeklyBars->sum('count');
+        $occupancyPercent = min(100, (int) round(($weeklyBookedCount / $weeklyCapacity) * 100));
+
         return view('doctor.dashboard', [
             'doctor' => $doctor,
             'queues' => $queues,
             'activeQueue' => $activeQueue,
             'activeQueueId' => $activeQueueId,
+            'doctorPatients' => $doctorPatients,
+            'doctorSchedules' => $doctorSchedules,
+            'upcomingBookings' => $upcomingBookings,
+            'calendarBookingsByDate' => $calendarBookingsByDate,
+            'doctorLeaves' => $doctorLeaves,
+            'doctorLeavesByDate' => $doctorLeavesByDate,
+            'medicalStats' => [
+                'total_appointments' => $totalAppointments,
+                'completed_total' => $completedTotal,
+                'completion_rate' => $completionRate,
+                'with_medicine' => $withMedicineCount,
+                'consultation_only' => $consultOnlyCount,
+                'total_fee' => $totalDoctorFee,
+                'monthly_target_fee' => $monthlyTargetFee,
+                'daily_trend' => $dailyTrend,
+                'weekly_bars' => $weeklyBars,
+                'weekly_booked_count' => $weeklyBookedCount,
+                'weekly_capacity' => $weeklyCapacity,
+                'occupancy_percent' => $occupancyPercent,
+                'recent_records' => $completedDoctorBookings->take(10),
+            ],
 
             'stats' => [
                 'total' => $totalPatients,
@@ -356,6 +517,66 @@ class DoctorController extends Controller
                 'completed' => $completedCount,
             ],
         ]);
+    }
+
+    /**
+     * Store a leave/off-duty date for the authenticated doctor.
+     */
+    public function storeLeave(Request $request): RedirectResponse|JsonResponse
+    {
+        $doctorModel = $this->resolveCurrentDoctor();
+        if (! $doctorModel) {
+            abort(403, 'Akun Anda belum terhubung dengan profil dokter di klinik.');
+        }
+
+        $validated = $request->validate([
+            'leave_date' => ['required', 'date', 'after_or_equal:today'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ], [
+            'leave_date.required' => 'Tanggal izin wajib dipilih.',
+            'leave_date.after_or_equal' => 'Tanggal izin tidak boleh di masa lalu.',
+        ]);
+
+        $leaveDate = Carbon::parse($validated['leave_date'])->toDateString();
+
+        $leave = DoctorLeave::updateOrCreate(
+            [
+                'doctor_id' => $doctorModel->id,
+                'leave_date' => $leaveDate,
+            ],
+            [
+                'reason' => ! empty($validated['reason']) ? trim((string) $validated['reason']) : 'Izin tidak dapat praktik',
+            ]
+        );
+
+        $formatted = Carbon::parse($leaveDate)->translatedFormat('d M Y');
+        $message = "Izin praktik pada {$formatted} berhasil disimpan. Pasien tidak dapat memesan Anda pada tanggal tersebut.";
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => $message, 'leave' => $leave], 201);
+        }
+
+        return redirect()->route('doctor.dashboard', ['menu' => 'leave'])->with('success', $message);
+    }
+
+    /**
+     * Remove a scheduled doctor leave.
+     */
+    public function destroyLeave(Request $request, DoctorLeave $leave): RedirectResponse|JsonResponse
+    {
+        $doctorModel = $this->resolveCurrentDoctor();
+        if (! $doctorModel || $leave->doctor_id !== $doctorModel->id) {
+            abort(403, 'Anda tidak berwenang menghapus jadwal izin ini.');
+        }
+
+        $leave->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Izin praktik berhasil dibatalkan.']);
+        }
+
+        return redirect()->route('doctor.dashboard', ['menu' => 'leave'])
+            ->with('success', 'Izin praktik berhasil dibatalkan. Jadwal kembali tersedia untuk pasien.');
     }
 
     /**
@@ -445,6 +666,12 @@ class DoctorController extends Controller
             );
         }
 
+        if (($queues[$queueId]['status'] ?? '') === 'completed') {
+            return redirect()
+                ->route('doctor.dashboard', ['queue_id' => $queueId])
+                ->with('error', 'Pemeriksaan pasien ini sudah selesai dan terkunci.');
+        }
+
         // Parse medication lines or structured medications_json into structured array
         $meds = [];
         $totalMedCost = 0;
@@ -458,11 +685,11 @@ class DoctorController extends Controller
                 foreach ($parsed as $p) {
                     $kode = $p['kode_obat'] ?? '';
                     $name = $p['name'] ?? 'Obat';
-                    $qty = (int) ($p['quantity'] ?? $p['qty'] ?? 10);
+                    $qty = (int) ($p['quantity'] ?? $p['qty'] ?? 1);
                     $dose = $p['dose'] ?? '1 tablet';
                     $freq = $p['frequency'] ?? '3x1 sehari sesudah makan';
                     $notes = $p['notes'] ?? '';
-                    $satuan = $p['satuan'] ?? 'Item';
+                    $satuan = $p['satuan'] ?? 'Strip';
 
                     $obatDb = null;
                     if ($kode) {
@@ -491,6 +718,7 @@ class DoctorController extends Controller
                         'kode_obat' => $obatDb?->kode_obat ?? $kode,
                         'name' => $obatDb?->nama_obat ?? $name,
                         'satuan' => $obatDb?->satuan ?? $satuan,
+                        'deskripsi' => $obatDb?->deskripsi ?? ($p['deskripsi'] ?? ''),
                         'harga' => $itemHarga,
                         'quantity' => $qty,
                         'dose' => $dose,
@@ -678,6 +906,7 @@ class DoctorController extends Controller
                 'satuan',
                 'harga',
                 'stok',
+                'deskripsi',
             ]);
 
         return response()->json($obats);

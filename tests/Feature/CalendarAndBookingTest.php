@@ -28,7 +28,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_on_same_doctor_date_and_time_succeeds_with_daily_queue(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         // Booking 1: 09:00 - 10:00
         $response1 = $this->postJson(route('booking.store'), [
@@ -65,27 +65,43 @@ class CalendarAndBookingTest extends TestCase
     }
 
     /**
-     * 2. Test booking lebih dari H-2 (misal H+3) harus ditolak.
+     * 2. Test booking per jam untuk H+1 dan H+2 harus ditolak (minimal H-3 sebelum kedatangan),
+     *    dan booking hari ini masuk ke mode Antrean Klinik (tanpa pilih jam).
      */
-    public function test_booking_beyond_h2_is_rejected(): void
+    public function test_hourly_booking_requires_minimum_three_days_advance_and_today_uses_queue(): void
     {
         $doctor = Doctor::first();
-        $tooFarDate = Carbon::today()->addDays(3)->toDateString();
 
-        $response = $this->postJson(route('booking.store'), [
+        // H+1 & H+2 ditolak untuk booking per jam
+        foreach ([1, 2] as $daysAhead) {
+            $response = $this->postJson(route('booking.store'), [
+                'doctor_id' => $doctor->id,
+                'booking_date' => Carbon::today()->addDays($daysAhead)->toDateString(),
+                'jam_mulai' => '09:00:00',
+                'jam_selesai' => '10:00:00',
+                'patient_name' => "Pasien H+{$daysAhead}",
+                'phone' => '081234567804',
+                'symptoms' => 'Konsultasi per jam terlalu dekat',
+            ]);
+
+            $response->assertStatus(422)
+                ->assertJsonValidationErrors(['booking_date']);
+
+            $this->assertStringContainsString('H-3', $response->json('errors.booking_date.0'));
+        }
+
+        // Hari ini (H-0) diterima sebagai Antrean Klinik (tanpa pilih jam)
+        $todayRes = $this->postJson(route('booking.store'), [
             'doctor_id' => $doctor->id,
-            'booking_date' => $tooFarDate,
-            'jam_mulai' => '09:00:00',
-            'jam_selesai' => '10:00:00',
-            'patient_name' => 'Pasien Terlalu Jauh',
-            'phone' => '081234567804',
-            'symptoms' => 'Konsultasi H+3',
+            'booking_date' => Carbon::today()->toDateString(),
+            'patient_name' => 'Pasien Antrean Hari Ini',
+            'phone' => '081234567805',
+            'symptoms' => 'Keluhan mendadak hari ini',
         ]);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['booking_date']);
-
-        $this->assertStringContainsString('H-2', $response->json('errors.booking_date.0'));
+        $todayRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('booking.booking_time', 'Antrean Klinik');
     }
 
     /**
@@ -95,7 +111,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_adjacent_time_slots_are_allowed(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         // Booking 1: 08:00 - 09:00
         $response1 = $this->postJson(route('booking.store'), [
@@ -144,7 +160,7 @@ class CalendarAndBookingTest extends TestCase
 
         $docA = $doctors[0];
         $docB = $doctors[1];
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         // Booking untuk Dokter A di 09:00 - 10:00
         $resA = $this->postJson(route('booking.store'), [
@@ -177,8 +193,8 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_on_different_dates_at_same_time_succeeds(): void
     {
         $doctor = Doctor::first();
-        $date1 = Carbon::today()->addDay()->toDateString();
-        $date2 = Carbon::today()->addDays(2)->toDateString();
+        $date1 = Carbon::today()->addDays(3)->toDateString();
+        $date2 = Carbon::today()->addDays(4)->toDateString();
 
         // Tanggal 1
         $res1 = $this->postJson(route('booking.store'), [
@@ -211,7 +227,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_after_previous_schedule_is_cancelled_succeeds(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         // Buat booking awal
         $res1 = $this->postJson(route('booking.store'), [
@@ -255,7 +271,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_doctor_has_no_daily_quota_limit_and_accepts_multiple_bookings(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         // Meskipun kuota di jadwal bernilai kecil, sistem tetap menerima pasien tanpa batas kuota
         Schedule::where('doctor_id', $doctor->id)->update(['kuota' => 2]);
@@ -280,7 +296,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_calendar_data_api_returns_database_records(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         // Create two bookings at 08:00 on the same date for the same doctor
         $this->postJson(route('booking.store'), [
@@ -370,7 +386,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_on_today_or_future_date_is_accepted(): void
     {
         $doctor = Doctor::first();
-        $futureDate = Carbon::now()->addDays(2)->toDateString();
+        $futureDate = Carbon::today()->addDays(3)->toDateString();
 
         $response = $this->postJson(route('booking.store'), [
             'doctor_id' => $doctor->id,
@@ -402,7 +418,7 @@ class CalendarAndBookingTest extends TestCase
     public function test_booking_afternoon_and_evening_hours_is_accepted(): void
     {
         $doctor = Doctor::first();
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         // Booking jam 17:00 (05 PM)
         $response = $this->postJson(route('booking.store'), [
@@ -431,7 +447,7 @@ class CalendarAndBookingTest extends TestCase
      */
     public function test_booking_automatically_matches_doctor_from_symptoms(): void
     {
-        $targetDate = Carbon::today()->addDay()->toDateString();
+        $targetDate = Carbon::today()->addDays(3)->toDateString();
 
         $resCardio = $this->postJson(route('booking.store'), [
             'booking_date' => $targetDate,

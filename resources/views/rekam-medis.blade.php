@@ -227,13 +227,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
     margin-bottom: 22px;
   }
   .crumbs {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
     color: var(--text-tertiary);
     font-size: 13px;
   }
@@ -427,10 +429,12 @@
   /* ===== Tabs Navigation ===== */
   .tabs-nav {
     display: flex;
-    gap: 28px;
+    gap: 20px;
     border-bottom: 1px solid var(--border);
     margin-bottom: 22px;
+    max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
   .tabs-nav::-webkit-scrollbar { display: none; }
@@ -1024,65 +1028,12 @@
 </svg>
 
 <div class="app">
-  <!-- ========== SIDEBAR (Gambar 1: Persis dengan Kalender & Beranda Pasien) ========== -->
-  <aside class="sidebar">
-    <div class="brand">
-      <a href="{{ route('home') }}" title="Klinik Maristella">
-        <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" />
-      </a>
-    </div>
-
-    <!-- Navigasi Pasien Sesuai Gambar 1 -->
-    <nav class="sidebar-nav" aria-label="Navigasi Utama">
-      <!-- Beranda -->
-      <a href="{{ route('patient.dashboard') }}" class="nav-item" title="Beranda">
-        <svg><use href="#i-home"/></svg>
-        <span>Beranda</span>
-      </a>
-
-      <!-- Jadwal -->
-      <a href="{{ route('calendar') }}" class="nav-item" title="Jadwal">
-        <svg><use href="#i-cal"/></svg>
-        <span>Jadwal</span>
-      </a>
-
-      <!-- Rekam Medis (Active) -->
-      <a href="{{ route('rekam-medis') }}" class="nav-item active" aria-current="page" title="Rekam Medis">
-        <span class="active-indicator"></span>
-        <svg><use href="#i-doc"/></svg>
-        <span>Rekam Medis</span>
-      </a>
-
-      <!-- Profil Saya -->
-      <a href="{{ route('profile.edit') }}" class="nav-item" title="Profil Saya">
-        <svg><use href="#i-set"/></svg>
-        <span>Profil Saya</span>
-      </a>
-
-      @auth
-        @if (auth()->user()->isAdmin())
-          <a href="{{ route('admin.dashboard') }}" class="nav-item nav-item-admin" title="Portal Admin">
-            <svg><use href="#i-shield"/></svg>
-            <span>Portal Admin</span>
-          </a>
-        @endif
-
-        <!-- Keluar -->
-        <form action="{{ route('logout') }}" method="POST" style="width: 100%; margin: 0;">
-          @csrf
-          <button type="submit" class="nav-item nav-item-logout" title="Keluar">
-            <svg><use href="#i-logout"/></svg>
-            <span>Keluar</span>
-          </button>
-        </form>
-      @else
-        <a href="{{ route('login') }}" class="nav-item nav-item-login" title="Masuk">
-          <svg><use href="#i-logout"/></svg>
-          <span>Masuk</span>
-        </a>
-      @endauth
-    </nav>
-  </aside>
+  <!-- ========== SIDEBAR (Seragam lintas portal) ========== -->
+  @include('layouts.portal-sidebar', [
+      'portalRole' => 'patient',
+      'activeNav' => 'rekam-medis',
+      'sidebarUser' => $user,
+  ])
 
   <!-- ========== MAIN CONTENT AREA ========== -->
   <main class="main">
@@ -1125,15 +1076,15 @@
     <header class="patient-card">
       <div class="patient-avatar" id="mainAvatar">{{ $user['initials'] ?? 'RA' }}</div>
       <div class="patient-info">
-        <h1 id="patientNameHeader">{{ $user['name'] ?? 'Rina Anggraini' }}</h1>
+        <h1 id="patientNameHeader">{{ $user['name'] ?? 'Pasien' }}</h1>
         <div class="patient-meta">
-          <span>DOB: {{ $user['dob'] ?? '12-06-1992 (34 tahun)' }}</span>
+          <span>Tgl. Lahir: {{ $user['dob'] ?? '-' }}</span>
           <span class="dot-sep"></span>
-          <span>{{ $user['gender'] ?? 'Perempuan' }}</span>
+          <span>{{ $user['gender'] ?? '-' }}</span>
           <span class="dot-sep"></span>
-          <span class="mrn-tag">No. RM: {{ $user['mrn'] ?? '#GM-0214' }}</span>
+          <span class="mrn-tag">No. RM: {{ $user['mrn'] ?? '-' }}</span>
           <span class="dot-sep"></span>
-          <span>Gol. Darah: <b>O+</b></span>
+          <span>Gol. Darah: <b>{{ $user['blood_type'] ?? '-' }}</b></span>
           <span class="dot-sep"></span>
           <span class="badge green" style="margin: 0; padding: 1px 8px; font-size: 10.5px;">Pasien Aktif</span>
         </div>
@@ -1154,18 +1105,18 @@
       </div>
     </header>
 
-    <!-- 6 Tab Navigasi Klinis (Overview, Medical History, Allergies, Medications, Documents, Notes) -->
+    <!-- 6 Tab Navigasi Klinis -->
     <nav class="tabs-nav" role="tablist" aria-label="Bagian rekam medis">
-      <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Ringkasan (Overview)</button>
+      <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Ringkasan</button>
       <button class="tab-btn" data-tab="history" onclick="switchTab('history')">Riwayat Medis</button>
-      <button class="tab-btn" data-tab="allergies" onclick="switchTab('allergies')">Alergi (Allergies)</button>
+      <button class="tab-btn" data-tab="allergies" onclick="switchTab('allergies')">Alergi</button>
       <button class="tab-btn" data-tab="medications" onclick="switchTab('medications')">Obat-obatan</button>
       <button class="tab-btn" data-tab="documents" onclick="switchTab('documents')">Dokumen &amp; Lab</button>
       <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">Catatan Dokter</button>
     </nav>
 
     <!-- ============================================== -->
-    <!-- TAB 1: RINGKASAN (OVERVIEW)                     -->
+    <!-- TAB 1: RINGKASAN                               -->
     <!-- ============================================== -->
     <div id="tab-overview" class="tab-pane active">
       <div class="rm-grid">
@@ -1183,21 +1134,21 @@
             </div>
             <dl class="fields-dl">
               <dt>Nama Lengkap</dt>
-              <dd id="d-fullname">{{ $user['name'] ?? 'Rina Anggraini' }}</dd>
+              <dd id="d-fullname">{{ $user['name'] ?? '-' }}</dd>
               <dt>Tanggal Lahir</dt>
-              <dd>{{ $user['dob'] ?? '12-06-1992 (34 tahun)' }}</dd>
+              <dd>{{ $user['dob'] ?? '-' }}</dd>
               <dt>Jenis Kelamin</dt>
-              <dd>{{ $user['gender'] ?? 'Perempuan' }}</dd>
+              <dd>{{ $user['gender'] ?? '-' }}</dd>
               <dt>Nomor Telepon</dt>
-              <dd id="d-phone">{{ $user['phone'] ?? '+62 812 5550 1920' }}</dd>
+              <dd id="d-phone">{{ $user['phone'] ?? '-' }}</dd>
               <dt>Email</dt>
-              <dd>{{ $user['email'] ?? 'rina.anggraini@aihealth.com' }}</dd>
+              <dd>{{ $user['email'] ?? '-' }}</dd>
               <dt>Alamat Tinggal</dt>
-              <dd id="d-address">{{ $user['address'] ?? 'Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan, 12190' }}</dd>
+              <dd id="d-address">{{ $user['address'] ?? '-' }}</dd>
               <dt>Kontak Darurat</dt>
-              <dd>Budi Santoso (Suami) · +62 811 9888 2311</dd>
+              <dd>-</dd>
               <dt>Tinggi / Berat</dt>
-              <dd>165 cm / 58 kg (BMI: 21.3 - Normal)</dd>
+              <dd>-</dd>
             </dl>
           </section>
 
@@ -1209,69 +1160,79 @@
                 Ringkasan Klinis &amp; Diagnosis Aktif
               </h2>
             </div>
+            @php
+              $recObj = $latestRecord?->objective ?? [];
+              $recAssess = $latestRecord?->assessmen ?? [];
+              $recPlan = $latestRecord?->plan ?? [];
+              $patientAllergies = ($patient && is_array($patient->allergies)) ? array_filter($patient->allergies, fn ($a) => $a && $a !== 'Tidak ada') : [];
+            @endphp
             <div class="clinical-block">
-              <p class="lbl">Keluhan Utama Terakhir (Chief Complaint)</p>
+              <p class="lbl">Keluhan Utama Terakhir</p>
               <div style="font-size:13px; color:var(--text-primary); font-weight:500;">
-                Batuk berulang disertai meriang ringan selama 5 hari terakhir setelah perjalanan luar kota.
+                {{ $latestRecord?->subjective ?? $latestBookingWithRecord?->symptoms ?? 'Belum ada catatan pemeriksaan medis terbaru.' }}
               </div>
             </div>
             <div class="clinical-block">
-              <p class="lbl">Diagnosis Aktif (Problem List)</p>
+              <p class="lbl">Diagnosis Aktif</p>
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
-                <span class="badge blue">Hipertensi Primer Tahap 1 (ICD-10 I10)</span>
-                <span class="badge blue">Dislipidemia Ringan (ICD-10 E78.5)</span>
-                <span class="badge blue">Migrain Sesekali (ICD-10 G43.9)</span>
+                @if(!empty($recAssess['primary_diagnosis']))
+                  <span class="badge blue">{{ $recAssess['primary_diagnosis'] }}</span>
+                @endif
+                @if(!empty($recAssess['secondary_diagnosis']) && !preg_match('/^(.)\1{4,}$/', trim((string) $recAssess['secondary_diagnosis'])))
+                  <span class="badge blue">{{ $recAssess['secondary_diagnosis'] }}</span>
+                @endif
+                @if(empty($recAssess['primary_diagnosis']))
+                  <span style="font-size:12px; color:var(--text-tertiary);">Belum ada diagnosis tercatat.</span>
+                @endif
               </div>
             </div>
             <div class="clinical-block">
               <p class="lbl">Alergi Terdata</p>
-              <span class="badge red">Penisilin (Reaksi Sedang)</span>
-              <span class="badge red">Seafood / Udang (Reaksi Ringan)</span>
+              @forelse($patientAllergies as $al)
+                <span class="badge red">{{ $al }}</span>
+              @empty
+                <span style="font-size:12px; color:var(--text-tertiary);">Tidak ada alergi tercatat.</span>
+              @endforelse
             </div>
             <div class="clinical-block">
-              <p class="lbl">Terapi Obat Berjalan</p>
-              <span class="badge blue">Amlodipine 5mg (1x sehari pagi)</span>
-              <span class="badge blue">Atorvastatin 10mg (1x sehari malam)</span>
-              <span class="badge blue">Paracetamol 500mg (prn bila demam/nyeri)</span>
+              <p class="lbl">Terapi Obat Terbaru</p>
+              @forelse(($latestMeds ?? []) as $m)
+                <span class="badge blue">{{ $m['name'] ?? 'Obat' }} ({{ $m['frequency'] ?? '-' }})</span>
+              @empty
+                <span style="font-size:12px; color:var(--text-tertiary);">{{ $recPlan['clinical_action'] ?? 'Tidak ada terapi obat aktif.' }}</span>
+              @endforelse
             </div>
           </section>
 
-          <!-- Riwayat Kunjungan Sebelumnya (Previous Encounters) -->
+          <!-- Riwayat Kunjungan Sebelumnya -->
           <section class="card">
             <div class="card-header">
               <h2 class="card-title">
                 <svg><use href="#i-history"/></svg>
-                Kunjungan Sebelumnya (Previous Encounters)
+                Kunjungan Sebelumnya
               </h2>
               <button class="link-btn" onclick="switchTab('history')">Lihat Semua</button>
             </div>
-            
-            <button class="encounter-row" onclick="viewEncounterDetail('15 Agu 2026', 'Dr. Lina Wijaya', 'Spesialis Jantung', 'Kontrol rutin tekanan darah dan evaluasi irama jantung. Kondisi terkontrol stabil.')">
-              <span class="encounter-ico"><svg><use href="#i-doc"/></svg></span>
-              <span class="encounter-t">
-                <b>15 Agu 2026 — Konsultasi Spesialis Jantung</b>
-                <small>Dr. Lina Wijaya · Poliklinik Kardiologi</small>
-              </span>
-              <svg class="encounter-arrow"><use href="#i-cr"/></svg>
-            </button>
 
-            <button class="encounter-row" onclick="viewEncounterDetail('10 Jul 2026', 'Dr. Anaya Kapoor', 'Spesialis Saraf', 'Konsultasi sakit kepala sebelah/migrain. Terapi profilaksis efektif menurunkan frekuensi serangan.')">
-              <span class="encounter-ico"><svg><use href="#i-doc"/></svg></span>
-              <span class="encounter-t">
-                <b>10 Jul 2026 — Evaluasi Neurologi &amp; Sakit Kepala</b>
-                <small>Dr. Anaya Kapoor · Poliklinik Saraf</small>
-              </span>
-              <svg class="encounter-arrow"><use href="#i-cr"/></svg>
-            </button>
-
-            <button class="encounter-row" onclick="viewEncounterDetail('10 Jan 2026', 'Dr. Saran Mitchell', 'Spesialis Ortopedi', 'Fisioterapi pemulihan sendi lutut kanan pasca cedera ringan olahraga. Range of Motion kembali optimal.')">
-              <span class="encounter-ico"><svg><use href="#i-doc"/></svg></span>
-              <span class="encounter-t">
-                <b>10 Jan 2026 — Fisioterapi Sendi Lutut</b>
-                <small>Dr. Saran Mitchell · Poliklinik Ortopedi</small>
-              </span>
-              <svg class="encounter-arrow"><use href="#i-cr"/></svg>
-            </button>
+            @forelse(($completedRecords ?? collect())->take(4) as $bk)
+              @php
+                $bDate = $bk->booking_date ? \Carbon\Carbon::parse($bk->booking_date)->locale('id')->translatedFormat('d M Y') : '-';
+                $bDoc = $bk->doctor?->nama_dokter ?? 'Dokter Klinik';
+                $bPoli = $bk->doctor?->poli?->nama_poli ? 'Poli '.$bk->doctor->poli->nama_poli : ($bk->doctor?->spesialisasi ?? 'Poliklinik');
+                $bDx = $bk->medicalRecord?->assessmen['primary_diagnosis'] ?? 'Konsultasi Medis';
+                $bPlan = $bk->medicalRecord?->plan['clinical_action'] ?? $bk->symptoms ?? 'Pemeriksaan klinis selesai.';
+              @endphp
+              <button class="encounter-row" onclick="viewEncounterDetail('{{ $bDate }}', '{{ addslashes($bDoc) }}', '{{ addslashes($bPoli) }}', '{{ addslashes($bDx . ' — ' . $bPlan) }}')">
+                <span class="encounter-ico"><svg><use href="#i-doc"/></svg></span>
+                <span class="encounter-t">
+                  <b>{{ $bDate }} — {{ $bDx }}</b>
+                  <small>{{ $bDoc }} · {{ $bPoli }}</small>
+                </span>
+                <svg class="encounter-arrow"><use href="#i-cr"/></svg>
+              </button>
+            @empty
+              <p style="font-size:12px; color:var(--text-tertiary);">Belum ada riwayat kunjungan yang selesai.</p>
+            @endforelse
           </section>
         </div>
 
@@ -1282,25 +1243,21 @@
             <div class="card-header">
               <h2 class="card-title danger">
                 <svg><use href="#i-alert"/></svg>
-                Peringatan Klinis Aktif (Active Alerts)
+                Peringatan Klinis Aktif
               </h2>
             </div>
-            
-            <div class="alert-box">
-              <svg><use href="#i-alert"/></svg>
-              <div>
-                <strong>Alergi Berat: Penisilin</strong>
-                <p>Pasien memiliki riwayat reaksi hipersensitivitas terdokumentasi terhadap antibiotik golongan Beta-laktam. Hindari pemberian amoksisilin dan turunannya.</p>
-              </div>
-            </div>
 
-            <div class="alert-box" style="background:#FFFBEB; border-color:#FDE68A; color:#92400E;">
-              <svg style="color:#D97706;"><use href="#i-alert"/></svg>
-              <div>
-                <strong style="color:#B45309;">Alergi Makanan: Udang / Seafood</strong>
-                <p>Reaksi urtikaria ringan dan rasa gatal di bibir. Dianjurkan sedia antihistamin oral.</p>
+            @forelse($patientAllergies as $al)
+              <div class="alert-box">
+                <svg><use href="#i-alert"/></svg>
+                <div>
+                  <strong>Alergi Terdata: {{ $al }}</strong>
+                  <p>Mohon selalu informasikan riwayat alergi ini kepada dokter dan apoteker sebelum pemberian obat.</p>
+                </div>
               </div>
-            </div>
+            @empty
+              <p style="font-size:12px; color:var(--text-tertiary);">Tidak ada peringatan alergi kritis saat ini.</p>
+            @endforelse
           </section>
 
           <!-- Next Appointment Card -->
@@ -1312,10 +1269,17 @@
               </h2>
             </div>
             <div class="appt-box">
-              <div>
-                <b>14 Agu 2026 — 14:30 WIB</b>
-                <small>Dr. Saran Mitchell · Spesialis Ortopedi<br>Ruang Praktik 2B · Poliklinik Klinik Maristella</small>
-              </div>
+              @if(!empty($nextScheduled))
+                <div>
+                  <b>{{ $nextScheduled->booking_date ? \Carbon\Carbon::parse($nextScheduled->booking_date)->locale('id')->translatedFormat('d M Y') : '-' }} — {{ $nextScheduled->booking_time ?? 'Antrean Klinik' }}</b>
+                  <small>{{ $nextScheduled->doctor?->nama_dokter ?? 'Dokter' }} · {{ $nextScheduled->doctor?->poli?->nama_poli ? 'Poli '.$nextScheduled->doctor->poli->nama_poli : ($nextScheduled->doctor?->spesialisasi ?? 'Poliklinik') }}</small>
+                </div>
+              @else
+                <div>
+                  <b>Belum ada jadwal aktif</b>
+                  <small>Buat janji temu baru melalui Beranda atau Kalender Jadwal.</small>
+                </div>
+              @endif
               <a href="{{ route('calendar') }}" class="btn btn-primary btn-sm">Buka Kalender</a>
             </div>
           </section>
@@ -1325,56 +1289,51 @@
             <div class="card-header">
               <h2 class="card-title">
                 <svg><use href="#i-heart"/></svg>
-                Tanda Vital Terakhir (15 Agu 2026)
+                Tanda Vital Terakhir ({{ $latestBookingWithRecord?->booking_date ? \Carbon\Carbon::parse($latestBookingWithRecord->booking_date)->locale('id')->translatedFormat('d M Y') : '-' }})
               </h2>
-              <span style="font-size:11px; color:var(--text-tertiary);">Pukul 14:10 WIB</span>
             </div>
             <div class="vitals-grid">
               <div class="vital-item">
                 <div class="v-lbl">Tekanan Darah</div>
-                <div class="v-val">125/82 <span style="font-size:11px; font-weight:500;">mmHg</span></div>
-                <div class="v-sub">Status: Terkontrol</div>
+                <div class="v-val">{{ $recObj['bp'] ?? '-' }} <span style="font-size:11px; font-weight:500;">mmHg</span></div>
               </div>
               <div class="vital-item">
                 <div class="v-lbl">Detak Jantung</div>
-                <div class="v-val">74 <span style="font-size:11px; font-weight:500;">bpm</span></div>
-                <div class="v-sub">Irama: Reguler</div>
+                <div class="v-val">{{ $recObj['hr'] ?? '-' }} <span style="font-size:11px; font-weight:500;">bpm</span></div>
               </div>
               <div class="vital-item">
                 <div class="v-lbl">Saturasi Oksigen</div>
-                <div class="v-val">98% <span style="font-size:11px; font-weight:500;">SpO2</span></div>
-                <div class="v-sub">Udara Ruangan</div>
+                <div class="v-val">{{ $recObj['spo2'] ?? '-' }}% <span style="font-size:11px; font-weight:500;">SpO2</span></div>
               </div>
               <div class="vital-item">
                 <div class="v-lbl">Suhu Tubuh</div>
-                <div class="v-val">36.6 <span style="font-size:11px; font-weight:500;">°C</span></div>
-                <div class="v-sub">Kondisi Afebris</div>
+                <div class="v-val">{{ $recObj['temp'] ?? '-' }} <span style="font-size:11px; font-weight:500;">°C</span></div>
               </div>
             </div>
           </section>
 
-          <!-- Quick Actions Card (Sesuai Prototype) -->
+          <!-- Quick Actions Card -->
           <section class="card">
             <div class="card-header">
               <h2 class="card-title">
                 <svg><use href="#i-lightning"/></svg>
-                Aksi Cepat Medis (Quick Actions)
+                Aksi Cepat Medis
               </h2>
             </div>
             <button class="qa-btn" onclick="openQuickActionModal('Permintaan Uji Laboratorium', 'Contoh: Darah Lengkap, Profil Lipid, HbA1c...')">
-              <span>Minta Permintaan Lab (Add Lab Request)</span>
+              <span>Ajukan Pemeriksaan Lab</span>
               <svg><use href="#i-plus"/></svg>
             </button>
             <button class="qa-btn" onclick="openQuickActionModal('Permintaan Radiologi &amp; Imaging', 'Contoh: Rontgen Thorax, USG Abdomen, MRI...')">
-              <span>Minta Pemeriksaan Radiologi (Imaging)</span>
+              <span>Ajukan Pemeriksaan Radiologi</span>
               <svg><use href="#i-plus"/></svg>
             </button>
             <button class="qa-btn" onclick="openQuickActionModal('Surat Rujukan Dokter Spesialis', 'Contoh: Rujukan ke Konsultan Kardiologi Intervensi...')">
-              <span>Minta Surat Rujukan (Add Referral)</span>
+              <span>Minta Surat Rujukan</span>
               <svg><use href="#i-plus"/></svg>
             </button>
             <button class="qa-btn" onclick="openQuickActionModal('Resep Ulang Obat Rutin', 'Contoh: Refill Amlodipine 5mg untuk 30 hari...')">
-              <span>Resep Ulang Obat Rutin (Refill RX)</span>
+              <span>Perpanjang Resep Obat Rutin</span>
               <svg><use href="#i-plus"/></svg>
             </button>
           </section>
@@ -1603,23 +1562,23 @@
                 <td>14 Agu 2026</td>
                 <td>Lab Sentral Klinik Maristella</td>
                 <td>Kolesterol 198 mg/dL (Normal Membaik)</td>
-                <td><button class="btn btn-sm" onclick="showToast('Mengunduh hasil lab PDF...')">📄 Unduh PDF</button></td>
+                <td><button class="btn btn-sm" onclick="showToast('Mengunduh hasil lab PDF...')">Unduh PDF</button></td>
               </tr>
               <tr>
                 <td><b>Hasil Rontgen Thorax PA Digital</b></td>
                 <td>Radiologi</td>
                 <td>10 Jan 2026</td>
                 <td>Unit Radiologi Klinik Maristella</td>
-                <td>Cor dan pulmo dalam batas normal, CTR < 50%</td>
-                <td><button class="btn btn-sm" onclick="showToast('Mengunduh citra radiologi...')">📄 Unduh PDF</button></td>
+                <td>Cor dan pulmo dalam batas normal, CTR &lt; 50%</td>
+                <td><button class="btn btn-sm" onclick="showToast('Mengunduh citra radiologi...')">Unduh PDF</button></td>
               </tr>
               <tr>
                 <td><b>Elektrokardiogram (EKG 12-Lead)</b></td>
                 <td>Kardiologi Diagnostik</td>
                 <td>15 Agu 2026</td>
                 <td>Poli Jantung Klinik Maristella</td>
-                <td>Sinus Rhythm normal, HR 74 bpm, no ST-changes</td>
-                <td><button class="btn btn-sm" onclick="showToast('Mengunduh grafik EKG...')">📄 Unduh PDF</button></td>
+                <td>Sinus Rhythm normal, HR 74 bpm, tanpa perubahan ST</td>
+                <td><button class="btn btn-sm" onclick="showToast('Mengunduh grafik EKG...')">Unduh PDF</button></td>
               </tr>
             </tbody>
           </table>
@@ -1683,9 +1642,9 @@
   <a href="{{ route('rekam-medis') }}" class="active" aria-label="Rekam Medis">
     <svg><use href="#i-doc"/></svg>
   </a>
-  <button type="button" aria-label="Pengaturan" onclick="showToast('Tab Pengaturan...')">
+  <a href="{{ route('profile.edit') }}" aria-label="Profil Saya">
     <svg><use href="#i-set"/></svg>
-  </button>
+  </a>
 </nav>
 
 <!-- ========================================== -->
@@ -1799,7 +1758,7 @@ function handleEditPatientSubmit(e) {
     document.getElementById('d-address').textContent = newAddress;
   }
   closeAllModals();
-  showToast('✅ Data pasien berhasil diperbarui!');
+  showToast('Data pasien berhasil diperbarui.');
 }
 
 function openQuickActionModal(title, placeholder) {
@@ -1812,7 +1771,7 @@ function openQuickActionModal(title, placeholder) {
 function handleQuickActionSubmit(e) {
   e.preventDefault();
   closeAllModals();
-  showToast('✅ Permintaan berhasil diteruskan ke sistem medis klinik.');
+  showToast('Permintaan berhasil diteruskan ke sistem medis klinik.');
 }
 
 function openConsultationModal() {

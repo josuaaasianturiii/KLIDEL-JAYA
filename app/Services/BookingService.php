@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Doctor;
+use App\Models\DoctorLeave;
 use App\Models\Patient;
 use App\Models\Queue;
 use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class BookingService
@@ -208,65 +210,11 @@ class BookingService
         }
 
         $bookingDate = Carbon::parse($data['booking_date'] ?? now()->toDateString())->toDateString();
-        $today = Carbon::today()->toDateString();
-        $maxBookingDate = Carbon::today()->addDays(2)->toDateString();
-
-        if ($bookingDate < $today) {
-            throw ValidationException::withMessages([
-                'booking_date' => 'Tanggal booking tidak boleh di masa lalu (sudah terlewati).',
-            ]);
-        }
-
-        if ($bookingDate > $maxBookingDate) {
-            throw ValidationException::withMessages([
-                'booking_date' => 'Tanggal booking maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
-            ]);
-        }
-
-        // Times resolution
-        $times = $this->parseBookingTimes(
-            $data['jam_mulai'] ?? null,
-            $data['jam_selesai'] ?? null,
-            $data['booking_time'] ?? null
-        );
-
-        $jamMulai = $times['jam_mulai'];
-        $jamSelesai = $times['jam_selesai'];
-        $timeDisplay = $times['display'];
-
-        // Reject booking if time slot on today's date has already elapsed (skipped during automated testing)
-        if (! app()->runningUnitTests() && $bookingDate === $today && $jamSelesai <= Carbon::now()->format('H:i:s')) {
-            throw ValidationException::withMessages([
-                'booking_time' => 'Jam konsultasi yang dipilih sudah terlewati untuk hari ini.',
-            ]);
-        }
-
-        // Determine schedule of doctor on this day
-        $dateCarbon = Carbon::parse($bookingDate);
-        $dayName = $dateCarbon->translatedFormat('l'); // e.g. 'Senin' or 'Monday'
-        $englishDay = $dateCarbon->format('l');
-
-        /** @var Schedule|null $schedule */
-        $schedule = $doctor->schedules->first(function (Schedule $s) use ($dayName, $englishDay) {
-            return $s->appliesToDay($dayName) || $s->appliesToDay($englishDay);
-        });
-
-        // If no explicit schedule row exists for today, find any default schedule or create standard
-        if (! $schedule) {
-            $schedule = Schedule::where('doctor_id', $doctor->id)->first();
-        }
-
-        // Check if within doctor's practice hours (if schedule has hours specified)
-        if ($schedule && ! empty($schedule->jam_mulai) && ! empty($schedule->jam_selesai)) {
-            $schedStart = date('H:i:s', strtotime($schedule->jam_mulai));
-            $schedEnd = date('H:i:s', strtotime($schedule->jam_selesai));
-
-            if ($jamMulai < $schedStart || $jamSelesai > $schedEnd) {
-                throw ValidationException::withMessages([
-                    'jam_mulai' => 'Jam booking ('.substr($jamMulai, 0, 5).' - '.substr($jamSelesai, 0, 5).') berada di luar jam praktik dokter ('.substr($schedStart, 0, 5).' - '.substr($schedEnd, 0, 5).').',
-                ]);
-            }
-        }
+        $resolved = $this->resolveScheduleAndTimes($doctor, $bookingDate, $data);
+        $schedule = $resolved['schedule'];
+        $jamMulai = $resolved['jam_mulai'];
+        $jamSelesai = $resolved['jam_selesai'];
+        $timeDisplay = $resolved['display'];
 
         // Perform transactional re-check with pessimistic locking
         return DB::transaction(function () use ($data, $doctor, $schedule, $bookingDate, $jamMulai, $jamSelesai, $timeDisplay, $user) {
@@ -303,7 +251,7 @@ class BookingService
 
             $bookingCode = $data['booking_code'] ?? ('BK-'.now()->format('Ymd').'-'.strtoupper(substr(uniqid(), -4)));
             $amount = (float) ($data['total_amount'] ?? ($doctor->price_num ?? 180000.00));
-            $slotDisplay = ! empty($data['booking_time']) ? $data['booking_time'] : $timeDisplay;
+            $slotDisplay = $timeDisplay;
 
             $booking = Booking::create([
                 'booking_code' => $bookingCode,
@@ -390,55 +338,11 @@ class BookingService
 
         $doctor = Doctor::with('schedules')->findOrFail($booking->doctor_id);
         $bookingDate = Carbon::parse($data['booking_date'])->toDateString();
-        $today = Carbon::today()->toDateString();
-        $maxBookingDate = Carbon::today()->addDays(2)->toDateString();
-
-        if ($bookingDate < $today) {
-            throw ValidationException::withMessages([
-                'booking_date' => 'Tanggal jadwal baru tidak boleh di masa lalu.',
-            ]);
-        }
-
-        if ($bookingDate > $maxBookingDate) {
-            throw ValidationException::withMessages([
-                'booking_date' => 'Tanggal jadwal baru maksimal H-2 (hanya tersedia untuk hari ini, besok, atau lusa).',
-            ]);
-        }
-
-        $times = $this->parseBookingTimes(
-            $data['jam_mulai'] ?? null,
-            $data['jam_selesai'] ?? null,
-            $data['booking_time'] ?? null
-        );
-        $jamMulai = $times['jam_mulai'];
-        $jamSelesai = $times['jam_selesai'];
-        $slotDisplay = ! empty($data['booking_time']) ? $data['booking_time'] : $times['display'];
-
-        if (! app()->runningUnitTests() && $bookingDate === $today && $jamSelesai <= Carbon::now()->format('H:i:s')) {
-            throw ValidationException::withMessages([
-                'booking_time' => 'Jam konsultasi yang dipilih sudah terlewati untuk hari ini.',
-            ]);
-        }
-
-        $dateCarbon = Carbon::parse($bookingDate);
-        $dayName = $dateCarbon->translatedFormat('l');
-        $englishDay = $dateCarbon->format('l');
-
-        /** @var Schedule|null $schedule */
-        $schedule = $doctor->schedules->first(function (Schedule $s) use ($dayName, $englishDay) {
-            return $s->appliesToDay($dayName) || $s->appliesToDay($englishDay);
-        }) ?: Schedule::where('doctor_id', $doctor->id)->first();
-
-        if ($schedule && ! empty($schedule->jam_mulai) && ! empty($schedule->jam_selesai)) {
-            $schedStart = date('H:i:s', strtotime($schedule->jam_mulai));
-            $schedEnd = date('H:i:s', strtotime($schedule->jam_selesai));
-
-            if ($jamMulai < $schedStart || $jamSelesai > $schedEnd) {
-                throw ValidationException::withMessages([
-                    'jam_mulai' => 'Jam booking berada di luar jam praktik dokter ('.substr($schedStart, 0, 5).' - '.substr($schedEnd, 0, 5).').',
-                ]);
-            }
-        }
+        $resolved = $this->resolveScheduleAndTimes($doctor, $bookingDate, $data);
+        $schedule = $resolved['schedule'];
+        $jamMulai = $resolved['jam_mulai'];
+        $jamSelesai = $resolved['jam_selesai'];
+        $slotDisplay = $resolved['display'];
 
         return DB::transaction(function () use ($booking, $doctor, $schedule, $bookingDate, $jamMulai, $jamSelesai, $slotDisplay) {
             Doctor::where('id', $doctor->id)->lockForUpdate()->first();
@@ -460,6 +364,99 @@ class BookingService
 
             return $booking->fresh(['doctor', 'queue', 'patient']);
         });
+    }
+
+    /**
+     * Validate booking date rules and resolve schedule + time slots:
+     * - Today (H-0): Clinic queue mode (no hourly slot selection).
+     * - H+1 & H+2: Rejected because hourly booking requires at least 3 days advance notice (H-3).
+     * - H+3 to H+14: Hourly booking mode with practice-hour validation.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{schedule: ?Schedule, jam_mulai: string, jam_selesai: string, display: string}
+     */
+    private function resolveScheduleAndTimes(Doctor $doctor, string $bookingDate, array $data): array
+    {
+        $today = Carbon::today()->toDateString();
+        $minHourlyDate = Carbon::today()->addDays(3)->toDateString();
+        $maxBookingDate = Carbon::today()->addDays(14)->toDateString();
+
+        if ($bookingDate < $today) {
+            throw ValidationException::withMessages([
+                'booking_date' => 'Tanggal booking tidak boleh di masa lalu (sudah terlewati).',
+            ]);
+        }
+
+        if ($bookingDate > $today && $bookingDate < $minHourlyDate) {
+            throw ValidationException::withMessages([
+                'booking_date' => 'Booking per jam hanya tersedia minimal 3 hari sebelum kedatangan (H-3). Untuk hari ini, gunakan Antrean Klinik.',
+            ]);
+        }
+
+        if ($bookingDate > $maxBookingDate) {
+            throw ValidationException::withMessages([
+                'booking_date' => 'Tanggal booking maksimal 14 hari ke depan.',
+            ]);
+        }
+
+        if (Schema::hasTable('doctor_leaves') && $doctor->isOnLeaveOn($bookingDate)) {
+            $formattedDate = Carbon::parse($bookingDate)->translatedFormat('d M Y');
+            throw ValidationException::withMessages([
+                'doctor_id' => "{$doctor->nama_dokter} sedang izin/cuti pada tanggal {$formattedDate} dan tidak dapat dipesan.",
+            ]);
+        }
+
+        $dateCarbon = Carbon::parse($bookingDate);
+        $dayName = $dateCarbon->translatedFormat('l');
+        $englishDay = $dateCarbon->format('l');
+
+        /** @var Schedule|null $schedule */
+        $schedule = $doctor->schedules->first(function (Schedule $s) use ($dayName, $englishDay) {
+            return $s->appliesToDay($dayName) || $s->appliesToDay($englishDay);
+        }) ?: Schedule::where('doctor_id', $doctor->id)->first();
+
+        if ($bookingDate === $today) {
+            $schedStart = ($schedule && ! empty($schedule->jam_mulai))
+                ? date('H:i:s', strtotime($schedule->jam_mulai))
+                : '08:00:00';
+            $schedEnd = ($schedule && ! empty($schedule->jam_selesai))
+                ? date('H:i:s', strtotime($schedule->jam_selesai))
+                : '20:00:00';
+
+            return [
+                'schedule' => $schedule,
+                'jam_mulai' => $schedStart,
+                'jam_selesai' => $schedEnd,
+                'display' => 'Antrean Klinik',
+            ];
+        }
+
+        $times = $this->parseBookingTimes(
+            $data['jam_mulai'] ?? null,
+            $data['jam_selesai'] ?? null,
+            $data['booking_time'] ?? null
+        );
+        $jamMulai = $times['jam_mulai'];
+        $jamSelesai = $times['jam_selesai'];
+        $display = ! empty($data['booking_time']) ? (string) $data['booking_time'] : $times['display'];
+
+        if ($schedule && ! empty($schedule->jam_mulai) && ! empty($schedule->jam_selesai)) {
+            $schedStart = date('H:i:s', strtotime($schedule->jam_mulai));
+            $schedEnd = date('H:i:s', strtotime($schedule->jam_selesai));
+
+            if ($jamMulai < $schedStart || $jamSelesai > $schedEnd) {
+                throw ValidationException::withMessages([
+                    'jam_mulai' => 'Jam booking ('.substr($jamMulai, 0, 5).' - '.substr($jamSelesai, 0, 5).') berada di luar jam praktik dokter ('.substr($schedStart, 0, 5).' - '.substr($schedEnd, 0, 5).').',
+                ]);
+            }
+        }
+
+        return [
+            'schedule' => $schedule,
+            'jam_mulai' => $jamMulai,
+            'jam_selesai' => $jamSelesai,
+            'display' => $display,
+        ];
     }
 
     /**
@@ -531,11 +528,24 @@ class BookingService
             ];
         }
 
+        $leavesByDoctor = [];
+        if (Schema::hasTable('doctor_leaves')) {
+            $leaves = DoctorLeave::whereDate('leave_date', $targetDate)->get();
+            foreach ($leaves as $leave) {
+                $leavesByDoctor[$leave->doctor_id] = [
+                    'doctor_id' => $leave->doctor_id,
+                    'leave_date' => Carbon::parse($leave->leave_date)->toDateString(),
+                    'reason' => $leave->reason ?: 'Dokter sedang izin/cuti',
+                ];
+            }
+        }
+
         return [
             'date' => $targetDate,
             'doctors' => $doctors,
             'bookings' => $bookings,
             'daily_queues' => $dailyQueues,
+            'doctor_leaves' => $leavesByDoctor,
         ];
     }
 }

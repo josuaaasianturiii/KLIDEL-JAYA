@@ -12,8 +12,8 @@
         'initials' => 'DR',
         'image' => 'images/doctors/doctor-1.png',
         'availability' => '09:00 - 17:00 WIB',
-        'experience' => '10 years',
-        'patients' => '1k Up',
+        'experience' => '10 tahun',
+        'patients' => '1k Pasien',
     ];
 @endphp
 <script>
@@ -33,71 +33,13 @@
     <!-- ========================================== -->
     <div class="desktop-layout hidden lg:grid lg:grid-cols-[72px_1fr_340px] xl:grid-cols-[240px_1fr_360px] max-w-[1440px] w-full mx-auto min-h-screen">
         
-        <!-- SIDEBAR -->
-        <aside class="side bg-[var(--color-surface)] border-r border-[var(--color-border)] p-5 flex flex-col gap-1.5 sticky top-0 h-screen z-20">
-            <!-- Logo (Klinik Maristella) -->
-            <a href="{{ route('home') }}" class="logo flex items-center gap-2.5 mb-6 no-underline" title="Klinik Maristella">
-                <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-9 w-auto object-contain hidden xl:block" style="max-height: 36px; max-width: 170px;" />
-                <img src="{{ asset('images/maristella-icon.png') }}" alt="Klinik Maristella" class="h-9 w-auto object-contain block xl:hidden" style="max-height: 36px; max-width: 36px;" />
-            </a>
-
-            <!-- Navigation Items -->
-            <nav class="flex flex-col gap-1 w-full" aria-label="Navigasi Utama">
-                <!-- Beranda (Active) -->
-                <button class="nav flex items-center gap-3 p-2.5 rounded-xl text-[var(--color-primary)] bg-[var(--color-primary-tint)] font-semibold relative text-left w-full transition-colors" aria-current="page">
-                    <span class="hidden xl:block absolute -left-5 top-2.5 bottom-2.5 w-[3px] rounded-r bg-[var(--color-primary)]"></span>
-                    <svg class="app-svg-icon text-[var(--color-primary)]"><use href="#icon-home"/></svg>
-                    <span class="hidden xl:inline text-[14px]">Beranda</span>
-                </button>
-
-                <!-- Jadwal -->
-                <a href="{{ route('calendar') }}" class="nav flex items-center gap-3 p-2.5 rounded-xl text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-tint)]/60 text-left w-full transition-colors">
-                    <svg class="app-svg-icon"><use href="#icon-cal"/></svg>
-                    <span class="hidden xl:inline text-[14px]">Jadwal</span>
-                </a>
-
-                <!-- Rekam Medis -->
-                <a href="{{ route('rekam-medis') }}" class="nav flex items-center gap-3 p-2.5 rounded-xl text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-tint)]/60 text-left w-full transition-colors">
-                    <svg class="app-svg-icon"><use href="#icon-doc"/></svg>
-                    <span class="hidden xl:inline text-[14px]">Rekam Medis</span>
-                </a>
-
-                <!-- Pengaturan / Profil -->
-                <a href="{{ route('profile.edit') }}" class="nav flex items-center gap-3 p-2.5 rounded-xl text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-tint)]/60 text-left w-full transition-colors" title="Profil & Pengaturan">
-                    <svg class="app-svg-icon"><use href="#icon-set"/></svg>
-                    <span class="hidden xl:inline text-[14px]">Profil & Pengaturan</span>
-                </a>
-
-                @auth
-                    @if (auth()->user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="nav flex items-center gap-3 p-2.5 rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 text-left w-full transition-colors font-medium">
-                            <svg class="app-svg-icon text-purple-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                            <span class="hidden xl:inline text-[14px]">Portal Admin</span>
-                        </a>
-                    @endif
-                    @if (auth()->user()->isDoctor())
-                        <a href="{{ route('doctor.dashboard') }}" class="nav flex items-center gap-3 p-2.5 rounded-xl text-blue-800 bg-blue-50 hover:bg-blue-100 text-left w-full transition-colors font-medium">
-                            <svg class="app-svg-icon text-[#012D68]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                            <span class="hidden xl:inline text-[14px]">Portal Dokter</span>
-                        </a>
-                    @endif
-
-                    <!-- Logout -->
-                    <form action="{{ route('logout') }}" method="POST" class="w-full">
-                        @csrf
-                        <button type="submit" class="nav flex items-center gap-3 p-2.5 rounded-xl text-red-600 hover:bg-red-50 text-left w-full transition-colors font-medium">
-                            <svg class="app-svg-icon text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                            <span class="hidden xl:inline text-[14px]">Keluar</span>
-                        </button>
-                    </form>
-                @else
-                    <a href="{{ route('login') }}" class="nav flex items-center gap-3 p-2.5 rounded-xl text-[var(--color-primary)] bg-[var(--color-primary-tint)] hover:brightness-105 text-left w-full transition-colors font-semibold">
-                        <svg class="app-svg-icon text-[var(--color-primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                        <span class="hidden xl:inline text-[14px]">Masuk</span>
-                    </a>
-                @endauth
-            </nav>
-        </aside>
+        <!-- SIDEBAR (Seragam lintas portal) -->
+        @include('layouts.portal-sidebar', [
+            'portalRole' => 'patient',
+            'activeNav' => 'home',
+            'compactOnLg' => true,
+            'sidebarUser' => $user,
+        ])
 
         <!-- MAIN CONTENT AREA -->
         <main class="main-content px-8 py-6 min-w-0 flex flex-col gap-6">
@@ -226,7 +168,7 @@
                 </div>
 
                 <!-- Next Appointment Card (Hanya muncul jika ada janji temu aktif: sebelum periksa atau siap bayar) -->
-                <div class="next-appt-card bg-white dark:bg-[#101E35] text-slate-900 dark:text-white rounded-[22px] p-4 w-[385px] max-w-full shadow-md border border-slate-100 dark:border-slate-800 transition-all duration-300 {{ $appointmentMode === 'welcome' ? 'hidden' : '' }}" data-appointment-mode="{{ $appointmentMode }}">
+                <div class="next-appt-card liquid-glass-card text-slate-900 dark:text-white rounded-[22px] p-4 w-[385px] max-w-full transition-all duration-300 {{ $appointmentMode === 'welcome' ? 'hidden' : '' }}" data-appointment-mode="{{ $appointmentMode }}">
 
                     <!-- State 1: SEBELUM PERIKSA (Default / Upcoming) -->
                     <div id="desktop-state-before" class="appointment-state-panel flex flex-col justify-between min-h-[148px] {{ $appointmentMode === 'before' ? '' : 'hidden' }}" data-status="Sebelum Periksa" aria-label="Status Janji Temu: Sebelum Periksa">
@@ -344,17 +286,6 @@
                 </div>
             </div>
 
-            <!-- Quick Symptom Matching Chips (Sesuaikan Dokter Sesuai Keluhan) -->
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-                <span class="text-[11.5px] font-semibold text-slate-600">Keluhan umum:</span>
-                <button type="button" class="quick-keluhan-chip text-[11.5px] px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 font-medium transition-colors" data-keluhan="Nyeri dada atau sesak napas">Nyeri Dada / Sesak</button>
-                <button type="button" class="quick-keluhan-chip text-[11.5px] px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 font-medium transition-colors" data-keluhan="Darah tinggi jantung berdebar cepat lelah">Darah Tinggi / Berdebar</button>
-                <button type="button" class="quick-keluhan-chip text-[11.5px] px-3 py-1.5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 font-medium transition-colors" data-keluhan="Sakit kepala pusing berputar migrain">Pusing / Vertigo / Migrain</button>
-                <button type="button" class="quick-keluhan-chip text-[11.5px] px-3 py-1.5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 font-medium transition-colors" data-keluhan="Kesemutan kebas saraf kejepit susah tidur">Kesemutan / Saraf / Insomnia</button>
-                <button type="button" class="quick-keluhan-chip text-[11.5px] px-3 py-1.5 rounded-full border border-sky-200 bg-sky-50 text-[#012D68] hover:bg-sky-100 font-medium transition-colors" data-keluhan="Nyeri sendi lutut asam urat bengkak">Nyeri Sendi / Lutut / Asam Urat</button>
-                <button type="button" class="quick-keluhan-chip text-[11.5px] px-3 py-1.5 rounded-full border border-sky-200 bg-sky-50 text-[#012D68] hover:bg-sky-100 font-medium transition-colors" data-keluhan="Keseleo cedera sakit pinggang punggung">Keseleo / Sakit Pinggang</button>
-            </div>
-
             <!-- Symptom-to-Doctor Recommendation Banner -->
             <div id="symptom-recommendation-banner" class="hidden mt-2 px-4 py-3 rounded-2xl bg-[#EFF6FF] dark:bg-blue-950/40 border border-[#BFDBFE] dark:border-blue-800 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -382,7 +313,9 @@
                             default => 'bg-blue-50/90 border-b border-blue-100'
                         };
                     @endphp
-                    <div class="doctor-card group {{ $index === 2 ? 'selected' : '' }}" 
+                    <div class="doctor-card cursor-pointer group {{ $index === 2 ? 'selected' : '' }}"
+                            role="button"
+                            tabindex="0"
                             data-id="{{ $doc['id'] }}"
                             data-name="{{ $doc['name'] }}"
                             data-specialty="{{ $doc['specialty'] }}"
@@ -394,29 +327,26 @@
                             data-experience="{{ $doc['experience'] }}"
                             data-patients="{{ $doc['patients'] }}">
                         
-                        <!-- 3D Microscope Icon (Out-of-Bounds Pop-out at Top Right) -->
-                        <div class="absolute -top-7 -right-2 w-16 h-16 sm:w-20 sm:h-20 z-30 pointer-events-none transition-transform duration-300 ease-out group-hover:scale-110 group-hover:-rotate-6 drop-shadow-[0_8px_16px_rgba(0,0,0,0.12)]">
-                            <img src="{{ asset('images/3d/microscope.png') }}" alt="3D Microscope" class="w-full h-full object-contain">
+                        <!-- 3D Microscope Accent -->
+                        <div class="absolute top-2.5 right-2.5 w-9 h-9 sm:w-11 sm:h-11 z-10 pointer-events-none opacity-80 transition-transform duration-300 ease-out group-hover:scale-110">
+                            <img src="{{ asset('images/3d/microscope.png') }}" alt="" aria-hidden="true" class="w-full h-full object-contain">
                         </div>
 
-                        <!-- 3D Stethoscope with Heart (Subtle Depth in Background) -->
-                        <div class="absolute top-12 left-3 w-14 h-14 sm:w-16 sm:h-16 z-0 pointer-events-none opacity-20 -rotate-12 transition-transform duration-500 ease-out group-hover:rotate-0 group-hover:scale-105">
-                            <img src="{{ asset('images/3d/stethoscope.png') }}" alt="3D Stethoscope" class="w-full h-full object-contain">
+                        <!-- 3D Stethoscope Background Accent -->
+                        <div class="absolute top-12 left-3 w-12 h-12 sm:w-14 sm:h-14 z-0 pointer-events-none opacity-15 -rotate-12">
+                            <img src="{{ asset('images/3d/stethoscope.png') }}" alt="" aria-hidden="true" class="w-full h-full object-contain">
                         </div>
 
                         <!-- Top pastel block with dynamic specialty tone -->
-                        <div class="relative w-full h-[180px] {{ $cardBg }} rounded-t-[22px] flex items-end justify-center overflow-visible">
-                            <!-- Doctor Cut-out Photo with Out-of-Bounds Pop-out Effect -->
-                            <div class="relative w-full h-full flex items-end justify-center overflow-visible">
-                                <img src="{{ asset($doc['image']) }}" 
-                                     alt="{{ $doc['name'] }}" 
-                                     onerror="this.src='{{ asset('images/doctors/doctor-1.png') }}'"
-                                     class="relative z-20 h-[126%] w-auto max-w-none object-contain object-bottom -top-6 sm:-top-7 pointer-events-none transition-transform duration-300 ease-out group-hover:scale-108 group-hover:-translate-y-2 drop-shadow-[0_14px_18px_rgba(1,45,104,0.20)]">
-                            </div>
+                        <div class="relative w-full h-[180px] {{ $cardBg }} rounded-t-[22px] flex items-end justify-center overflow-hidden pt-2">
+                            <img src="{{ asset($doc['image']) }}" 
+                                 alt="{{ $doc['name'] }}" 
+                                 onerror="this.src='{{ asset('images/doctors/doctor-1.png') }}'"
+                                 class="relative z-20 h-[96%] w-auto max-w-full object-contain object-bottom pointer-events-none transition-transform duration-300 ease-out group-hover:scale-105">
                         </div>
 
-                        <!-- Bottom content area (solid white background, rounded bottom) -->
-                        <div class="relative z-20 p-4 sm:p-5 flex flex-col flex-1 justify-between bg-white rounded-b-[22px] text-left">
+                        <!-- Bottom content area (frosted glass bottom) -->
+                        <div class="relative z-20 p-4 sm:p-5 flex flex-col flex-1 justify-between bg-white/85 dark:bg-slate-900/80 backdrop-blur-md rounded-b-[22px] text-left border-t border-white/60 dark:border-slate-700/50">
                             <div>
                                 <h3 class="text-lg font-bold text-slate-900 truncate leading-snug">{{ $doc['name'] }}</h3>
                                 <p class="text-sm font-normal text-slate-500 truncate mt-0.5">{{ $doc['specialty'] }}</p>
@@ -432,15 +362,7 @@
         </main>
 
         <!-- RIGHT PANEL (Auto-Matched Doctor & Booking) -->
-        <aside class="panel bg-[var(--color-surface)] border-l border-[var(--color-border)] p-5 sticky top-0 h-screen overflow-y-auto z-20">
-            <!-- Input Keluhan Langsung di Panel Booking -->
-            <div class="mb-3">
-                <label for="panel-keluhan-input" class="block text-[11px] font-bold uppercase tracking-wider text-[#012D68] dark:text-blue-300 mb-1">
-                    Keluhan Anda (Otomatis Sesuaikan Dokter)
-                </label>
-                <input id="panel-keluhan-input" type="text" placeholder="Contoh: dada sesak, pusing vertigo, lutut nyeri, susah tidur..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-[12px] text-slate-900 dark:text-white placeholder-slate-400 focus:bg-white focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
-            </div>
-
+        <aside class="panel liquid-glass border-l border-white/60 dark:border-slate-700/60 p-5 sticky top-0 h-screen overflow-y-auto z-20">
             <!-- Doctor Header -->
             <div class="flex items-center gap-3">
                 <div class="w-[68px] h-[68px] rounded-[16px] bg-blue-50 overflow-hidden flex items-end justify-center flex-shrink-0 shadow-sm border border-blue-100">
@@ -500,12 +422,19 @@
             </div>
 
             <div class="days-container grid grid-cols-7 gap-1.5" id="desktop-days-container">
+                @php
+                    $isFirstDayToday = ($bookingDays[$activeDayIndex ?? 0]['is_today'] ?? false);
+                @endphp
                 @foreach ($bookingDays ?? [] as $index => $day)
                     @php
                         $isDayDisabled = ! empty($day['is_disabled']) || ! empty($day['is_past']);
                         $dayTitle = ! empty($day['is_past'])
                             ? 'Tanggal sudah terlewati'
-                            : (! empty($day['is_too_far']) ? 'Booking hanya tersedia maksimal H-2' : ($day['is_today'] ? 'Hari ini' : $day['full_date']));
+                            : (! empty($day['is_within_lead_gap'])
+                                ? 'Booking per jam minimal 3 hari sebelum kedatangan (H-3)'
+                                : (! empty($day['is_too_far'])
+                                    ? 'Tanggal booking maksimal 14 hari ke depan'
+                                    : ($day['is_today'] ? 'Hari ini (Antrean Klinik)' : $day['full_date'].' (Booking Per Jam)')));
                     @endphp
                     <button type="button"
                         class="day-pill {{ $isDayDisabled ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : ($index === ($activeDayIndex ?? 0) ? 'active' : '') }}"
@@ -513,6 +442,7 @@
                         data-date="{{ $day['date'] }}"
                         data-full-date="{{ $day['full_date'] }}"
                         data-is-past="{{ $day['is_past'] ? '1' : '0' }}"
+                        data-is-within-lead-gap="{{ ! empty($day['is_within_lead_gap']) ? '1' : '0' }}"
                         data-is-too-far="{{ ! empty($day['is_too_far']) ? '1' : '0' }}"
                         data-is-today="{{ $day['is_today'] ? '1' : '0' }}"
                         {{ $isDayDisabled ? 'disabled aria-disabled=true' : '' }}
@@ -523,27 +453,43 @@
                 @endforeach
             </div>
 
-            <!-- Compact Daily Queue Banner & Time Slots Header -->
+            <!-- Compact Daily Queue Banner & Booking Mode Panel -->
             <div class="mt-3 mb-2 px-3 py-2 rounded-xl bg-[#EFF6FF] dark:bg-blue-950/40 border border-[#BFDBFE] dark:border-blue-800/80">
                 <p id="desktop-daily-queue-info" class="text-[11.5px] text-slate-700 dark:text-slate-200 leading-snug">
                     Memuat antrean harian dokter...
                 </p>
             </div>
+
+            <div id="desktop-queue-mode-panel" class="mb-3 p-3.5 rounded-2xl bg-white/75 dark:bg-slate-800/70 backdrop-blur-md border border-white/80 dark:border-slate-700/70 shadow-sm {{ $isFirstDayToday ? '' : 'hidden' }}">
+                <div class="flex items-start gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-[#012D68] text-white flex items-center justify-center flex-shrink-0 text-xs font-bold">Q</span>
+                    <div>
+                        <b class="text-[12px] font-bold text-slate-900 dark:text-white block">Booking Hari Ini: Mengikuti Antrean Klinik</b>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                            Pendaftaran hari ini tidak menggunakan pilihan per jam. Anda langsung masuk ke antrean klinik yang sedang berjalan.
+                        </p>
+                        <p class="text-[10.5px] text-[#012D68] dark:text-blue-300 font-semibold mt-1.5">
+                            Ingin booking per jam? Pilih tanggal minimal 3 hari sebelum kedatangan (H-3).
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="desktop-hourly-mode-panel" class="{{ $isFirstDayToday ? 'hidden' : '' }}">
             <div class="mb-2 flex items-center justify-between">
-                <span class="text-[12px] font-bold text-slate-700 dark:text-slate-300">Estimasi Jam Kedatangan (WIB)</span>
-                <span class="text-[11px] text-slate-400 font-medium">08:00 - 20:00 WIB</span>
+                <span class="text-[12px] font-bold text-slate-700 dark:text-slate-300">Pilih Jam Kedatangan (Booking Per Jam · H-3)</span>
+                <span class="text-[11px] text-slate-400 font-medium">08:00 - 17:00 WIB</span>
             </div>
             <div class="slot-filter-chips flex flex-wrap items-center gap-1.5 mb-2.5" id="desktop-slot-filters">
                 <button type="button" class="slot-filter-chip active text-[11px] px-2.5 py-1 rounded-lg border border-[#012D68] bg-[#012D68] text-white font-semibold transition-all whitespace-nowrap" data-period="all">Semua</button>
                 <button type="button" class="slot-filter-chip text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="morning">Pagi (08:00 - 11:00)</button>
                 <button type="button" class="slot-filter-chip text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="afternoon">Siang (12:00 - 15:00)</button>
-                <button type="button" class="slot-filter-chip text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="evening">Sore &amp; Malam (16:00 - 20:00)</button>
+                <button type="button" class="slot-filter-chip text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="evening">Sore (16:00 - 17:00)</button>
             </div>
 
             <!-- Time Slots -->
             <div class="slots-container grid grid-cols-3 gap-2 pr-0.5" id="desktop-slots-container">
                 @php
-                    $isFirstDayToday = ($bookingDays[$activeDayIndex ?? 0]['is_today'] ?? false);
                     $firstActiveSlotFound = false;
                 @endphp
                 @foreach ($timeSlots ?? [] as $slot)
@@ -568,6 +514,7 @@
                         {{ $slot['time'] }}
                     </button>
                 @endforeach
+            </div>
             </div>
 
             <!-- CTA Button -->
@@ -788,10 +735,9 @@
             <!-- Direct Booking Trigger Based on Complaint -->
             <div class="p-3.5 rounded-2xl bg-[#EFF6FF] dark:bg-blue-950/40 border border-[#BFDBFE] dark:border-blue-800 space-y-2.5 mb-4">
                 <div class="flex items-center justify-between gap-2">
-                    <b class="text-[13px] text-[#012D68] dark:text-blue-300">Daftar Konsultasi Sesuai Keluhan</b>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#012D68] border border-blue-200">Otomatis</span>
+                    <b class="text-[13px] text-[#012D68] dark:text-blue-300">Daftar Konsultasi Dokter</b>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#012D68] border border-blue-200">Cepat</span>
                 </div>
-                <input id="mobile-panel-keluhan-input" type="text" placeholder="Ketik keluhan: nyeri dada, pusing, nyeri sendi..." class="w-full px-3 py-2 rounded-xl border border-blue-200 bg-white text-[12.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-[#012D68]">
                 <button type="button" class="btn-book-session w-full h-10 rounded-xl bg-[#012D68] text-white font-bold text-[13px] shadow-xs">
                     Buat Janji Temu Sekarang
                 </button>
@@ -814,6 +760,8 @@
                         };
                     @endphp
                     <div class="doctor-card flex-none w-[155px] cursor-pointer group {{ $index === 2 ? 'selected' : '' }}"
+                            role="button"
+                            tabindex="0"
                          data-id="{{ $doc['id'] }}"
                          data-name="{{ $doc['name'] }}"
                          data-specialty="{{ $doc['specialty'] }}"
@@ -825,16 +773,14 @@
                          data-experience="{{ $doc['experience'] }}"
                          data-patients="{{ $doc['patients'] }}">
                         
-                        <!-- 3D Microscope Icon (Out-of-bounds top right) -->
-                        <div class="absolute -top-5 -right-1.5 w-12 h-12 z-30 pointer-events-none drop-shadow-sm">
-                            <img src="{{ asset('images/3d/microscope.png') }}" alt="3D Microscope" class="w-full h-full object-contain">
+                        <!-- 3D Microscope Accent -->
+                        <div class="absolute top-2 right-2 w-7 h-7 z-10 pointer-events-none opacity-80">
+                            <img src="{{ asset('images/3d/microscope.png') }}" alt="" aria-hidden="true" class="w-full h-full object-contain">
                         </div>
 
-                        <!-- Top pastel block (rounded top, dynamic specialty pastel) -->
-                        <div class="relative w-full h-[135px] {{ $mCardBg }} rounded-t-[22px] flex items-end justify-center overflow-visible">
-                            <div class="relative w-full h-full flex items-end justify-center overflow-visible">
-                                <img src="{{ asset($doc['image']) }}" alt="{{ $doc['name'] }}" onerror="this.src='{{ asset('images/doctors/doctor-1.png') }}'" class="relative z-20 h-[122%] w-auto max-w-none object-contain object-bottom -top-4 pointer-events-none drop-shadow-[0_8px_12px_rgba(1,45,104,0.18)]">
-                            </div>
+                        <!-- Top pastel block -->
+                        <div class="relative w-full h-[135px] {{ $mCardBg }} rounded-t-[22px] flex items-end justify-center overflow-hidden pt-2">
+                            <img src="{{ asset($doc['image']) }}" alt="{{ $doc['name'] }}" onerror="this.src='{{ asset('images/doctors/doctor-1.png') }}'" class="relative z-20 h-[94%] w-auto max-w-full object-contain object-bottom pointer-events-none">
                         </div>
 
                         <!-- Bottom content area -->
@@ -855,9 +801,12 @@
             <button class="active" aria-label="Beranda">
                 <svg class="app-svg-icon w-5 h-5"><use href="#icon-home"/></svg>
             </button>
-            <button aria-label="Pengaturan" onclick="window.showToast('Tab Pengaturan...')">
+            <a href="{{ route('rekam-medis') }}" aria-label="Rekam Medis" class="grid place-items-center w-11 h-11 rounded-full text-[var(--color-text-secondary)] hover:text-[#012D68] hover:bg-[#EFF6FF] transition-all">
+                <svg class="app-svg-icon w-5 h-5"><use href="#icon-doc"/></svg>
+            </a>
+            <a href="{{ route('profile.edit') }}" aria-label="Profil" class="grid place-items-center w-11 h-11 rounded-full text-[var(--color-text-secondary)] hover:text-[#012D68] hover:bg-[#EFF6FF] transition-all">
                 <svg class="app-svg-icon w-5 h-5"><use href="#icon-set"/></svg>
-            </button>
+            </a>
         </nav>
 
         <!-- Mobile Doctor Detail & Booking Bottom Sheet Modal -->
@@ -926,12 +875,19 @@
             </div>
 
             <div class="days-container grid grid-cols-7 gap-1" id="mobile-days-container">
+                @php
+                    $isFirstDayTodayMobile = ($bookingDays[$activeDayIndex ?? 0]['is_today'] ?? false);
+                @endphp
                 @foreach ($bookingDays ?? [] as $index => $day)
                     @php
                         $isDayDisabled = ! empty($day['is_disabled']) || ! empty($day['is_past']);
                         $dayTitle = ! empty($day['is_past'])
                             ? 'Tanggal sudah terlewati'
-                            : (! empty($day['is_too_far']) ? 'Booking hanya tersedia maksimal H-2' : ($day['is_today'] ? 'Hari ini' : $day['full_date']));
+                            : (! empty($day['is_within_lead_gap'])
+                                ? 'Booking per jam minimal 3 hari sebelum kedatangan (H-3)'
+                                : (! empty($day['is_too_far'])
+                                    ? 'Tanggal booking maksimal 14 hari ke depan'
+                                    : ($day['is_today'] ? 'Hari ini (Antrean Klinik)' : $day['full_date'].' (Booking Per Jam)')));
                     @endphp
                     <button type="button"
                         class="day-pill text-[10px] py-1 {{ $isDayDisabled ? 'disabled opacity-40 cursor-not-allowed pointer-events-none' : ($index === ($activeDayIndex ?? 0) ? 'active' : '') }}"
@@ -939,6 +895,7 @@
                         data-date="{{ $day['date'] }}"
                         data-full-date="{{ $day['full_date'] }}"
                         data-is-past="{{ $day['is_past'] ? '1' : '0' }}"
+                        data-is-within-lead-gap="{{ ! empty($day['is_within_lead_gap']) ? '1' : '0' }}"
                         data-is-too-far="{{ ! empty($day['is_too_far']) ? '1' : '0' }}"
                         data-is-today="{{ $day['is_today'] ? '1' : '0' }}"
                         {{ $isDayDisabled ? 'disabled aria-disabled=true' : '' }}
@@ -955,20 +912,28 @@
                     Memuat antrean harian...
                 </p>
             </div>
+
+            <div id="mobile-queue-mode-panel" class="mb-3 p-3 rounded-2xl bg-white/75 dark:bg-slate-800/70 backdrop-blur-md border border-white/80 dark:border-slate-700/70 shadow-sm {{ $isFirstDayTodayMobile ? '' : 'hidden' }}">
+                <b class="text-[11.5px] font-bold text-slate-900 dark:text-white block">Booking Hari Ini: Mengikuti Antrean Klinik</b>
+                <p class="text-[10.5px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                    Tidak memilih jam. Anda langsung masuk antrean klinik hari ini. Booking per jam minimal H-3 (3 hari sebelum datang).
+                </p>
+            </div>
+
+            <div id="mobile-hourly-mode-panel" class="{{ $isFirstDayTodayMobile ? 'hidden' : '' }}">
             <div class="mb-1.5 flex items-center justify-between">
-                <span class="text-[11.5px] font-bold text-slate-700 dark:text-slate-300">Estimasi Jam Kedatangan (WIB)</span>
-                <span class="text-[10.5px] text-slate-400 font-medium">08:00 - 20:00 WIB</span>
+                <span class="text-[11.5px] font-bold text-slate-700 dark:text-slate-300">Pilih Jam Kedatangan (Per Jam · H-3)</span>
+                <span class="text-[10.5px] text-slate-400 font-medium">08:00 - 17:00 WIB</span>
             </div>
             <div class="slot-filter-chips flex items-center gap-1.5 mb-2 overflow-x-auto pb-0.5 no-scrollbar" id="mobile-slot-filters">
                 <button type="button" class="slot-filter-chip active text-[10px] px-2 py-0.5 rounded-lg border border-[#012D68] bg-[#012D68] text-white font-semibold transition-all whitespace-nowrap" data-period="all">Semua</button>
                 <button type="button" class="slot-filter-chip text-[10px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="morning">Pagi (08:00 - 11:00)</button>
                 <button type="button" class="slot-filter-chip text-[10px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="afternoon">Siang (12:00 - 15:00)</button>
-                <button type="button" class="slot-filter-chip text-[10px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="evening">Sore &amp; Malam (16:00 - 20:00)</button>
+                <button type="button" class="slot-filter-chip text-[10px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:border-slate-300 transition-all whitespace-nowrap" data-period="evening">Sore (16:00 - 17:00)</button>
             </div>
 
             <div class="slots-container grid grid-cols-3 gap-1.5 max-h-[190px] overflow-y-auto pr-0.5" id="mobile-slots-container">
                 @php
-                    $isFirstDayToday = ($bookingDays[$activeDayIndex ?? 0]['is_today'] ?? false);
                     $firstActiveSlotFoundMobile = false;
                 @endphp
                 @foreach ($timeSlots ?? [] as $slot)
@@ -994,6 +959,7 @@
                     </button>
                 @endforeach
             </div>
+            </div>
 
             <!-- CTA Button -->
             <button class="btn-book-session w-full h-11 rounded-[14px] bg-[var(--color-primary)] text-white font-semibold text-[14px] mt-5 shadow-md">
@@ -1005,21 +971,21 @@
     <!-- ========================================== -->
     <!-- 3. BOOKING REGISTRATION MODAL              -->
     <!-- ========================================== -->
-    <div id="booking-modal-backdrop" class="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-200 flex items-center justify-center p-4">
-        <div id="booking-modal" class="modal-dialog bg-white dark:bg-[#101E35] w-full max-w-lg rounded-[24px] shadow-2xl border border-slate-100 dark:border-slate-800 flex flex-col max-h-[92vh] overflow-hidden transform scale-95 transition-all duration-200" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="booking-modal-backdrop" class="modal-backdrop fixed inset-0 bg-slate-900/35 backdrop-blur-md z-50 hidden opacity-0 transition-opacity duration-200 flex items-center justify-center p-4">
+        <div id="booking-modal" class="modal-dialog liquid-glass-modal w-full max-w-2xl rounded-[28px] flex flex-col max-h-[92vh] overflow-hidden transform scale-95 transition-all duration-200" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             
             <!-- Modal Header -->
-            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#101E35] sticky top-0 z-10">
+            <div class="px-6 py-4 border-b border-white/60 dark:border-slate-700/60 flex items-center justify-between bg-white/55 dark:bg-slate-900/55 backdrop-blur-md sticky top-0 z-10">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#012D68] dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-white/85 dark:bg-blue-950/60 text-[#012D68] dark:text-blue-300 border border-white/90 dark:border-blue-800/60 shadow-xs flex items-center justify-center flex-shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     </div>
                     <div>
                         <h3 id="modal-title" class="text-[17px] font-bold text-slate-900 dark:text-white leading-tight">Pendaftaran Sesi Konsultasi</h3>
-                        <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Lengkapi keluhan dan detail kesehatan Anda sebelum sesi dimulai</p>
+                        <p class="text-[12px] text-slate-600 dark:text-slate-300 mt-0.5">Lengkapi keluhan dan detail kesehatan Anda sebelum sesi dimulai</p>
                     </div>
                 </div>
-                <button type="button" id="btn-close-modal" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-300 flex items-center justify-center transition-colors" aria-label="Tutup formulir">
+                <button type="button" id="btn-close-modal" class="w-10 h-10 rounded-full bg-white/70 dark:bg-slate-800/70 border border-white/80 dark:border-slate-700 text-slate-500 hover:text-slate-800 hover:bg-white dark:hover:bg-slate-800 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer" aria-label="Tutup formulir">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -1028,34 +994,34 @@
             <div class="p-6 overflow-y-auto space-y-5 text-slate-800 dark:text-slate-200">
                 
                 <!-- Auto-Matched Doctor & Schedule Summary Pill -->
-                <div class="p-3.5 rounded-2xl bg-[#EFF6FF] dark:bg-slate-800/60 border border-[#BFDBFE] dark:border-slate-700/80 space-y-2.5">
+                <div class="p-4 rounded-2xl bg-sky-50/75 dark:bg-slate-800/65 backdrop-blur-md border border-white/85 dark:border-slate-700/80 shadow-xs space-y-3">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-12 h-12 rounded-xl bg-white overflow-hidden flex items-center justify-center flex-shrink-0 border border-blue-200">
+                            <div class="w-12 h-12 rounded-xl bg-white/90 overflow-hidden flex items-center justify-center flex-shrink-0 border border-white shadow-xs">
                                 <img id="modal-doc-img" src="{{ asset('images/doctors/doctor-2.png') }}" alt="Dokter" class="w-full h-full object-cover object-top">
                                 <span id="modal-doc-initials" class="hidden font-bold text-blue-900 text-sm">AK</span>
                             </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <b id="modal-doc-name" class="text-[14px] text-slate-900 dark:text-white font-bold truncate">Dr. Anaya Kapoor</b>
-                                    <span id="modal-auto-match-badge" class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">Disesuaikan Keluhan</span>
+                                    <span id="modal-auto-match-badge" class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-200/80 whitespace-nowrap">Disesuaikan Keluhan</span>
                                 </div>
-                                <span id="modal-doc-specialty" class="text-[12px] text-slate-600 dark:text-slate-400 block truncate">Neurologist</span>
-                                <div class="flex items-center gap-2 mt-1 text-[11.5px] font-medium text-[#012D68] dark:text-blue-300">
+                                <span id="modal-doc-specialty" class="text-[12px] text-slate-600 dark:text-slate-300 block truncate">Neurologist</span>
+                                <div class="flex items-center gap-2 mt-1 text-[11.5px] font-semibold text-[#012D68] dark:text-blue-300">
                                     <span class="inline-flex items-center gap-1">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                        <span id="modal-doc-schedule">{{ ($bookingDays[$activeDayIndex ?? 0]['name'] ?? 'Hari Ini').' '.($bookingDays[$activeDayIndex ?? 0]['date'] ?? '') }} · 13:00 WIB</span>
+                                        <span id="modal-doc-schedule">{{ ($bookingDays[$activeDayIndex ?? 0]['name'] ?? 'Hari Ini').' '.($bookingDays[$activeDayIndex ?? 0]['date'] ?? '') }} · {{ ($bookingDays[$activeDayIndex ?? 0]['is_today'] ?? true) ? 'Antrean Klinik' : '13:00 WIB' }}</span>
                                     </span>
                                 </div>
                             </div>
                         </div>
                         <div class="text-right flex-shrink-0">
-                            <small class="text-[11px] text-slate-500 block">Biaya Pemeriksaan</small>
-                            <span class="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Ditentukan Dokter</span>
+                            <small class="text-[11px] text-slate-500 dark:text-slate-400 block">Biaya Pemeriksaan</small>
+                            <span class="text-[12px] font-bold text-slate-800 dark:text-slate-200">Ditentukan Dokter</span>
                         </div>
                     </div>
-                    <div class="px-3 py-2 rounded-xl bg-white dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800 text-[11px] text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
-                        <span id="modal-daily-queue-info">Antrean Harian</span>
+                    <div class="px-3.5 py-2 rounded-xl bg-white/80 dark:bg-blue-950/50 border border-white/90 dark:border-blue-800/70 text-[11.5px] text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
+                        <span id="modal-daily-queue-info" class="leading-snug">Antrean Harian</span>
                     </div>
                 </div>
 
@@ -1063,42 +1029,42 @@
                 <form id="booking-intake-form" onsubmit="return false;" class="space-y-4">
                     
                     <!-- Patient Name & Phone -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
-                            <label for="reg-patient-name" class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            <label for="reg-patient-name" class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                 Nama Pasien <span class="text-rose-500">*</span>
                             </label>
-                            <input type="text" id="reg-patient-name" value="{{ $user['name'] }}" required placeholder="Nama lengkap pasien" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[13px] focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                            <input type="text" id="reg-patient-name" value="{{ $user['name'] }}" required placeholder="Nama lengkap pasien" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white/80 dark:bg-slate-900/75 text-slate-900 dark:text-white text-[13px] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all">
                         </div>
                         <div>
-                            <label for="reg-patient-phone" class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            <label for="reg-patient-phone" class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                 No. WhatsApp / HP <span class="text-rose-500">*</span>
                             </label>
-                            <input type="tel" id="reg-patient-phone" value="0812-9988-7766" required placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[13px] focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                            <input type="tel" id="reg-patient-phone" value="0812-9988-7766" required placeholder="Contoh: 081234567890" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white/80 dark:bg-slate-900/75 text-slate-900 dark:text-white text-[13px] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all">
                         </div>
                     </div>
 
                     <!-- Symptoms / Gejala (Wajib) -->
                     <div>
-                        <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center justify-between mb-1.5">
                             <label for="reg-symptoms" class="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300">
                                 Gejala / Keluhan Utama <span class="text-rose-500">*</span>
                             </label>
-                            <span class="text-[11px] text-slate-400">Pilih cepat atau ketik manual</span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400">Pilih cepat atau ketik manual</span>
                         </div>
 
                         <!-- Quick Symptom Tags -->
-                        <div class="flex flex-wrap gap-1.5 mb-2" id="quick-symptoms-chips">
-                            <button type="button" class="symptom-chip text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-slate-300 transition-colors" data-symptom="Sakit kepala berdenyut">+ Sakit Kepala</button>
-                            <button type="button" class="symptom-chip text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-slate-300 transition-colors" data-symptom="Demam tinggi">+ Demam</button>
-                            <button type="button" class="symptom-chip text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-slate-300 transition-colors" data-symptom="Pusing & mual">+ Pusing / Vertigo</button>
-                            <button type="button" class="symptom-chip text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-slate-300 transition-colors" data-symptom="Nyeri persendian & kaku">+ Nyeri Sendi</button>
-                            <button type="button" class="symptom-chip text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-slate-300 transition-colors" data-symptom="Sesak napas ringan">+ Sesak Napas</button>
-                            <button type="button" class="symptom-chip text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50 dark:hover:bg-blue-950/40 text-slate-600 dark:text-slate-300 transition-colors" data-symptom="Nyeri dada sebelah kiri">+ Nyeri Dada</button>
+                        <div class="flex flex-wrap gap-1.5 mb-2.5" id="quick-symptoms-chips">
+                            <button type="button" class="symptom-chip text-[11.5px] font-medium px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50/80 dark:hover:bg-blue-950/40 text-slate-700 dark:text-slate-200 transition-all cursor-pointer" data-symptom="Sakit kepala berdenyut">+ Sakit Kepala</button>
+                            <button type="button" class="symptom-chip text-[11.5px] font-medium px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50/80 dark:hover:bg-blue-950/40 text-slate-700 dark:text-slate-200 transition-all cursor-pointer" data-symptom="Demam tinggi">+ Demam</button>
+                            <button type="button" class="symptom-chip text-[11.5px] font-medium px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50/80 dark:hover:bg-blue-950/40 text-slate-700 dark:text-slate-200 transition-all cursor-pointer" data-symptom="Pusing & mual">+ Pusing / Vertigo</button>
+                            <button type="button" class="symptom-chip text-[11.5px] font-medium px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50/80 dark:hover:bg-blue-950/40 text-slate-700 dark:text-slate-200 transition-all cursor-pointer" data-symptom="Nyeri persendian & kaku">+ Nyeri Sendi</button>
+                            <button type="button" class="symptom-chip text-[11.5px] font-medium px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50/80 dark:hover:bg-blue-950/40 text-slate-700 dark:text-slate-200 transition-all cursor-pointer" data-symptom="Sesak napas ringan">+ Sesak Napas</button>
+                            <button type="button" class="symptom-chip text-[11.5px] font-medium px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 hover:border-[#012D68] hover:bg-blue-50/80 dark:hover:bg-blue-950/40 text-slate-700 dark:text-slate-200 transition-all cursor-pointer" data-symptom="Nyeri dada sebelah kiri">+ Nyeri Dada</button>
                         </div>
 
-                        <textarea id="reg-symptoms" rows="3" required placeholder="Jelaskan keluhan Anda — dokter akan disesuaikan otomatis..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[13px] focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all resize-none"></textarea>
-                        <p id="symptoms-error" class="hidden text-rose-500 text-[11.5px] mt-1 font-medium">Mohon tuliskan gejala atau keluhan yang dirasakan.</p>
+                        <textarea id="reg-symptoms" rows="3" required placeholder="Jelaskan keluhan Anda — dokter akan disesuaikan otomatis..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white/80 dark:bg-slate-900/75 text-slate-900 dark:text-white text-[13px] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all resize-none"></textarea>
+                        <p id="symptoms-error" class="hidden text-rose-600 text-[11.5px] mt-1 font-medium">Mohon tuliskan gejala atau keluhan yang dirasakan.</p>
                     </div>
 
                     <!-- Duration (Sudah Berapa Lama) (Wajib) -->
@@ -1106,22 +1072,22 @@
                         <label class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                             Sudah Berapa Lama Dirasakan? <span class="text-rose-500">*</span>
                         </label>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="duration-selector">
-                            <button type="button" class="duration-pill py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-[12px] font-medium text-slate-700 dark:text-slate-300 hover:border-[#012D68] transition-all" data-duration="< 24 Jam">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="duration-selector">
+                            <button type="button" class="duration-pill min-h-[48px] py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800/75 border border-slate-200/90 dark:border-slate-700 text-center text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#012D68] transition-all cursor-pointer" data-duration="< 24 Jam">
                                 &lt; 24 Jam
-                                <small class="block text-[10px] text-slate-400 font-normal">Baru muncul</small>
+                                <small class="block text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">Baru muncul</small>
                             </button>
-                            <button type="button" class="duration-pill active py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-[12px] font-medium text-slate-700 dark:text-slate-300 hover:border-[#012D68] transition-all" data-duration="1 - 3 Hari">
+                            <button type="button" class="duration-pill active min-h-[48px] py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800/75 border border-slate-200/90 dark:border-slate-700 text-center text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#012D68] transition-all cursor-pointer" data-duration="1 - 3 Hari">
                                 1 - 3 Hari
-                                <small class="block text-[10px] text-slate-400 font-normal">Beberapa hari</small>
+                                <small class="block text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">Beberapa hari</small>
                             </button>
-                            <button type="button" class="duration-pill py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-[12px] font-medium text-slate-700 dark:text-slate-300 hover:border-[#012D68] transition-all" data-duration="1 - 2 Minggu">
+                            <button type="button" class="duration-pill min-h-[48px] py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800/75 border border-slate-200/90 dark:border-slate-700 text-center text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#012D68] transition-all cursor-pointer" data-duration="1 - 2 Minggu">
                                 1 - 2 Minggu
-                                <small class="block text-[10px] text-slate-400 font-normal">Subakut</small>
+                                <small class="block text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">Subakut</small>
                             </button>
-                            <button type="button" class="duration-pill py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-[12px] font-medium text-slate-700 dark:text-slate-300 hover:border-[#012D68] transition-all" data-duration="> 1 Bulan">
+                            <button type="button" class="duration-pill min-h-[48px] py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800/75 border border-slate-200/90 dark:border-slate-700 text-center text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#012D68] transition-all cursor-pointer" data-duration="> 1 Bulan">
                                 &gt; 1 Bulan
-                                <small class="block text-[10px] text-slate-400 font-normal">Kronis / Menahun</small>
+                                <small class="block text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">Kronis / Menahun</small>
                             </button>
                         </div>
                         <input type="hidden" id="reg-duration" value="1 - 3 Hari">
@@ -1132,18 +1098,18 @@
                         <label class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                             Tingkat Keparahan / Skala Gangguan
                         </label>
-                        <div class="grid grid-cols-3 gap-2" id="severity-selector">
-                            <button type="button" class="severity-pill py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-[12px] font-medium text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-all" data-severity="Ringan">
+                        <div class="grid grid-cols-3 gap-2.5" id="severity-selector">
+                            <button type="button" class="severity-pill min-h-[48px] py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800/75 border border-slate-200/90 dark:border-slate-700 text-center text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 transition-all cursor-pointer" data-severity="Ringan">
                                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span> Ringan
-                                <small class="block text-[10px] text-slate-400 font-normal">Bisa beraktivitas</small>
+                                <small class="block text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">Bisa beraktivitas</small>
                             </button>
-                            <button type="button" class="severity-pill active py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-[12px] font-medium text-slate-700 dark:text-slate-300 hover:border-amber-500 transition-all" data-severity="Sedang">
+                            <button type="button" class="severity-pill active min-h-[48px] py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800/75 border border-slate-200/90 dark:border-slate-700 text-center text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-500 transition-all cursor-pointer" data-severity="Sedang">
                                 <span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1"></span> Sedang
-                                <small class="block text-[10px] text-slate-400 font-normal">Terganggu</small>
+                                <small class="block text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">Terganggu</small>
                             </button>
-                            <button type="button" class="severity-pill py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-[12px] font-medium text-slate-700 dark:text-slate-300 hover:border-rose-500 transition-all" data-severity="Berat">
+                            <button type="button" class="severity-pill min-h-[48px] py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800/75 border border-slate-200/90 dark:border-slate-700 text-center text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:border-rose-500 transition-all cursor-pointer" data-severity="Berat">
                                 <span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span> Berat
-                                <small class="block text-[10px] text-slate-400 font-normal">Butuh segera</small>
+                                <small class="block text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">Butuh segera</small>
                             </button>
                         </div>
                         <input type="hidden" id="reg-severity" value="Sedang">
@@ -1151,21 +1117,21 @@
 
                     <!-- Additional Notes / Allergies (Optional) -->
                     <div>
-                        <label for="reg-notes" class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Riwayat Alergi / Catatan Tambahan <span class="text-slate-400 text-[11px] font-normal">(Opsional)</span>
+                        <label for="reg-notes" class="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Riwayat Alergi / Catatan Tambahan <span class="text-slate-500 dark:text-slate-400 text-[11px] font-normal">(Opsional)</span>
                         </label>
-                        <input type="text" id="reg-notes" placeholder="Contoh: Alergi obat penisilin, riwayat asam lambung..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[13px] focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                        <input type="text" id="reg-notes" placeholder="Contoh: Alergi obat penisilin, riwayat asam lambung..." class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white/80 dark:bg-slate-900/75 text-slate-900 dark:text-white text-[13px] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all">
                     </div>
                 </form>
 
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3 sticky bottom-0">
-                <button type="button" id="btn-cancel-booking" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-[13px] transition-colors">
+            <div class="px-6 py-4 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border-t border-white/60 dark:border-slate-700/60 flex items-center justify-end gap-3 sticky bottom-0">
+                <button type="button" id="btn-cancel-booking" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 font-semibold text-[13px] transition-all cursor-pointer">
                     Batal
                 </button>
-                <button type="button" id="btn-confirm-booking" class="px-6 py-2.5 rounded-xl bg-[#012D68] hover:bg-[#023E8A] active:bg-[#001F4D] text-white font-bold text-[13.5px] transition-all shadow-md flex items-center gap-2">
+                <button type="button" id="btn-confirm-booking" class="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#012D68] hover:bg-[#023E8A] active:bg-[#001F4D] text-white font-bold text-[13.5px] transition-all shadow-md flex items-center gap-2 cursor-pointer">
                     <span>Konfirmasi Pemesanan</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </button>

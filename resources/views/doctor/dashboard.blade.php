@@ -35,174 +35,179 @@
       font-family: "Plus Jakarta Sans", "Inter", sans-serif;
       color: var(--color-text-main);
     }
+
+    .doc-sidebar-link.active {
+      background: #EFF6FF;
+      color: #012D68;
+      font-weight: 700;
+    }
+    .doc-sidebar-link.active svg {
+      color: #012D68;
+    }
+    .doc-sidebar-link.active .doc-active-bar {
+      display: block;
+    }
+    .doc-mobile-header {
+      display: block;
+    }
+    @media (min-width: 961px) {
+      .doc-mobile-header {
+        display: none;
+      }
+    }
   </style>
 </head>
 
-<body class="min-h-screen flex flex-col bg-slate-50 antialiased">
+@php
+  $activeDocMenu = in_array(request('menu'), ['exam', 'patients', 'schedule', 'leave', 'stats'], true) ? request('menu') : 'exam';
+@endphp
 
-  <!-- ================= TOPBAR DOKTER ================= -->
-  <header class="bg-[#012D68] text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+<body class="min-h-screen bg-slate-50 antialiased">
+  <div class="max-w-[1440px] mx-auto min-h-screen flex bg-slate-50">
 
-      <!-- Brand & Doctor Badge -->
-      <div class="flex items-center gap-3">
-        <a href="{{ route('doctor.dashboard') }}" class="flex items-center gap-2" title="Klinik Maristella">
-          <img
-            src="{{ asset('images/maristella-logo-white.png') }}"
-            alt="Klinik Maristella"
-            class="h-6 w-auto object-contain"
-            style="max-height: 24px; max-width: 140px;"
-          />
-        </a>
+    <!-- ================= SIDEBAR PORTAL DOKTER (SERAGAM LINTAS PORTAL) ================= -->
+    @include('layouts.portal-sidebar', [
+        'portalRole' => 'doctor',
+        'activeNav' => $activeDocMenu,
+        'spaDoctor' => true,
+        'sidebarUser' => [
+            'name' => $doctor['name'] ?? 'Dokter',
+            'initials' => $doctor['initials'] ?? 'DR',
+            'avatar_url' => !empty($doctor['image']) ? asset($doctor['image']) : '',
+            'is_logged_in' => true,
+            'is_doctor' => true,
+        ],
+        'doctorMeta' => [
+            'specialty' => $doctor['specialty'] ?? 'Dokter Spesialis',
+            'waiting' => $stats['waiting'] ?? 0,
+            'patients' => count($doctorPatients ?? []),
+            'upcoming' => count($upcomingBookings ?? []),
+            'leaves' => count($doctorLeaves ?? []),
+        ],
+    ])
 
-        <div class="h-5 w-px bg-blue-400/40 hidden sm:block"></div>
+    <!-- ================= KONTEN UTAMA PORTAL DOKTER ================= -->
+    <div class="flex-1 flex flex-col min-w-0">
 
-        <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-900/60 border border-blue-400/30 text-blue-100 text-xs font-semibold">
-          Hi, {{ $doctor['name'] }}
-        </span>
-      </div>
-
-      <!-- Navigation & Action Controls -->
-      <div class="flex items-center gap-3">
-
-        <!-- Doctor Profile Pill -->
-        <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 transition-all no-underline" title="Kelola Profil Saya">
-          <div class="w-9 h-9 rounded-full bg-blue-50 text-[#012D68] overflow-hidden flex items-center justify-center font-bold text-xs ring-2 ring-white/50 shrink-0">
-            @if(!empty($doctor['image']))
-              <img src="{{ asset($doctor['image']) }}" alt="{{ $doctor['name'] }}" class="w-full h-full object-cover object-top">
-            @else
-              {{ $doctor['initials'] }}
-            @endif
-          </div>
-
-          <div class="hidden lg:block leading-tight text-left pr-1">
-            <b class="block text-xs font-bold text-white">{{ $doctor['name'] }}</b>
-            <small class="block text-[10.5px] text-blue-200">{{ $doctor['specialty'] }}</small>
-          </div>
-        </a>
-
-        <!-- Logout Form -->
-        <form action="{{ route('logout') }}" method="POST" class="inline">
-          @csrf
-          <button type="submit" class="p-2 rounded-lg text-blue-200 hover:text-rose-300 hover:bg-white/10 transition-colors" title="Keluar">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-            </svg>
-          </button>
-        </form>
-      </div>
-    </div>
-  </header>
-
-  <!-- Flash Messages -->
-  @if(session('success'))
-    <div class="bg-emerald-600 text-white px-4 py-2.5 text-center text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-      </svg>
-      <span>{{ session('success') }}</span>
-    </div>
-
-    <script>
-      try {
-        localStorage.setItem('klinik_doctor_examination_completed', Date.now().toString());
-      } catch (e) {}
-    </script>
-  @endif
-
-  @if($errors->any())
-    <div class="bg-rose-600 text-white px-4 py-2.5 text-center text-xs font-semibold shadow-sm">
-      @foreach($errors->all() as $err)
-        <div>{{ $err }}</div>
-      @endforeach
-    </div>
-  @endif
-
-  <!-- ================= MAIN DOCTOR WORKSPACE ================= -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-1">
-
-    <!-- Doctor Summary Banner -->
-    <div class="bg-white rounded-2xl p-5 mb-6 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-
-      <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#012D68]">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-          </svg>
-        </div>
-
-        <div>
-          <h1 class="text-lg font-bold text-slate-900 leading-tight">Jadwal Praktik &amp; Antrean Poliklinik</h1>
-          <p class="text-xs text-slate-500 mt-0.5">
-            {{ now()->isoFormat('dddd, D MMMM Y') }} · {{ $doctor['hospital'] }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Quick Metrics Counters -->
-      <div class="flex items-center gap-2 sm:gap-4 flex-wrap">
-
-        <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
-          <small class="text-[10.5px] text-slate-400 font-semibold block uppercase">Total</small>
-          <b class="text-base font-bold text-slate-900">{{ $stats['total'] }}</b>
-        </div>
-
-        <div class="bg-amber-50 border border-amber-200/80 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
-          <small class="text-[10.5px] text-amber-600 font-semibold block uppercase">Menunggu</small>
-          <b class="text-base font-bold text-amber-700">{{ $stats['waiting'] }}</b>
-        </div>
-
-        <div class="bg-blue-50 border border-blue-200/80 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
-          <small class="text-[10.5px] text-blue-600 font-semibold block uppercase">Diperiksa</small>
-          <b class="text-base font-bold text-[#012D68]">{{ $stats['in_progress'] }}</b>
-        </div>
-
-        <div class="bg-emerald-50 border border-emerald-200/80 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
-          <small class="text-[10.5px] text-emerald-600 font-semibold block uppercase">Selesai</small>
-          <b class="text-base font-bold text-emerald-700">{{ $stats['completed'] }}</b>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- 2-Column Split Layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- ============================================================ -->
-      <!-- USE CASE 1: LIHAT ANTREAN HARIAN -->
-      <!-- ============================================================ -->
-      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs sticky top-20">
-
-        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+      <!-- Mobile Header + Quick Switch -->
+      <header class="doc-mobile-header bg-[#012D68] text-white sticky top-0 z-30 shadow-md px-4 py-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <a href="{{ route('doctor.dashboard') }}" class="flex items-center gap-2 shrink-0">
+            <img src="{{ asset('images/maristella-logo-white.png') }}" alt="Klinik Maristella" class="h-6 w-auto object-contain" />
+          </a>
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#012D68]"></span>
-            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">Antrean Harian Pasien</h2>
+            <a href="{{ route('profile.edit') }}" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-white no-underline">Profil</a>
+            <form action="{{ route('logout') }}" method="POST" class="inline">
+              @csrf
+              <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 text-[11px] font-semibold text-white cursor-pointer">Keluar</button>
+            </form>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="switchDoctorMenu('exam')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Periksa</button>
+          <button type="button" onclick="switchDoctorMenu('patients')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Pasien</button>
+          <button type="button" onclick="switchDoctorMenu('schedule')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Kalender</button>
+          <button type="button" onclick="switchDoctorMenu('leave')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Izin</button>
+          <button type="button" onclick="switchDoctorMenu('stats')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Statistik</button>
+        </div>
+      </header>
+
+      <!-- Flash Messages -->
+      @if(session('success'))
+        <div class="bg-emerald-600 text-white px-4 py-2.5 text-center text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          <span>{{ session('success') }}</span>
+        </div>
+
+        <script>
+          try {
+            localStorage.setItem('klinik_doctor_examination_completed', Date.now().toString());
+          } catch (e) {}
+        </script>
+      @endif
+
+      @if($errors->any())
+        <div class="bg-rose-600 text-white px-4 py-2.5 text-center text-xs font-semibold shadow-sm">
+          @foreach($errors->all() as $err)
+            <div>{{ $err }}</div>
+          @endforeach
+        </div>
+      @endif
+
+      <!-- ================= MAIN DOCTOR WORKSPACE ================= -->
+      <main class="px-4 sm:px-6 py-6 w-full flex-1">
+        <div id="doc-section-exam" class="{{ $activeDocMenu === 'exam' ? '' : 'hidden' }} space-y-5">
+
+    <!-- Compact Clinical Workspace Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
+      <div>
+        <h1 class="text-lg font-bold text-slate-900 tracking-tight">Ruang Pemeriksaan Klinis</h1>
+        <p class="text-xs text-slate-500 mt-0.5">
+          {{ now()->locale('id')->isoFormat('dddd, D MMMM Y') }} · {{ $doctor['hospital'] }}
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs">
+          <span class="text-slate-500">Total</span>
+          <b class="text-slate-900">{{ $stats['total'] }}</b>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span class="text-amber-800">Menunggu</span>
+          <b class="text-amber-900">{{ $stats['waiting'] }}</b>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/80 border border-blue-200/80 text-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#012D68]"></span>
+          <span class="text-[#012D68]">Diperiksa</span>
+          <b class="text-[#012D68]">{{ $stats['in_progress'] }}</b>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span class="text-emerald-800">Selesai</span>
+          <b class="text-emerald-900">{{ $stats['completed'] }}</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-Column Focused Clinical Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- ============================================================ -->
+      <!-- LEFT RAIL: ANTREAN HARIAN PASIEN                             -->
+      <!-- ============================================================ -->
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs sticky top-5">
+
+        <div class="p-4 border-b border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Antrean Hari Ini</h2>
+            <span class="text-[11px] font-semibold text-slate-500">{{ count($queues) }} terdaftar</span>
           </div>
 
-          <span class="text-xs bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full">
-            {{ count($queues) }} Pasien
-          </span>
+          <!-- Search Queue -->
+          <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 focus-within:border-[#012D68] focus-within:bg-white transition-colors">
+            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="queue-search-input" oninput="filterQueueSearch()" placeholder="Cari nama pasien atau keluhan..." class="w-full bg-transparent border-0 p-0 text-xs text-slate-800 focus:outline-none focus:ring-0">
+          </div>
+
+          <!-- Segmented Filter Pills -->
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100/90" id="queue-filter-buttons">
+            <button type="button" onclick="filterQueues('all')" class="queue-filter-btn active text-[11px] py-1.5 rounded-lg font-semibold bg-[#012D68] text-white transition-colors cursor-pointer">
+              Semua
+            </button>
+            <button type="button" onclick="filterQueues('waiting')" class="queue-filter-btn text-[11px] py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">
+              Menunggu ({{ $stats['waiting'] }})
+            </button>
+            <button type="button" onclick="filterQueues('completed')" class="queue-filter-btn text-[11px] py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">
+              Selesai ({{ $stats['completed'] }})
+            </button>
+          </div>
         </div>
 
-        <!-- Filter Queue Pills -->
-        <div class="flex gap-1.5 mb-3" id="queue-filter-buttons">
-
-          <button type="button" onclick="filterQueues('all')" class="queue-filter-btn active text-[11px] px-2.5 py-1 rounded-lg font-semibold bg-[#012D68] text-white">
-            Semua
-          </button>
-
-          <button type="button" onclick="filterQueues('waiting')" class="queue-filter-btn text-[11px] px-2.5 py-1 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
-            Menunggu ({{ $stats['waiting'] }})
-          </button>
-
-          <button type="button" onclick="filterQueues('completed')" class="queue-filter-btn text-[11px] px-2.5 py-1 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
-            Selesai ({{ $stats['completed'] }})
-          </button>
-
-        </div>
-
-        <!-- Queue Cards List -->
-        <div class="space-y-2.5 max-h-[640px] overflow-y-auto pr-1" id="queue-cards-list">
+        <!-- Queue Rows -->
+        <div class="divide-y divide-slate-100 max-h-[620px] overflow-y-auto" id="queue-cards-list">
 
           @foreach($queues as $q)
 
@@ -213,21 +218,18 @@
                 'in_progress' => [
                   'bg' => 'bg-blue-50',
                   'text' => 'text-[#012D68]',
-                  'border' => 'border-blue-200',
-                  'label' => 'Sedang Diperiksa',
+                  'label' => 'Diperiksa',
                   'dot' => 'bg-blue-600 animate-ping'
                 ],
                 'completed' => [
                   'bg' => 'bg-emerald-50',
                   'text' => 'text-emerald-700',
-                  'border' => 'border-emerald-200',
                   'label' => 'Selesai',
                   'dot' => 'bg-emerald-500'
                 ],
                 default => [
                   'bg' => 'bg-amber-50',
                   'text' => 'text-amber-700',
-                  'border' => 'border-amber-200',
                   'label' => 'Menunggu',
                   'dot' => 'bg-amber-500'
                 ],
@@ -236,54 +238,41 @@
 
             <a
               href="{{ route('doctor.dashboard', ['queue_id' => $q['id']]) }}"
-              class="queue-card block p-3 rounded-xl border transition-all text-left no-underline {{ $isActive ? 'bg-blue-50/70 border-[#012D68] shadow-xs' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50' }}"
+              class="queue-card relative block px-4 py-3.5 transition-colors text-left no-underline {{ $isActive ? 'bg-blue-50/70' : 'bg-white hover:bg-slate-50/80' }}"
               data-status="{{ $q['status'] }}"
+              data-search="{{ strtolower(($q['patient']['name'] ?? '') . ' ' . ($q['complaint']['symptoms'] ?? '') . ' ' . ($q['queue_no'] ?? '')) }}"
             >
+              @if($isActive)
+                <span class="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-[#012D68]"></span>
+              @endif
 
-              <div class="flex items-center justify-between mb-1.5">
-
+              <div class="flex items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-xs px-2 py-0.5 rounded-md {{ $isActive ? 'bg-[#012D68] text-white' : 'bg-slate-100 text-slate-700' }}">
+                  <span class="font-bold text-[11px] px-2 py-0.5 rounded-md {{ $isActive ? 'bg-[#012D68] text-white' : 'bg-slate-100 text-slate-700' }}">
                     {{ $q['queue_no'] }}
                   </span>
-
-                  <span class="text-[11px] text-slate-500 font-medium">
-                    {{ $q['time_slot'] }}
-                  </span>
+                  <span class="text-[11px] text-slate-400 font-medium">{{ $q['time_slot'] }}</span>
                 </div>
 
-                <span class="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full {{ $statusBadge['bg'] }} {{ $statusBadge['text'] }} border {{ $statusBadge['border'] }}">
+                <span class="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full {{ $statusBadge['bg'] }} {{ $statusBadge['text'] }}">
                   <span class="w-1.5 h-1.5 rounded-full {{ $statusBadge['dot'] }}"></span>
                   {{ $statusBadge['label'] }}
                 </span>
-
               </div>
 
-              <!-- Patient Info -->
               <div class="flex items-center gap-2.5">
-
-                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs flex-shrink-0 border border-slate-200">
+                <div class="w-8 h-8 rounded-full {{ $isActive ? 'bg-[#012D68] text-white' : 'bg-slate-100 text-slate-700' }} flex items-center justify-center font-bold text-xs shrink-0">
                   {{ $q['patient']['initials'] }}
                 </div>
-
                 <div class="min-w-0 flex-1">
-                  <b class="text-xs font-bold text-slate-900 block truncate">
-                    {{ $q['patient']['name'] }}
-                  </b>
-
-                  <small class="text-[11px] text-slate-500 block truncate">
-                    {{ $q['patient']['gender'] }} · {{ $q['patient']['age'] }}
-                  </small>
+                  <b class="text-[13px] font-bold text-slate-900 block truncate">{{ $q['patient']['name'] }}</b>
+                  <small class="text-[11px] text-slate-500 block truncate">{{ $q['patient']['gender'] }} · {{ $q['patient']['age'] }}</small>
                 </div>
-
               </div>
 
-              <!-- Symptoms Preview -->
-              <div class="mt-2 pt-2 border-t border-slate-100 text-[11.5px] text-slate-600 line-clamp-1">
-                <span class="font-medium text-slate-800">Keluhan:</span>
+              <p class="mt-2 text-[11.5px] text-slate-500 line-clamp-1">
                 {{ $q['complaint']['symptoms'] }}
-              </div>
-
+              </p>
             </a>
 
           @endforeach
@@ -292,186 +281,195 @@
       </aside>
 
       <!-- ============================================================ -->
-      <!-- RIGHT COLUMN: WORKSPACE EXAMINATION AREA -->
+      <!-- RIGHT PANE: CLINICAL CHART WORKSPACE                         -->
       <!-- ============================================================ -->
-      <section class="lg:col-span-8 space-y-6">
+      <section class="lg:col-span-8 space-y-5">
 
-        <!-- Active Patient Header Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
-
-          <div class="flex flex-wrap items-start justify-between gap-4">
-
-            <div class="flex items-center gap-3.5">
-
-              <div class="w-14 h-14 rounded-2xl bg-[#012D68] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+        <!-- Unified Patient Header & Workspace Tabs -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-12 h-12 rounded-2xl bg-[#012D68] text-white flex items-center justify-center font-bold text-base shrink-0">
                 {{ $activeQueue['patient']['initials'] }}
               </div>
-
-              <div>
+              <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-
-                  <h2 class="text-base font-bold text-slate-900">
-                    {{ $activeQueue['patient']['name'] }}
-                  </h2>
-
-                  <span class="text-xs font-semibold px-2 py-0.5 bg-blue-50 text-[#012D68] rounded-md border border-blue-200">
-                    {{ $activeQueue['patient']['mrn'] }}
-                  </span>
-
+                  <h2 class="text-base font-bold text-slate-900 truncate">{{ $activeQueue['patient']['name'] }}</h2>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md">{{ $activeQueue['patient']['mrn'] }}</span>
                   @if(!empty($activeQueue['patient']['allergies']) && !in_array('Tidak ada', $activeQueue['patient']['allergies']))
-                    <span class="text-xs font-bold px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200 flex items-center gap-1" title="Alergi Pasien">
-                      ⚠️ Alergi: {{ implode(', ', $activeQueue['patient']['allergies']) }}
+                    <span class="text-[11px] font-bold px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200">
+                      Alergi: {{ implode(', ', $activeQueue['patient']['allergies']) }}
                     </span>
                   @endif
-
                 </div>
-
                 <p class="text-xs text-slate-500 mt-1">
-                  {{ $activeQueue['patient']['gender'] }} ·
-                  {{ $activeQueue['patient']['age'] }}
-                  (Lahir {{ $activeQueue['patient']['dob'] }}) ·
-                  Golongan Darah: <b>{{ $activeQueue['patient']['blood_type'] }}</b>
+                  {{ $activeQueue['patient']['gender'] }} · {{ $activeQueue['patient']['age'] }} · Gol. Darah <b class="text-slate-700">{{ $activeQueue['patient']['blood_type'] }}</b>
                 </p>
-
               </div>
             </div>
 
-            <!-- Queue Token Status -->
-            <div class="flex items-center gap-2">
-              @if($activeQueue['status'] === 'waiting' && $activeQueue['id'] !== 'Q-NONE')
-                <form action="{{ route('doctor.terimaPeriksa', $activeQueue['id']) }}" method="POST" class="inline">
-                  @csrf
-                  <button type="submit" class="text-xs px-3.5 py-1.5 rounded-xl font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    <span>Terima &amp; Periksa Pasien</span>
-                  </button>
-                </form>
-              @endif
-              <span class="text-xs px-3 py-1.5 rounded-xl font-bold bg-[#012D68] text-white shadow-xs">
+            <!-- Single Clean Status / Primary Action -->
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-800">
                 Antrean {{ $activeQueue['queue_no'] }}
               </span>
-              @if(!empty($activeQueue['db_id']))
+
+              @if($activeQueue['id'] !== 'Q-NONE')
                 @if($activeQueue['status'] === 'waiting')
-                  <form action="{{ route('doctor.queue.start', $activeQueue['id']) }}" method="POST" class="inline">
+                  <form action="{{ route('doctor.terimaPeriksa', $activeQueue['id']) }}" method="POST" class="inline">
                     @csrf
-                    <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-all">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                      <span>Terima &amp; Mulai Periksa</span>
+                    <button type="submit" class="px-4 py-1.5 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                      <span>Mulai Pemeriksaan</span>
                     </button>
                   </form>
                 @elseif($activeQueue['status'] === 'in_progress')
-                  <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-[#012D68] border border-blue-200 font-bold text-xs flex items-center gap-1.5">
+                  <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-[#012D68] border border-blue-200 font-bold text-xs inline-flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
                     <span>Sedang Diperiksa</span>
                   </span>
                 @else
-                  <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                  <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     <span>Selesai &amp; Di-ACC</span>
                   </span>
                 @endif
               @endif
             </div>
-
           </div>
 
-          @if($activeQueue['status'] === 'waiting' && $activeQueue['id'] !== 'Q-NONE')
-            <div class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200/90 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-              <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center text-sm font-bold flex-shrink-0">⏳</span>
-                <div>
-                  <b class="text-xs font-bold text-amber-900 block">Permintaan Pertemuan Masuk dari Pasien</b>
-                  <p class="text-[11.5px] text-amber-700 leading-tight">Pasien telah mendaftar dan menunggu dokter menerima permintaan untuk mulai diperiksa.</p>
-                </div>
-              </div>
-              <form action="{{ route('doctor.terimaPeriksa', $activeQueue['id']) }}" method="POST">
-                @csrf
-                <button type="submit" class="px-4 py-2 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                  <span>Terima Permintaan &amp; Mulai Periksa</span>
-                </button>
-              </form>
-            </div>
-          @elseif($activeQueue['status'] === 'in_progress')
-            <div class="mt-4 p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3 shadow-xs">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-ping"></span>
-                <b class="text-xs font-bold text-blue-900">Sesi Pemeriksaan Sedang Berlangsung</b>
-              </div>
-              <span class="text-[11px] text-blue-700 font-medium">Silakan lakukan anamnesa &amp; buat ACC pemeriksaan di form rekam medis SOAP berikut.</span>
-            </div>
-          @elseif($activeQueue['status'] === 'completed' && $activeQueue['id'] !== 'Q-NONE')
-            <div class="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 shadow-xs">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                <b class="text-xs font-bold text-emerald-900">Pemeriksaan Pasien Telah Selesai &amp; Di-ACC</b>
-              </div>
-              <span class="text-[11px] text-emerald-700 font-medium">Rekam medis telah tercatat dan rikues obat tersinkronisasi ke Apoteker &amp; Administrator.</span>
-            </div>
-          @endif
-
-          <!-- Use Case Tab Bar -->
-          <div class="flex border-b border-slate-200 mt-5 gap-2" role="tablist">
-
-            <button type="button" onclick="switchMainTab('soap')" id="tab-btn-soap" class="main-tab-btn active px-4 py-2 text-xs font-bold border-b-2 border-[#012D68] text-[#012D68] flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-              </svg>
-              <span>Isi Rekam Medis SOAP</span>
+          <!-- Clean Integrated Tab Bar -->
+          <div class="flex border-t border-slate-100 bg-slate-50/50 px-5 gap-6" role="tablist">
+            <button type="button" onclick="switchMainTab('soap')" id="tab-btn-soap" class="main-tab-btn active py-3 text-xs font-bold border-b-2 border-[#012D68] text-[#012D68] flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              <span>Rekam Medis SOAP</span>
             </button>
-
-            <button type="button" onclick="switchMainTab('patient-data')" id="tab-btn-patient-data" class="main-tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-              </svg>
-              <span>Lihat Data Pasien</span>
+            <button type="button" onclick="switchMainTab('patient-data')" id="tab-btn-patient-data" class="main-tab-btn py-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+              <span>Data Pasien</span>
             </button>
-
-            <button type="button" onclick="switchMainTab('medical-history')" id="tab-btn-medical-history" class="main-tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-              <span>Lihat Riwayat Medis</span>
+            <button type="button" onclick="switchMainTab('medical-history')" id="tab-btn-medical-history" class="main-tab-btn py-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Riwayat Medis</span>
             </button>
-
           </div>
         </div>
 
         <!-- ============================================================ -->
-        <!-- TAB 1: ISI REKAM MEDIS SOAP -->
+        <!-- TAB 1: ISI REKAM MEDIS SOAP (ATAU LAPORAN JIKA SUDAH SELESAI)-->
         <!-- ============================================================ -->
         <div id="tab-content-soap" class="tab-pane">
 
-          <form action="{{ route('doctor.saveSoap', $activeQueue['id']) }}" method="POST" class="space-y-5">
-            @csrf
+          @if($activeQueue['status'] === 'completed' && $activeQueue['id'] !== 'Q-NONE')
+            @php
+              $soapData = $activeQueue['soap'] ?? [];
+              $vitals = $soapData['objective'] ?? [];
+              $assess = $soapData['assessment'] ?? [];
+              $plan = $soapData['plan'] ?? [];
+              $prescribedList = is_array($plan['medications'] ?? null) ? $plan['medications'] : [];
+            @endphp
 
-            <!-- Patient Complaint Reference -->
-            <div class="bg-blue-50/60 border border-blue-200/80 rounded-2xl p-4">
-
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-bold text-[#012D68] flex items-center gap-1.5">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                  Keluhan Awal Saat Pendaftaran Booking:
-                </span>
-
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white text-slate-700 border border-blue-200">
-                  Durasi: <b>{{ $activeQueue['complaint']['duration'] }}</b> ·
-                  Skala: <b>{{ $activeQueue['complaint']['severity'] }}</b>
-                </span>
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div class="px-5 py-4 bg-emerald-50/70 border-b border-emerald-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-emerald-950">Laporan Hasil Pemeriksaan Klinis (Terkunci)</h3>
+                  <p class="text-[11.5px] text-emerald-700 mt-0.5">Rekam medis telah di-ACC dan tidak dapat diubah kembali.</p>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold">Selesai &amp; Terkunci</span>
               </div>
 
-              <p class="text-xs text-slate-700 italic">
-                "{{ $activeQueue['complaint']['symptoms'] }}"
-              </p>
+              <div class="p-5 space-y-5 text-xs">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">S · Subjektif (Anamnesis)</div>
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-800 leading-relaxed">
+                    {{ $soapData['subjective'] ?? $activeQueue['complaint']['symptoms'] ?? '-' }}
+                  </div>
+                </div>
 
-              @if(!empty($activeQueue['complaint']['notes']))
-                <small class="text-[11px] text-slate-500 block mt-1">
-                  Catatan Tambahan Pasien: {{ $activeQueue['complaint']['notes'] }}
-                </small>
-              @endif
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">O · Objektif (Tanda Vital &amp; Pemeriksaan Fisik)</div>
+                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-2.5">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] text-slate-400 block">Tekanan Darah</span>
+                      <b class="text-slate-900">{{ $vitals['bp'] ?? '-' }} mmHg</b>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] text-slate-400 block">Nadi</span>
+                      <b class="text-slate-900">{{ $vitals['hr'] ?? '-' }} x/mnt</b>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] text-slate-400 block">Suhu</span>
+                      <b class="text-slate-900">{{ $vitals['temp'] ?? '-' }} °C</b>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] text-slate-400 block">SpO2</span>
+                      <b class="text-slate-900">{{ $vitals['spo2'] ?? '-' }} %</b>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] text-slate-400 block">BB / TB</span>
+                      <b class="text-slate-900">{{ $vitals['weight'] ?? '-' }} kg / {{ $vitals['height'] ?? '-' }} cm</b>
+                    </div>
+                  </div>
+                  @if(!empty($vitals['physical_exam']))
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700">{{ $vitals['physical_exam'] }}</div>
+                  @endif
+                </div>
 
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">A · Asesmen (Diagnosis)</div>
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div class="font-bold text-slate-900">Diagnosis Utama: {{ $assess['primary_diagnosis'] ?? '-' }}</div>
+                    @if(!empty($assess['secondary_diagnosis']))
+                      <div class="text-slate-600">Diagnosis Sekunder: {{ $assess['secondary_diagnosis'] }}</div>
+                    @endif
+                    @if(!empty($assess['clinical_notes']))
+                      <div class="text-slate-500">Catatan Klinis: {{ $assess['clinical_notes'] }}</div>
+                    @endif
+                  </div>
+                </div>
+
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">P · Terapi, Resep &amp; Kontrol</div>
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                    @if(count($prescribedList) > 0)
+                      <div class="space-y-1.5">
+                        <div class="font-bold text-slate-800">Resep Obat Diteruskan ke Farmasi:</div>
+                        @foreach($prescribedList as $med)
+                          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-slate-200">
+                            <span class="font-semibold text-slate-900">{{ $med['name'] ?? 'Obat' }}</span>
+                            <span class="text-slate-600">{{ $med['quantity'] ?? $med['qty'] ?? 1 }} {{ $med['satuan'] ?? 'Strip' }} · {{ $med['frequency'] ?? '-' }} ({{ $med['dose'] ?? '-' }})</span>
+                          </div>
+                        @endforeach
+                      </div>
+                    @else
+                      <div class="text-slate-700 font-medium">Layanan: Konsultasi &amp; Edukasi Non-Obat</div>
+                    @endif
+
+                    @if(!empty($plan['clinical_action']))
+                      <div class="text-slate-600">Ringkasan Terapi: {{ $plan['clinical_action'] }}</div>
+                    @endif
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                      <span class="text-slate-600">Rencana Kontrol: <b class="text-slate-900">{{ $plan['return_date'] ?: '-' }}</b></span>
+                      <span class="font-bold text-[#012D68]">Jasa Konsultasi: Rp {{ number_format((int) ($plan['consultation_fee'] ?? 0), 0, ',', '.') }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          @else
+          <form action="{{ route('doctor.saveSoap', $activeQueue['id']) }}" method="POST" class="space-y-4">
+            @csrf
+
+            <!-- Minimalist Chief Complaint Ribbon -->
+            <div class="bg-white rounded-xl border border-slate-200/90 border-l-4 border-l-[#0891B2] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-slate-700">
+                <span class="font-semibold text-slate-900">Keluhan Awal:</span>
+                <span class="italic text-slate-600 ml-1">"{{ $activeQueue['complaint']['symptoms'] }}"</span>
+              </div>
+              <span class="text-[11px] font-medium text-slate-500">
+                Durasi {{ $activeQueue['complaint']['duration'] }} · Skala {{ $activeQueue['complaint']['severity'] }}
+              </span>
             </div>
 
             <!-- SECTION S: SUBJEKTIF -->
@@ -581,20 +579,24 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
 
-                <div>
-                  <label for="primary_diagnosis" class="block text-xs font-semibold text-slate-700 mb-1">
-                    Diagnosis Utama (ICD-10) <span class="text-rose-500">*</span>
+                <div class="relative">
+                  <label for="primary_diagnosis" class="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                    <span>Diagnosis Utama (ICD-10) <span class="text-rose-500">*</span></span>
+                    <span class="text-[10px] font-medium text-[#0891B2]">Terhubung API ICD-10</span>
                   </label>
 
                   <input
                     type="text"
                     id="primary_diagnosis"
                     name="primary_diagnosis"
+                    autocomplete="off"
                     required
+                    data-icd10-url="{{ route('api.v1.icd10.search') }}"
                     value="{{ old('primary_diagnosis', $activeQueue['soap']['assessment']['primary_diagnosis'] ?? '') }}"
-                    placeholder="Contoh: G43.1 - Migraine with aura"
+                    placeholder="Ketik penyakit/kode (mis: migraine, hipertensi, G43)..."
                     class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:border-[#012D68] focus:ring-2 focus:ring-blue-100 outline-none transition-all"
                   >
+                  <div id="icd10-results" class="hidden absolute z-30 left-0 right-0 mt-1.5 bg-white/95 backdrop-blur-md border border-slate-200 rounded-xl shadow-lg max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
                 </div>
 
                 <div>
@@ -799,8 +801,9 @@
                 </div>
 
                 <div class="flex items-end">
-                  <div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200 w-full">
-                    💡 Setelah disimpan, status antrean pasien akan otomatis menjadi <b>Selesai</b>.
+                  <div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200 w-full flex items-center gap-2">
+                    <svg class="w-4 h-4 text-[#012D68] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Setelah disimpan, status antrean pasien otomatis menjadi <b>Selesai</b>.</span>
                   </div>
                 </div>
 
@@ -823,6 +826,7 @@
             </div>
 
           </form>
+          @endif
         </div>
 
         <!-- ============================================================ -->
@@ -1025,7 +1029,450 @@
 
       </section>
     </div>
-  </main>
+        </div> <!-- /#doc-section-exam -->
+
+        <!-- ============================================================ -->
+        <!-- MENU 2: RIWAYAT PASIEN SAYA                                  -->
+        <!-- ============================================================ -->
+        <div id="doc-section-patients" class="{{ $activeDocMenu === 'patients' ? '' : 'hidden' }} space-y-5">
+          <div class="bg-white/90 backdrop-blur-md rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Riwayat Pasien Saya</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Daftar pasien yang pernah ditangani oleh {{ $doctor['name'] }} beserta ringkasan diagnosis terakhir.</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <input type="text" id="doc-patient-search" oninput="filterDoctorPatients()" placeholder="Cari nama pasien atau diagnosis..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-800 focus:border-[#012D68] focus:bg-white focus:outline-none">
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            @if(!empty($doctorPatients) && count($doctorPatients) > 0)
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th class="py-3 px-4">Pasien</th>
+                      <th class="py-3 px-4">Kunjungan</th>
+                      <th class="py-3 px-4">Terakhir Diperiksa</th>
+                      <th class="py-3 px-4">Diagnosis Terakhir</th>
+                      <th class="py-3 px-4">Terapi / Obat</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs">
+                    @foreach($doctorPatients as $pat)
+                      <tr class="doc-patient-row hover:bg-blue-50/40 transition-colors" data-search="{{ strtolower(($pat['name'] ?? '') . ' ' . ($pat['last_diagnosis'] ?? '') . ' ' . ($pat['mrn'] ?? '') . ' ' . ($pat['phone'] ?? '')) }}">
+                        <td class="py-3 px-4">
+                          <div class="font-bold text-slate-900">{{ $pat['name'] ?? '-' }}</div>
+                          <div class="text-[11px] text-slate-400">{{ $pat['mrn'] ?? '-' }} · {{ $pat['phone'] ?? '-' }}</div>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-[#012D68] font-bold text-[11px]">{{ $pat['visit_count'] ?? 0 }}x</span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 font-medium">{{ $pat['last_visit'] ?? '-' }}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-800">{{ $pat['last_diagnosis'] ?? '-' }}</td>
+                        <td class="py-3 px-4 text-slate-600 max-w-xs truncate" title="{{ $pat['last_therapy'] ?? '-' }}">{{ $pat['last_therapy'] ?? '-' }}</td>
+                      </tr>
+                    @endforeach
+                  </tbody>
+                </table>
+              </div>
+            @else
+              <div class="p-10 text-center text-xs text-slate-500">Belum ada pasien yang selesai diperiksa oleh Anda.</div>
+            @endif
+          </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- MENU 3: JADWAL & KALENDER DOKTER (TERINTEGRASI ANTREAN)      -->
+        <!-- ============================================================ -->
+        <div id="doc-section-schedule" class="{{ $activeDocMenu === 'schedule' ? '' : 'hidden' }} space-y-5">
+          <!-- Header & Jadwal Mingguan Compact -->
+          <div class="bg-white/95 backdrop-blur-md rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Kalender Jadwal Praktik &amp; Antrean</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Pantau jadwal pasien yang sudah booking sebelumnya serta antrean hari ini secara bersamaan dalam satu kalender.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="selectDoctorCalendarToday()" class="px-3 py-1.5 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white text-xs font-semibold transition-colors cursor-pointer">
+                  Fokus Hari Ini
+                </button>
+                <button type="button" onclick="switchDoctorMenu('leave')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold transition-colors cursor-pointer">
+                  Atur Izin Praktik
+                </button>
+              </div>
+            </div>
+
+            <!-- Jadwal Mingguan Real Day Names -->
+            @if(!empty($doctorSchedules) && count($doctorSchedules) > 0)
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100">
+                @foreach($doctorSchedules as $sch)
+                  <div class="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-bold text-slate-900 capitalize">{{ $sch->hari ?? 'Harian' }}</span>
+                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-[#012D68]">Kuota {{ $sch->kuota ?? 10 }}</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-600 mt-1">{{ substr((string) ($sch->jam_mulai ?? '08:00'), 0, 5) }} - {{ substr((string) ($sch->jam_selesai ?? '17:00'), 0, 5) }}</div>
+                  </div>
+                @endforeach
+              </div>
+            @endif
+          </div>
+
+          <!-- Split Calendar (Left) & Day Agenda + Queue (Right) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Monthly Interactive Calendar -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 id="doc-cal-month-label" class="text-base font-bold text-slate-900">Desember 2026</h3>
+                  <p class="text-[11px] text-slate-500">Klik tanggal untuk melihat daftar booking &amp; antrean</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="changeDoctorCalendarMonth(-1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer" aria-label="Bulan sebelumnya">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                  </button>
+                  <button type="button" onclick="selectDoctorCalendarToday()" class="px-2.5 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                    Hari Ini
+                  </button>
+                  <button type="button" onclick="changeDoctorCalendarMonth(1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer" aria-label="Bulan berikutnya">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                <div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div><div>Min</div>
+              </div>
+
+              <div id="doc-cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+              <!-- Legend -->
+              <div class="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#012D68]"></span> Hari Ini / Terpilih</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Ada Pasien Booking</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Sedang Izin (Diblokir)</span>
+              </div>
+            </div>
+
+            <!-- Selected Date Detail: Antrean & Booking Terjadwal -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <span id="doc-cal-selected-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#012D68] uppercase">Hari Ini</span>
+                  <h3 id="doc-cal-selected-title" class="text-sm font-bold text-slate-900 mt-1">Agenda Tanggal Terpilih</h3>
+                </div>
+                <span id="doc-cal-selected-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 Pasien</span>
+              </div>
+
+              <div id="doc-cal-leave-alert" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900"></div>
+
+              <div id="doc-cal-agenda-list" class="space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- MENU 4: IZIN PRAKTIK (SECTION TERPISAH)                      -->
+        <!-- ============================================================ -->
+        <div id="doc-section-leave" class="{{ $activeDocMenu === 'leave' ? '' : 'hidden' }} space-y-6">
+          <div class="bg-white/95 backdrop-blur-md rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Pengajuan Izin Praktik</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tanggal izin yang Anda ajukan akan otomatis menandai kalender dan memblokir pemesanan pasien pada portal pasien.</p>
+            </div>
+            <button type="button" onclick="switchDoctorMenu('schedule')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+              Lihat di Kalender Jadwal
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+              <h3 class="text-sm font-bold text-slate-900">Ajukan Tanggal Izin Baru</h3>
+              <form action="{{ route('doctor.leaves.store') }}" method="POST" class="space-y-3.5">
+                @csrf
+                <div>
+                  <label for="leave_date" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Izin</label>
+                  <input type="date" id="leave_date" name="leave_date" min="{{ now()->toDateString() }}" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#012D68] focus:bg-white focus:outline-none">
+                </div>
+                <div>
+                  <label for="leave_reason" class="block text-xs font-semibold text-slate-700 mb-1">Alasan Izin (Opsional)</label>
+                  <input type="text" id="leave_reason" name="reason" maxlength="255" placeholder="Contoh: Seminar medis / Cuti keluarga" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#012D68] focus:bg-white focus:outline-none">
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#012D68] hover:bg-[#083E88] text-white text-xs font-bold transition-colors cursor-pointer">
+                  Simpan Izin &amp; Blokir Jadwal
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Daftar Tanggal Izin Aktif</h3>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800">{{ count($doctorLeaves ?? []) }} Aktif</span>
+              </div>
+
+              @if(!empty($doctorLeaves) && count($doctorLeaves) > 0)
+                <div class="space-y-2.5">
+                  @foreach($doctorLeaves as $leave)
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                      <div>
+                        <div class="text-xs font-bold text-amber-950">{{ \Carbon\Carbon::parse($leave->leave_date)->isoFormat('dddd, D MMMM Y') }}</div>
+                        <div class="text-[11px] text-amber-700 mt-0.5">{{ $leave->reason ?: 'Tidak praktik (pemesanan pasien diblokir)' }}</div>
+                      </div>
+                      <form action="{{ route('doctor.leaves.destroy', $leave->id) }}" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer transition-colors">Batalkan</button>
+                      </form>
+                    </div>
+                  @endforeach
+                </div>
+              @else
+                <div class="p-8 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-xs text-slate-500">
+                  Belum ada tanggal izin yang terdaftar. Semua hari praktik Anda tersedia untuk pemesanan pasien.
+                </div>
+              @endif
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- MENU 5: REKAP STATISTIK MEDIS (CLINIQ DRIBBBLE STYLE)        -->
+        <!-- ============================================================ -->
+        <div id="doc-section-stats" class="{{ $activeDocMenu === 'stats' ? '' : 'hidden' }} space-y-5">
+          @php
+            $statTotalApt = (int) ($medicalStats['total_appointments'] ?? 0);
+            $statCompleted = (int) ($medicalStats['completed_total'] ?? 0);
+            $statRate = (float) ($medicalStats['completion_rate'] ?? 0);
+            $statWithMed = (int) ($medicalStats['with_medicine'] ?? 0);
+            $statConsult = (int) ($medicalStats['consultation_only'] ?? 0);
+            $statFee = (int) ($medicalStats['total_fee'] ?? 0);
+            $statTarget = max(1, (int) ($medicalStats['monthly_target_fee'] ?? 5000000));
+            $feeProgress = min(100, (int) round(($statFee / $statTarget) * 100));
+            $trendItems = collect($medicalStats['daily_trend'] ?? []);
+            $maxTrend = max(1, (int) ($trendItems->max('count') ?? 1));
+            $svgPoints = $trendItems->values()->map(function ($item, $idx) use ($trendItems, $maxTrend) {
+                $countPts = max(1, $trendItems->count() - 1);
+                $x = round(10 + ($idx / $countPts) * 260, 1);
+                $y = round(78 - (($item['count'] / $maxTrend) * 58), 1);
+                return $x . ',' . $y;
+            })->implode(' ');
+            $weeklyBars = collect($medicalStats['weekly_bars'] ?? []);
+            $maxBar = max(1, (int) ($weeklyBars->max('count') ?? 1));
+          @endphp
+
+          <!-- Top 4 KPI Cards (CliniQ Style) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span class="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                </span>
+                Total Kunjungan
+              </div>
+              <div class="flex items-end justify-between mt-3">
+                <span class="text-2xl font-extrabold text-slate-900">{{ $statTotalApt }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#012D68] text-white">Aktif</span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span class="w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </span>
+                Tingkat Penyelesaian
+              </div>
+              <div class="flex items-end justify-between mt-3">
+                <span class="text-2xl font-extrabold text-slate-900">{{ number_format($statRate, 1) }}%</span>
+                <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700">{{ $statCompleted }} Selesai</span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span class="w-6 h-6 rounded-lg bg-cyan-50 flex items-center justify-center text-cyan-700">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                </span>
+                Dengan Resep Obat
+              </div>
+              <div class="flex items-end justify-between mt-3">
+                <span class="text-2xl font-extrabold text-slate-900">{{ $statWithMed }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-600">{{ $statConsult }} Konsultasi</span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span class="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#012D68]">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+                Total Jasa Konsultasi
+              </div>
+              <div class="flex items-end justify-between mt-3">
+                <span class="text-xl font-extrabold text-slate-900">Rp {{ number_format($statFee, 0, ',', '.') }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700">{{ $feeProgress }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Practice Overview (3-Column CliniQ Bento Card) -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                </span>
+                <h3 class="text-base font-bold text-slate-900">Ringkasan Praktik</h3>
+              </div>
+              <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600">{{ now()->locale('id')->translatedFormat('F Y') }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <!-- Card 1: Jasa Konsultasi & Target -->
+              <div class="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 flex flex-col justify-between space-y-4">
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                  <span class="font-semibold">Akumulasi Jasa Medis</span>
+                  <span>Target Rp {{ number_format($statTarget, 0, ',', '.') }}</span>
+                </div>
+                <div>
+                  <div class="text-2xl font-extrabold text-slate-900">Rp {{ number_format($statFee, 0, ',', '.') }}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">{{ $feeProgress }}% dari target praktik bulanan</div>
+                </div>
+                <div>
+                  <div class="w-full h-5 rounded-lg bg-slate-200/80 overflow-hidden p-0.5">
+                    <div class="h-full rounded-md bg-gradient-to-r from-[#012D68] to-[#0891B2]" style="width: {{ max(6, $feeProgress) }}%"></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-200/70 text-xs">
+                    <div>
+                      <div class="font-bold text-slate-900">{{ $statWithMed }} pasien</div>
+                      <div class="text-[10.5px] text-slate-500">Dengan Resep Obat</div>
+                    </div>
+                    <div>
+                      <div class="font-bold text-slate-900">{{ $statConsult }} pasien</div>
+                      <div class="text-[10.5px] text-slate-500">Konsultasi Saja</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 2: Tren Konsultasi 7 Hari -->
+              <div class="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                  <span class="font-semibold">Tren Konsultasi (7 Hari)</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10.5px]">{{ $trendItems->sum('count') }} Kunjungan</span>
+                </div>
+                <div class="w-full">
+                  <svg viewBox="0 0 280 90" class="w-full h-24 overflow-visible">
+                    <line x1="10" y1="78" x2="270" y2="78" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3" />
+                    <line x1="10" y1="45" x2="270" y2="45" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3" />
+                    @if($svgPoints)
+                      <polyline fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $svgPoints }}" />
+                    @endif
+                  </svg>
+                  <div class="flex justify-between text-[10px] text-slate-400 px-1">
+                    <span>{{ $trendItems->first()['label'] ?? '-' }}</span>
+                    <span>{{ $trendItems->last()['label'] ?? 'Hari Ini' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 3: Okupansi Jadwal Mingguan -->
+              <div class="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                  <span class="font-semibold">Okupansi Jadwal</span>
+                  <span>Minggu Ini</span>
+                </div>
+                <div class="flex items-end justify-between gap-3">
+                  <div>
+                    <div class="text-3xl font-extrabold text-slate-900">{{ $medicalStats['occupancy_percent'] ?? 0 }}%</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{{ $medicalStats['weekly_booked_count'] ?? 0 }} dari {{ $medicalStats['weekly_capacity'] ?? 30 }} slot terisi</div>
+                  </div>
+                  <div class="flex items-end gap-1.5 h-16">
+                    @foreach($weeklyBars as $wb)
+                      @php
+                        $barH = max(18, (int) round(($wb['count'] / $maxBar) * 100));
+                      @endphp
+                      <div class="flex flex-col items-center gap-1 h-full justify-end">
+                        <div class="w-3 rounded-t-md {{ $wb['is_today'] ? 'bg-[#012D68]' : ($wb['count'] > 0 ? 'bg-cyan-500/80' : 'bg-slate-200') }}" style="height: {{ $barH }}%" title="{{ $wb['day'] }}: {{ $wb['count'] }} pasien"></div>
+                        <span class="text-[9px] font-semibold {{ $wb['is_today'] ? 'text-[#012D68]' : 'text-slate-400' }}">{{ substr((string) $wb['day'], 0, 2) }}</span>
+                      </div>
+                    @endforeach
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-200/70 text-[11px]">
+                  <div>
+                    <div class="font-bold text-slate-900">{{ $stats['waiting'] ?? 0 }}</div>
+                    <div class="text-slate-400">Menunggu</div>
+                  </div>
+                  <div>
+                    <div class="font-bold text-slate-900">{{ $stats['completed'] ?? 0 }}</div>
+                    <div class="text-slate-400">Selesai Hari Ini</div>
+                  </div>
+                  <div>
+                    <div class="font-bold text-slate-900">{{ count($doctorLeaves ?? []) }}</div>
+                    <div class="text-slate-400">Hari Izin</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Your Day / Pemeriksaan Terbaru (CliniQ Style Table) -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-bold text-slate-900">Riwayat &amp; Agenda Konsultasi</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="doc-stats-search" oninput="filterStatsRecords()" placeholder="Cari pasien atau diagnosis..." class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 focus:border-[#012D68] focus:bg-white focus:outline-none">
+                <button type="button" onclick="switchDoctorMenu('schedule')" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                  Kalender Penuh &rsaquo;
+                </button>
+              </div>
+            </div>
+
+            @if(!empty($medicalStats['recent_records']) && count($medicalStats['recent_records']) > 0)
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <th class="py-2.5 px-3">Pasien</th>
+                      <th class="py-2.5 px-3">Diagnosis</th>
+                      <th class="py-2.5 px-3">Tanggal</th>
+                      <th class="py-2.5 px-3">Jenis Layanan</th>
+                      <th class="py-2.5 px-3 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs">
+                    @foreach($medicalStats['recent_records'] as $rec)
+                      @php
+                        $recOutcome = ($rec->tariff_plan ?? '') === 'with_medicine' ? 'with_medicine' : 'consultation_only';
+                        $recName = $rec->patient?->full_name ?? $rec->patient_name ?? 'Pasien';
+                        $recDiag = $rec->medicalRecord?->assessmen['primary_diagnosis'] ?? 'Pemeriksaan Klinis';
+                      @endphp
+                      <tr class="doc-stats-row hover:bg-slate-50/80 transition-colors" data-search="{{ strtolower($recName . ' ' . $recDiag) }}">
+                        <td class="py-3 px-3 font-bold text-slate-900">{{ $recName }}</td>
+                        <td class="py-3 px-3 text-slate-600">{{ $recDiag }}</td>
+                        <td class="py-3 px-3 text-slate-500">{{ $rec->booking_date ? \Carbon\Carbon::parse($rec->booking_date)->locale('id')->translatedFormat('d M Y') : '-' }}</td>
+                        <td class="py-3 px-3 text-slate-600">{{ $recOutcome === 'with_medicine' ? 'Dengan Resep Obat' : 'Konsultasi Saja' }}</td>
+                        <td class="py-3 px-3 text-right">
+                          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700">Selesai</span>
+                        </td>
+                      </tr>
+                    @endforeach
+                  </tbody>
+                </table>
+              </div>
+            @else
+              <p class="text-xs text-slate-400 py-4 text-center">Belum ada rekap pemeriksaan yang selesai.</p>
+            @endif
+          </div>
+        </div>
+
+      </main>
+    </div> <!-- /.flex-1 -->
+  </div> <!-- /.max-w-[1440px] -->
 
   <!-- ============================================================ -->
   <!-- JAVASCRIPT: TABS, FILTER ANTREAN, DAN PENCARIAN OBAT -->
@@ -1277,8 +1724,9 @@
               <span class="w-2 h-2 rounded-full bg-[#012D68]"></span>
               <strong class="text-xs font-bold text-slate-900">${med.name}</strong>
               ${med.kode_obat ? `<span class="font-mono text-[10px] bg-slate-200 text-slate-700 font-bold px-1.5 py-0.5 rounded">${med.kode_obat}</span>` : ''}
-              ${med.stok !== undefined ? `<span class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium">Stok: ${med.stok}</span>` : ''}
-              <span class="text-[10px] text-[#012D68] bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded font-bold">Rp ${Number(med.harga || 15000).toLocaleString('id-ID')}/${med.satuan || 'Item'}</span>
+              ${med.stok !== undefined ? `<span class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium">Stok: ${med.stok} ${med.satuan || 'Strip'}</span>` : ''}
+              <span class="text-[10px] text-[#012D68] bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded font-bold">Rp ${Number(med.harga || 8000).toLocaleString('id-ID')}/${med.satuan || 'Strip'}</span>
+              ${med.deskripsi ? `<span class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-medium">${med.deskripsi.split('.')[0]}</span>` : ''}
             </div>
             <button type="button" class="btn-remove-med text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-lg transition-colors" title="Hapus dari resep">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -1418,14 +1866,14 @@
 
               const details = document.createElement('p');
               details.className = 'text-[11px] text-slate-500 mt-0.5';
-              details.innerHTML = `<span class="font-mono font-bold text-slate-700">${obat.kode_obat}</span> · Kategori: <b>${obat.kategori}</b> · Satuan: ${obat.satuan || 'Item'}`;
+              details.innerHTML = `<span class="font-mono font-bold text-slate-700">${obat.kode_obat}</span> · Kategori: <b>${obat.kategori}</b> · Satuan: <b>${obat.satuan || 'Strip'}</b>${obat.deskripsi ? ` · <span class="text-amber-700 font-semibold">${obat.deskripsi.split('.')[0]}</span>` : ''}`;
 
               const stockPrice = document.createElement('p');
               stockPrice.className = 'text-[11px] mt-1 flex items-center gap-2';
               stockPrice.innerHTML = `
-                <span class="font-bold text-[#012D68]">Rp${Number(obat.harga).toLocaleString('id-ID')}</span>
+                <span class="font-bold text-[#012D68]">Rp ${Number(obat.harga).toLocaleString('id-ID')}/${obat.satuan || 'Strip'}</span>
                 <span class="text-slate-300">|</span>
-                <span class="font-semibold ${obat.stok > 10 ? 'text-emerald-600' : 'text-amber-600'}">Sisa Stok: ${obat.stok}</span>
+                <span class="font-semibold ${obat.stok > 10 ? 'text-emerald-600' : 'text-amber-600'}">Sisa Stok: ${obat.stok} ${obat.satuan || 'Strip'}</span>
               `;
 
               info.append(name, details, stockPrice);
@@ -1442,7 +1890,7 @@
                 // Periksa apakah obat sudah ada di daftar resep
                 const existing = selectedMedications.find(m => m.kode_obat === obat.kode_obat || m.obat_id === obat.id);
                 if (existing) {
-                  existing.quantity += 10;
+                  existing.quantity += 1;
                 } else {
                   selectedMedications.push({
                     id: 'med_' + obat.id + '_' + Date.now(),
@@ -1450,9 +1898,10 @@
                     kode_obat: obat.kode_obat,
                     name: obat.nama_obat,
                     satuan: obat.satuan || 'Strip',
+                    deskripsi: obat.deskripsi || '',
                     stok: obat.stok,
                     harga: parseFloat(obat.harga || 0),
-                    quantity: 10,
+                    quantity: 1,
                     frequency: '3x1 sehari sesudah makan',
                     custom_frequency: '',
                     dose: '1 tablet',
@@ -1521,7 +1970,292 @@
         } catch (_) {}
       }, 15000);
 
+      // ICD-10 API Autocomplete
+      const icdInput = document.getElementById('primary_diagnosis');
+      const icdResults = document.getElementById('icd10-results');
+      let icdTimeout = null;
+
+      if (icdInput && icdResults && icdInput.dataset.icd10Url) {
+        icdInput.addEventListener('input', function () {
+          clearTimeout(icdTimeout);
+          const q = this.value.trim();
+          if (q.length < 2) {
+            icdResults.classList.add('hidden');
+            icdResults.replaceChildren();
+            return;
+          }
+
+          icdTimeout = setTimeout(async () => {
+            try {
+              const res = await fetch(icdInput.dataset.icd10Url + '?q=' + encodeURIComponent(q), {
+                headers: { 'Accept': 'application/json' }
+              });
+              if (!res.ok) return;
+              const payload = await res.json();
+              const items = Array.isArray(payload.data) ? payload.data : [];
+
+              icdResults.replaceChildren();
+              if (items.length === 0) {
+                icdResults.classList.add('hidden');
+                return;
+              }
+
+              items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3 py-2 text-xs hover:bg-blue-50 transition-colors flex items-center justify-between gap-2 cursor-pointer';
+                btn.innerHTML = `
+                  <span class="font-medium text-slate-800 truncate"><b class="text-[#012D68] font-mono mr-1.5">${item.code}</b>${item.name}</span>
+                  <span class="text-[10px] text-slate-400 shrink-0">ICD-10</span>
+                `;
+                btn.addEventListener('click', () => {
+                  icdInput.value = item.label;
+                  icdResults.classList.add('hidden');
+                });
+                icdResults.appendChild(btn);
+              });
+
+              icdResults.classList.remove('hidden');
+            } catch (_) {
+              icdResults.classList.add('hidden');
+            }
+          }, 250);
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!icdInput.contains(e.target) && !icdResults.contains(e.target)) {
+            icdResults.classList.add('hidden');
+          }
+        });
+      }
+
     });
+
+    function switchDoctorMenu(menu) {
+      const sections = ['exam', 'patients', 'schedule', 'leave', 'stats'];
+      sections.forEach((sec) => {
+        const el = document.getElementById('doc-section-' + sec);
+        const nav = document.getElementById('doc-nav-' + sec);
+        if (el) {
+          el.classList.toggle('hidden', sec !== menu);
+        }
+        if (nav) {
+          nav.classList.toggle('active', sec === menu);
+        }
+      });
+    }
+
+    function filterDoctorPatients() {
+      const input = document.getElementById('doc-patient-search');
+      const query = (input ? input.value : '').trim().toLowerCase();
+      document.querySelectorAll('.doc-patient-row').forEach((row) => {
+        const hay = row.dataset.search || '';
+        row.style.display = (!query || hay.includes(query)) ? '' : 'none';
+      });
+    }
+
+    function filterQueueSearch() {
+      const input = document.getElementById('queue-search-input');
+      const query = (input ? input.value : '').trim().toLowerCase();
+      document.querySelectorAll('.queue-card').forEach((card) => {
+        const hay = card.dataset.search || '';
+        card.style.display = (!query || hay.includes(query)) ? '' : 'none';
+      });
+    }
+
+    function filterStatsRecords() {
+      const input = document.getElementById('doc-stats-search');
+      const query = (input ? input.value : '').trim().toLowerCase();
+      document.querySelectorAll('.doc-stats-row').forEach((row) => {
+        const hay = row.dataset.search || '';
+        row.style.display = (!query || hay.includes(query)) ? '' : 'none';
+      });
+    }
+
+    // ==========================================
+    // KALENDER JADWAL DOKTER & ANTREAN HARI INI
+    // ==========================================
+    const docCalendarBookings = @json($calendarBookingsByDate ?? (object) []);
+    const docCalendarLeaves = @json($doctorLeavesByDate ?? (object) []);
+    const docTodayStr = @json(now()->toDateString());
+    let docCalYear = Number(docTodayStr.slice(0, 4));
+    let docCalMonth = Number(docTodayStr.slice(5, 7)) - 1;
+    let docCalSelectedDate = docTodayStr;
+
+    const docMonthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function changeDoctorCalendarMonth(delta) {
+      docCalMonth += delta;
+      if (docCalMonth < 0) {
+        docCalMonth = 11;
+        docCalYear -= 1;
+      } else if (docCalMonth > 11) {
+        docCalMonth = 0;
+        docCalYear += 1;
+      }
+      renderDoctorCalendar();
+    }
+
+    function selectDoctorCalendarToday() {
+      docCalYear = Number(docTodayStr.slice(0, 4));
+      docCalMonth = Number(docTodayStr.slice(5, 7)) - 1;
+      docCalSelectedDate = docTodayStr;
+      renderDoctorCalendar();
+    }
+
+    function selectDoctorCalendarDate(dateStr) {
+      docCalSelectedDate = dateStr;
+      renderDoctorCalendar();
+    }
+
+    function renderDoctorCalendar() {
+      const grid = document.getElementById('doc-cal-grid');
+      const monthLabel = document.getElementById('doc-cal-month-label');
+      if (!grid || !monthLabel) return;
+
+      monthLabel.textContent = `${docMonthNames[docCalMonth]} ${docCalYear}`;
+      grid.innerHTML = '';
+
+      const firstDay = new Date(docCalYear, docCalMonth, 1);
+      const daysInMonth = new Date(docCalYear, docCalMonth + 1, 0).getDate();
+      const startOffset = (firstDay.getDay() + 6) % 7;
+
+      for (let i = 0; i < startOffset; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'h-16 rounded-xl bg-slate-50/40';
+        grid.appendChild(blank);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const mm = String(docCalMonth + 1).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        const dateStr = `${docCalYear}-${mm}-${dd}`;
+        const items = Array.isArray(docCalendarBookings[dateStr]) ? docCalendarBookings[dateStr] : [];
+        const leave = docCalendarLeaves[dateStr] || null;
+        const isToday = dateStr === docTodayStr;
+        const isSelected = dateStr === docCalSelectedDate;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectDoctorCalendarDate(dateStr);
+
+        let cls = 'h-16 rounded-xl p-1.5 flex flex-col justify-between items-start text-left border transition-all cursor-pointer ';
+        if (isSelected) {
+          cls += 'bg-[#012D68] text-white border-[#012D68] shadow-sm';
+        } else if (leave) {
+          cls += 'bg-amber-50/80 text-amber-950 border-amber-200 hover:border-amber-400';
+        } else if (isToday) {
+          cls += 'bg-blue-50 text-[#012D68] border-blue-300 font-bold';
+        } else {
+          cls += 'bg-white text-slate-800 border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/30';
+        }
+        btn.className = cls;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'w-full flex items-center justify-between';
+        topRow.innerHTML = `<span class="text-xs font-bold">${d}</span>${isToday ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-cyan-300' : 'bg-[#012D68]'}"></span>` : ''}`;
+        btn.appendChild(topRow);
+
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'w-full flex items-center gap-1 flex-wrap';
+        if (leave) {
+          bottomRow.innerHTML += `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${isSelected ? 'bg-amber-400 text-slate-900' : 'bg-amber-200/80 text-amber-900'}">Izin</span>`;
+        }
+        if (items.length > 0) {
+          bottomRow.innerHTML += `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'}">${items.length} Pasien</span>`;
+        }
+        btn.appendChild(bottomRow);
+        grid.appendChild(btn);
+      }
+
+      renderDoctorCalendarAgenda();
+    }
+
+    function renderDoctorCalendarAgenda() {
+      const titleEl = document.getElementById('doc-cal-selected-title');
+      const badgeEl = document.getElementById('doc-cal-selected-badge');
+      const countEl = document.getElementById('doc-cal-selected-count');
+      const leaveEl = document.getElementById('doc-cal-leave-alert');
+      const listEl = document.getElementById('doc-cal-agenda-list');
+      if (!titleEl || !listEl) return;
+
+      const items = Array.isArray(docCalendarBookings[docCalSelectedDate]) ? docCalendarBookings[docCalSelectedDate] : [];
+      const leave = docCalendarLeaves[docCalSelectedDate] || null;
+      const isToday = docCalSelectedDate === docTodayStr;
+
+      const dt = new Date(docCalSelectedDate + 'T00:00:00');
+      titleEl.textContent = dt.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (badgeEl) {
+        badgeEl.textContent = isToday ? 'Hari Ini' : (docCalSelectedDate > docTodayStr ? 'Jadwal Mendatang' : 'Riwayat Tanggal');
+        badgeEl.className = isToday
+          ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#012D68] text-white uppercase'
+          : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#012D68] uppercase';
+      }
+      if (countEl) {
+        countEl.textContent = `${items.length} Pasien`;
+      }
+
+      if (leaveEl) {
+        if (leave) {
+          leaveEl.classList.remove('hidden');
+          leaveEl.innerHTML = `<strong>Status Izin Aktif:</strong> Anda terdaftar izin pada tanggal ini${leave.reason ? ' (' + leave.reason + ')' : ''}. Pemesanan pasien baru diblokir.`;
+        } else {
+          leaveEl.classList.add('hidden');
+        }
+      }
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-xs text-slate-400">Tidak ada pasien terdaftar pada tanggal ini.</div>`;
+        return;
+      }
+
+      const statusLabels = {
+        waiting: ['Menunggu', 'bg-amber-50 text-amber-700 border-amber-200'],
+        in_progress: ['Diperiksa', 'bg-blue-50 text-[#012D68] border-blue-200'],
+        completed: ['Selesai', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+        confirmed: ['Terjadwal', 'bg-cyan-50 text-cyan-800 border-cyan-200'],
+        pending: ['Menunggu', 'bg-slate-100 text-slate-700 border-slate-200'],
+      };
+
+      const queueItems = items.filter(it => it.queue_no && it.queue_no !== '-');
+      const prebookedItems = items.filter(it => !it.queue_no || it.queue_no === '-');
+
+      let html = '';
+      const renderCard = (it) => {
+        const [stText, stCls] = statusLabels[it.status] || ['Terdaftar', 'bg-slate-100 text-slate-700 border-slate-200'];
+        const modeTag = it.is_prebooked ? 'Booking Sebelumnya' : 'Antrean Hari Ini';
+        const actionBtn = it.queue_key
+          ? `<a href="{{ route('doctor.dashboard') }}?menu=exam&queue_id=${encodeURIComponent(it.queue_key)}" class="px-2.5 py-1 rounded-lg bg-[#012D68] text-white text-[10.5px] font-semibold hover:bg-[#083E88] no-underline">Buka</a>`
+          : '';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-start justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${it.queue_no && it.queue_no !== '-' ? `<span class="px-1.5 py-0.5 rounded bg-[#012D68] text-white text-[10px] font-bold">${it.queue_no}</span>` : ''}
+                <span class="text-xs font-bold text-slate-900 truncate">${it.patient_name}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${modeTag}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">${it.time_slot} · ${it.complaint}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${stCls}">${stText}</span>
+              ${actionBtn}
+            </div>
+          </div>`;
+      };
+
+      if (queueItems.length > 0) {
+        html += `<div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Antrean Klinik (${queueItems.length})</div>`;
+        html += queueItems.map(renderCard).join('');
+      }
+      if (prebookedItems.length > 0) {
+        html += `<div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 pt-1">Booking Terjadwal Sebelumnya (${prebookedItems.length})</div>`;
+        html += prebookedItems.map(renderCard).join('');
+      }
+      listEl.innerHTML = html;
+    }
+
+    document.addEventListener('DOMContentLoaded', renderDoctorCalendar);
 
   </script>
 

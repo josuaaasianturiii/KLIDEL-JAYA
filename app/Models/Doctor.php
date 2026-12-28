@@ -59,6 +59,21 @@ class Doctor extends Model
     }
 
     /**
+     * Approved leave / off-duty dates for this doctor.
+     *
+     * @return HasMany<DoctorLeave, $this>
+     */
+    public function leaves(): HasMany
+    {
+        return $this->hasMany(DoctorLeave::class);
+    }
+
+    public function isOnLeaveOn(string $date): bool
+    {
+        return $this->leaves()->whereDate('leave_date', $date)->exists();
+    }
+
+    /**
      * Consultation appointments booked with this doctor.
      *
      * @return HasMany<Booking, $this>

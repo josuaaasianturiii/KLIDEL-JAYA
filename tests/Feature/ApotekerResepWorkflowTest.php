@@ -42,7 +42,17 @@ class ApotekerResepWorkflowTest extends TestCase
     {
         $doctor = User::where('role', 'doctor')->first();
         $apoteker = User::where('email', 'apoteker@aihealth.com')->first();
-        $queue = Queue::whereHas('booking', fn ($q) => $q->where('doctor_id', $doctor->doctor->id))->first();
+        $patientUser = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
+        $this->actingAs($patientUser)->postJson(route('booking.store'), [
+            'doctor_id' => $doctor->doctor->id,
+            'booking_date' => now()->toDateString(),
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '10:00:00',
+            'patient_name' => 'Pasien Uji Resep 1',
+            'phone' => '081234567001',
+            'symptoms' => 'Demam tinggi',
+        ])->assertOk();
+        $queue = Queue::where('status', 'waiting')->latest('id')->firstOrFail();
         $queueKey = 'Q-'.str_pad((string) $queue->id, 3, '0', STR_PAD_LEFT);
 
         $obat = Obat::where('kode_obat', 'PCT-500')->first();
@@ -102,7 +112,17 @@ class ApotekerResepWorkflowTest extends TestCase
     {
         $doctor = User::where('role', 'doctor')->first();
         $apoteker = User::where('email', 'apoteker@aihealth.com')->first();
-        $queue = Queue::whereHas('booking', fn ($q) => $q->where('doctor_id', $doctor->doctor->id))->first();
+        $patientUser = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
+        $this->actingAs($patientUser)->postJson(route('booking.store'), [
+            'doctor_id' => $doctor->doctor->id,
+            'booking_date' => now()->toDateString(),
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '10:00:00',
+            'patient_name' => 'Pasien Uji Resep 1',
+            'phone' => '081234567001',
+            'symptoms' => 'Demam tinggi',
+        ])->assertOk();
+        $queue = Queue::where('status', 'waiting')->latest('id')->firstOrFail();
         $queueKey = 'Q-'.str_pad((string) $queue->id, 3, '0', STR_PAD_LEFT);
 
         $obat = Obat::where('kode_obat', 'AMX-500')->first();
@@ -146,7 +166,17 @@ class ApotekerResepWorkflowTest extends TestCase
     {
         $doctor = User::where('role', 'doctor')->first();
         $apoteker = User::where('email', 'apoteker@aihealth.com')->first();
-        $queue = Queue::whereHas('booking', fn ($q) => $q->where('doctor_id', $doctor->doctor->id))->first();
+        $patientUser = User::where('role', 'user')->first() ?? User::factory()->create(['role' => 'user']);
+        $this->actingAs($patientUser)->postJson(route('booking.store'), [
+            'doctor_id' => $doctor->doctor->id,
+            'booking_date' => now()->toDateString(),
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '10:00:00',
+            'patient_name' => 'Pasien Uji Resep 1',
+            'phone' => '081234567001',
+            'symptoms' => 'Demam tinggi',
+        ])->assertOk();
+        $queue = Queue::where('status', 'waiting')->latest('id')->firstOrFail();
         $queueKey = 'Q-'.str_pad((string) $queue->id, 3, '0', STR_PAD_LEFT);
 
         $obat = Obat::where('kode_obat', 'PCT-500')->first();
