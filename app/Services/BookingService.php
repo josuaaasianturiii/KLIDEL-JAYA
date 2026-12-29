@@ -218,8 +218,9 @@ class BookingService
 
         // Perform transactional re-check with pessimistic locking
         return DB::transaction(function () use ($data, $doctor, $schedule, $bookingDate, $jamMulai, $jamSelesai, $timeDisplay, $user) {
-            // 1. Lock doctor row for race-condition prevention
+            // 1. Lock doctor row for race-condition prevention and re-check leave status
             Doctor::where('id', $doctor->id)->lockForUpdate()->first();
+            $this->assertDoctorNotOnLeave($doctor, $bookingDate);
 
             // 4. Resolve Patient
             $patient = null;
@@ -399,12 +400,7 @@ class BookingService
             ]);
         }
 
-        if (Schema::hasTable('doctor_leaves') && $doctor->isOnLeaveOn($bookingDate)) {
-            $formattedDate = Carbon::parse($bookingDate)->translatedFormat('d M Y');
-            throw ValidationException::withMessages([
-                'doctor_id' => "{$doctor->nama_dokter} sedang izin/cuti pada tanggal {$formattedDate} dan tidak dapat dipesan.",
-            ]);
-        }
+        $this->assertDoctorNotOnLeave($doctor, $bookingDate);
 
         $dateCarbon = Carbon::parse($bookingDate);
         $dayName = $dateCarbon->translatedFormat('l');
@@ -477,7 +473,7 @@ class BookingService
      *
      * @return array<string, mixed>
      */
-    public function getCalendarData(?int $doctorId = null, ?string $date = null): array
+    public function getCalendarData(?int $doctorId = null, ?string $date = null, ?User $viewer = null): array
     {
         $targetDate = $date ? Carbon::parse($date)->toDateString() : now()->toDateString();
         $doctorsQuery = Doctor::with(['poli', 'schedules']);
@@ -487,6 +483,11 @@ class BookingService
         }
 
         $doctors = $doctorsQuery->get();
+
+        $isStaff = $viewer ? ($viewer->isAdmin() || $viewer->isApoteker() || $viewer->isDoctor()) : false;
+        $viewerPatientIds = ($viewer && ! $isStaff && Schema::hasTable('patients'))
+            ? Patient::where('user_id', $viewer->id)->pluck('id')->all()
+            : [];
 
         // Fetch bookings for the date with queue info
         $bookingsQuery = Booking::with(['patient', 'doctor.poli', 'queue'])
@@ -498,13 +499,14 @@ class BookingService
             $bookingsQuery->where('doctor_id', $doctorId);
         }
 
-        $bookings = $bookingsQuery->get();
+        $rawBookings = $bookingsQuery->get();
 
-        // Summarize daily queue counts per doctor for flexible daily queuing
+        // Summarize daily queue counts & queue progression per doctor
         $dailyQueues = [];
         foreach ($doctors as $doc) {
-            $docBookings = $bookings->where('doctor_id', $doc->id);
+            $docBookings = $rawBookings->where('doctor_id', $doc->id)->values();
             $activeBookings = $docBookings->filter(fn (Booking $b) => ! in_array(strtolower((string) $b->status), ['cancelled', 'batal'], true));
+            $cancelledCount = $docBookings->count() - $activeBookings->count();
 
             $byHour = [];
             foreach ($activeBookings as $b) {
@@ -514,31 +516,105 @@ class BookingService
                 $byHour[$hourKey] = ($byHour[$hourKey] ?? 0) + 1;
             }
 
+            $waitingBookings = $activeBookings->filter(function (Booking $b): bool {
+                $qs = strtolower((string) ($b->queue?->status ?? 'waiting'));
+
+                return $qs === 'waiting' && strtolower((string) $b->status) !== 'completed';
+            });
+            $inProgressBookings = $activeBookings->filter(fn (Booking $b): bool => strtolower((string) ($b->queue?->status ?? '')) === 'in_progress');
+            $completedBookings = $activeBookings->filter(fn (Booking $b): bool => strtolower((string) ($b->queue?->status ?? '')) === 'completed' || strtolower((string) $b->status) === 'completed');
+
+            $currentQueueNumber = $inProgressBookings->first()?->queue?->queue_number;
+            $lastCompletedQueueNumber = $completedBookings->last()?->queue?->queue_number;
+            $lastQueueNumber = $activeBookings->filter(fn (Booking $b): bool => ! empty($b->queue?->queue_number))->last()?->queue?->queue_number;
+
+            if ($currentQueueNumber) {
+                $progressLabel = "Sedang dilayani: {$currentQueueNumber}";
+            } elseif ($completedBookings->isNotEmpty() && $waitingBookings->isEmpty() && $lastCompletedQueueNumber) {
+                $progressLabel = "Selesai s/d {$lastCompletedQueueNumber}";
+            } elseif ($completedBookings->isNotEmpty() && $lastCompletedQueueNumber) {
+                $nextWaiting = $waitingBookings->first()?->queue?->queue_number;
+                $progressLabel = $nextWaiting
+                    ? "Selesai {$lastCompletedQueueNumber} · Lanjut {$nextWaiting}"
+                    : "Selesai s/d {$lastCompletedQueueNumber}";
+            } elseif ($activeBookings->isNotEmpty()) {
+                $progressLabel = $lastQueueNumber
+                    ? "Terdaftar s/d {$lastQueueNumber} (Menunggu)"
+                    : "{$activeBookings->count()} pasien menunggu";
+            } else {
+                $progressLabel = 'Belum ada antrean';
+            }
+
             $totalQueueRows = Queue::whereDate('queue_date', $targetDate)
                 ->whereHas('booking', fn ($q) => $q->where('doctor_id', $doc->id))
                 ->count();
             $prefix = $this->resolveQueuePrefix($doc->id);
 
+            $bookingsList = $docBookings->map(function (Booking $b) use ($doc, $isStaff, $viewerPatientIds): array {
+                $isOwn = ! empty($viewerPatientIds) && in_array($b->patient_id, $viewerPatientIds, true);
+                $displayName = $this->formatQueueDisplayName($b->patient?->full_name, $isStaff || $isOwn);
+                $rawStatus = strtolower((string) ($b->status ?? 'confirmed'));
+                $queueStatus = strtolower((string) ($b->queue?->status ?? ($rawStatus === 'completed' ? 'completed' : ($rawStatus === 'cancelled' || $rawStatus === 'batal' ? 'cancelled' : 'waiting'))));
+
+                return [
+                    'id' => $b->id,
+                    'doctor_id' => $doc->id,
+                    'doctor_name' => $doc->nama_dokter,
+                    'queue_number' => $b->queue?->queue_number ?: '-',
+                    'display_name' => $displayName,
+                    'is_own' => $isOwn,
+                    'booking_time' => $b->booking_time ?: ($b->jam_mulai ? substr((string) $b->jam_mulai, 0, 5) : '-'),
+                    'jam_mulai' => $b->jam_mulai,
+                    'jam_selesai' => $b->jam_selesai,
+                    'status' => $rawStatus,
+                    'queue_status' => $queueStatus,
+                ];
+            })->values()->all();
+
             $dailyQueues[$doc->id] = [
                 'doctor_id' => $doc->id,
+                'doctor_name' => $doc->nama_dokter,
                 'active_count' => $activeBookings->count(),
-                'waiting_count' => $activeBookings->filter(fn (Booking $b) => in_array($b->queue?->status, ['waiting', 'in_progress'], true) || ! $b->queue)->count(),
+                'total_count' => $docBookings->count(),
+                'waiting_count' => $waitingBookings->count(),
+                'in_progress_count' => $inProgressBookings->count(),
+                'completed_count' => $completedBookings->count(),
+                'cancelled_count' => $cancelledCount,
+                'current_queue_number' => $currentQueueNumber,
+                'last_completed_queue_number' => $lastCompletedQueueNumber,
+                'last_queue_number' => $lastQueueNumber,
+                'queue_progress_label' => $progressLabel,
                 'next_queue_number' => $prefix.'-'.str_pad((string) ($totalQueueRows + 1), 2, '0', STR_PAD_LEFT),
+                'bookings_list' => $bookingsList,
                 'by_hour' => $byHour,
             ];
         }
 
-        $leavesByDoctor = [];
-        if (Schema::hasTable('doctor_leaves')) {
-            $leaves = DoctorLeave::whereDate('leave_date', $targetDate)->get();
-            foreach ($leaves as $leave) {
-                $leavesByDoctor[$leave->doctor_id] = [
-                    'doctor_id' => $leave->doctor_id,
-                    'leave_date' => Carbon::parse($leave->leave_date)->toDateString(),
-                    'reason' => $leave->reason ?: 'Dokter sedang izin/cuti',
+        // Mask sensitive clinical/contact fields for other patients when viewed by a patient account
+        $bookings = $rawBookings->map(function (Booking $b) use ($isStaff, $viewerPatientIds): array {
+            $isOwn = ! empty($viewerPatientIds) && in_array($b->patient_id, $viewerPatientIds, true);
+            $canSeeFull = $isStaff || $isOwn;
+            $displayName = $this->formatQueueDisplayName($b->patient?->full_name, $canSeeFull);
+
+            $row = $b->toArray();
+            $row['booking_date'] = Carbon::parse($b->booking_date)->toDateString();
+            $row['display_name'] = $displayName;
+            $row['is_own'] = $isOwn;
+
+            if (! $canSeeFull) {
+                $row['booking_code'] = null;
+                $row['symptoms'] = null;
+                $row['notes'] = null;
+                $row['patient'] = [
+                    'id' => $b->patient_id,
+                    'full_name' => $displayName,
                 ];
             }
-        }
+
+            return $row;
+        })->values()->all();
+
+        $leavesByDoctor = $this->getDoctorLeavesForDate($targetDate);
 
         return [
             'date' => $targetDate,
@@ -547,5 +623,81 @@ class BookingService
             'daily_queues' => $dailyQueues,
             'doctor_leaves' => $leavesByDoctor,
         ];
+    }
+
+    /**
+     * Format a patient name for calendar queue display while respecting privacy rules.
+     */
+    private function formatQueueDisplayName(?string $fullName, bool $canSeeFull): string
+    {
+        $clean = trim((string) $fullName);
+        if ($clean === '') {
+            return 'Pasien';
+        }
+
+        if ($canSeeFull) {
+            return $clean;
+        }
+
+        $parts = preg_split('/\s+/', $clean) ?: [];
+        if (count($parts) <= 1) {
+            return $parts[0];
+        }
+
+        $first = array_shift($parts);
+        $lastInitial = strtoupper(mb_substr((string) end($parts), 0, 1));
+
+        return "{$first} {$lastInitial}.";
+    }
+
+    /**
+     * Get doctor leave records keyed by doctor ID for a specific date.
+     *
+     * @return array<int, array{doctor_id: int, leave_date: string, reason: string}>
+     */
+    public function getDoctorLeavesForDate(string $targetDate): array
+    {
+        if (! Schema::hasTable('doctor_leaves')) {
+            return [];
+        }
+
+        $leavesByDoctor = [];
+        $leaves = DoctorLeave::whereDate('leave_date', $targetDate)->get();
+        foreach ($leaves as $leave) {
+            $leavesByDoctor[$leave->doctor_id] = [
+                'doctor_id' => $leave->doctor_id,
+                'leave_date' => Carbon::parse($leave->leave_date)->toDateString(),
+                'reason' => $leave->reason ?: 'Dokter sedang izin/cuti',
+            ];
+        }
+
+        return $leavesByDoctor;
+    }
+
+    /**
+     * Ensure the selected doctor is not on leave on the given booking date.
+     *
+     * @throws ValidationException
+     */
+    private function assertDoctorNotOnLeave(Doctor $doctor, string $bookingDate): void
+    {
+        if (! Schema::hasTable('doctor_leaves')) {
+            return;
+        }
+
+        $leave = DoctorLeave::where('doctor_id', $doctor->id)
+            ->whereDate('leave_date', $bookingDate)
+            ->first();
+
+        if (! $leave) {
+            return;
+        }
+
+        $formattedDate = Carbon::parse($bookingDate)->locale('id')->translatedFormat('d M Y');
+        $reasonSuffix = ! empty($leave->reason) ? " ({$leave->reason})" : '';
+
+        throw ValidationException::withMessages([
+            'doctor_id' => "{$doctor->nama_dokter} sedang izin/cuti pada tanggal {$formattedDate}{$reasonSuffix} dan tidak dapat dipesan.",
+        ]);
     }
 }

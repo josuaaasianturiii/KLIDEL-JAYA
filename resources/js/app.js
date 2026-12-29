@@ -282,6 +282,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const recBookBtn = document.getElementById('symptom-rec-book');
   if (recBookBtn) {
     recBookBtn.addEventListener('click', () => {
+      if (currentDoctor?.id && currentDoctorLeaves[String(currentDoctor.id)]) {
+        const leave = currentDoctorLeaves[String(currentDoctor.id)];
+        const reason = leave?.reason ? ` (${leave.reason})` : '';
+        showToast(`Dokter sedang izin praktik pada tanggal ini${reason}. Silakan pilih tanggal atau dokter lain.`, '⚠️');
+        return;
+      }
       if (regSymptoms && searchQuery && !regSymptoms.value.trim()) {
         regSymptoms.value = panelKeluhanInput?.value.trim() || searchInput?.value.trim() || mobileSearchInput?.value.trim() || '';
       }
@@ -382,6 +388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentDoctor = extractDoctorData(card);
     updateDesktopPanel(currentDoctor);
     updateMobileSheet(currentDoctor);
+    updateDoctorLeaveUI(currentDoctorLeaves);
     syncBookedSlotsForDoctorAndDate();
   }
 
@@ -414,6 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
     next_queue_number: '-',
     by_hour: {}
   };
+  let currentDoctorLeaves = {};
 
   function updateBookingModeUI() {
     ['desktop', 'mobile'].forEach(prefix => {
@@ -448,19 +456,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateDoctorLeaveUI(doctorLeaves) {
     const leaves = doctorLeaves && typeof doctorLeaves === 'object' ? doctorLeaves : {};
+    currentDoctorLeaves = leaves;
 
     document.querySelectorAll('.doctor-card').forEach(card => {
-      const docId = String(card.dataset.doctorId || '');
-      const isLeave = Boolean(leaves[docId]);
+      const docId = String(card.dataset.id || card.dataset.doctorId || '');
+      const leaveInfo = docId ? (leaves[docId] || null) : null;
+      const isLeave = Boolean(leaveInfo);
+      const isMobileRow = Boolean(card.closest('#mobile-doctors-list'));
+
       card.classList.toggle('opacity-60', isLeave);
 
       let badge = card.querySelector('.doctor-leave-badge');
-      if (isLeave && !badge) {
-        badge = document.createElement('span');
-        badge.className = 'doctor-leave-badge inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold';
-        badge.textContent = 'Sedang Izin';
-        card.appendChild(badge);
-      } else if (!isLeave && badge) {
+      if (isLeave) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = isMobileRow
+            ? 'doctor-leave-badge inline-flex items-center mt-1 ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold align-middle'
+            : 'doctor-leave-badge absolute top-2.5 left-2.5 z-30 inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 shadow-xs text-[10.5px] font-bold pointer-events-none';
+          badge.textContent = 'Sedang Izin';
+
+          const target = isMobileRow ? card.querySelector('.flex-1') : card;
+          if (target) {
+            const specialtyBadge = isMobileRow ? target.querySelector('span') : null;
+            if (specialtyBadge && specialtyBadge.parentElement === target) {
+              specialtyBadge.insertAdjacentElement('afterend', badge);
+            } else {
+              target.appendChild(badge);
+            }
+          }
+        }
+        badge.title = leaveInfo?.reason ? `Alasan: ${leaveInfo.reason}` : 'Dokter sedang izin praktik';
+      } else if (badge) {
         badge.remove();
       }
     });
@@ -469,6 +495,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentLeave = curId ? (leaves[curId] || null) : null;
 
     document.querySelectorAll('.btn-book-session').forEach(btn => {
+      if (!btn.dataset.defaultLabel) {
+        btn.dataset.defaultLabel = btn.textContent.trim() || 'Buat Janji Temu';
+      }
       if (currentLeave) {
         btn.disabled = true;
         btn.classList.add('opacity-50', 'cursor-not-allowed');
@@ -476,12 +505,39 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         btn.disabled = false;
         btn.classList.remove('opacity-50', 'cursor-not-allowed');
-        btn.textContent = 'Buat Janji Temu';
+        btn.textContent = btn.dataset.defaultLabel;
       }
     });
 
+    const recBook = document.getElementById('symptom-rec-book');
+    if (recBook) {
+      if (!recBook.dataset.defaultLabel) {
+        recBook.dataset.defaultLabel = recBook.textContent.trim() || 'Buat Janji';
+      }
+      recBook.disabled = Boolean(currentLeave);
+      recBook.classList.toggle('opacity-50', Boolean(currentLeave));
+      recBook.classList.toggle('cursor-not-allowed', Boolean(currentLeave));
+      recBook.textContent = currentLeave ? 'Sedang Izin' : recBook.dataset.defaultLabel;
+    }
+
+    const confirmBtn = document.getElementById('btn-confirm-booking');
+    if (confirmBtn && confirmBtn.dataset.submitting !== '1') {
+      if (!confirmBtn.dataset.defaultHtml) {
+        confirmBtn.dataset.defaultHtml = confirmBtn.innerHTML;
+      }
+      if (currentLeave) {
+        confirmBtn.disabled = true;
+        confirmBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        confirmBtn.textContent = 'Dokter Sedang Izin';
+      } else {
+        confirmBtn.disabled = false;
+        confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        confirmBtn.innerHTML = confirmBtn.dataset.defaultHtml;
+      }
+    }
+
     if (currentLeave) {
-      const reasonText = currentLeave.reason ? ` (${currentLeave.reason})` : '';
+      const reasonText = currentLeave.reason ? ` (${escapeHtml(currentLeave.reason)})` : '';
       const msg = `<span class="text-rose-700 font-semibold">Dokter sedang izin praktik pada tanggal ini${reasonText}. Silakan pilih tanggal atau dokter lain.</span>`;
       ['desktop-daily-queue-info', 'mobile-daily-queue-info', 'modal-daily-queue-info'].forEach(id => {
         const el = document.getElementById(id);
@@ -1020,6 +1076,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Form submission and validation
   if (btnConfirmBooking) {
     btnConfirmBooking.addEventListener('click', () => {
+      if (currentDoctor?.id && currentDoctorLeaves[String(currentDoctor.id)]) {
+        const leave = currentDoctorLeaves[String(currentDoctor.id)];
+        const reason = leave?.reason ? ` (${leave.reason})` : '';
+        showToast(`${currentDoctor.name || 'Dokter'} sedang izin praktik pada tanggal ini${reason}. Silakan pilih tanggal atau dokter lain.`, '⚠️');
+        return;
+      }
+
       const symptomsVal = regSymptoms ? regSymptoms.value.trim() : '';
       if (!symptomsVal) {
         if (symptomsError) symptomsError.classList.remove('hidden');
@@ -1037,7 +1100,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const notesVal = regNotes ? regNotes.value.trim() : '';
 
       // Visual feedback loading state
-      const originalText = btnConfirmBooking.innerHTML;
+      const originalText = btnConfirmBooking.dataset.defaultHtml || btnConfirmBooking.innerHTML;
+      btnConfirmBooking.dataset.submitting = '1';
       btnConfirmBooking.disabled = true;
       btnConfirmBooking.innerHTML = `
         <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -1077,8 +1141,10 @@ document.addEventListener('DOMContentLoaded', () => {
             || data.message
             || 'Gagal memproses pendaftaran. Silakan periksa kembali jadwal Anda.';
           showToast(errDetail, '⚠️');
+          delete btnConfirmBooking.dataset.submitting;
           btnConfirmBooking.disabled = false;
           btnConfirmBooking.innerHTML = originalText;
+          updateDoctorLeaveUI(currentDoctorLeaves);
           return;
         }
 
@@ -1129,6 +1195,7 @@ document.addEventListener('DOMContentLoaded', () => {
         syncBookedSlotsForDoctorAndDate();
 
         // Reset button
+        delete btnConfirmBooking.dataset.submitting;
         btnConfirmBooking.disabled = false;
         btnConfirmBooking.innerHTML = originalText;
 
@@ -1143,8 +1210,10 @@ document.addEventListener('DOMContentLoaded', () => {
       })
       .catch(() => {
         showToast('Terjadi kesalahan koneksi saat memproses jadwal booking.', '⚠️');
+        delete btnConfirmBooking.dataset.submitting;
         btnConfirmBooking.disabled = false;
         btnConfirmBooking.innerHTML = originalText;
+        updateDoctorLeaveUI(currentDoctorLeaves);
       });
     });
   }
@@ -1580,12 +1649,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const formatRupiah = (value) => 'Rp ' + Math.round(Number(value) || 0).toLocaleString('id-ID');
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
 
   function readInitialBill() {
     try {

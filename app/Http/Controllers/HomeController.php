@@ -756,7 +756,7 @@ class HomeController extends Controller
             : null;
         $date = $request->get('date', now()->toDateString());
 
-        $data = $bookingService->getCalendarData($doctorId, $date);
+        $data = $bookingService->getCalendarData($doctorId, $date, auth()->user());
 
         return response()->json([
             'success' => true,
@@ -771,7 +771,7 @@ class HomeController extends Controller
     /**
      * Display the Patient Calendar view.
      */
-    public function calendar(Request $request): View
+    public function calendar(Request $request, BookingService $bookingService): View
     {
         $authUser = auth()->user();
         $isAdminOrApoteker = $authUser?->isAdmin() || $authUser?->isApoteker();
@@ -786,19 +786,16 @@ class HomeController extends Controller
             'is_admin' => $isAdminOrApoteker,
         ];
 
-        $doctors = Doctor::with(['poli', 'schedules'])->get();
         $selectedDate = $request->get('date', now()->toDateString());
-        $allBookings = Booking::with(['patient', 'doctor.poli', 'queue'])
-            ->whereDate('booking_date', $selectedDate)
-            ->orderBy('jam_mulai')
-            ->orderBy('id')
-            ->get();
+        $calendarData = $bookingService->getCalendarData(null, $selectedDate, $authUser);
 
         return view('admin.calendar', [
             'user' => $user,
             'role' => $isAdminOrApoteker ? 'admin' : 'patient',
-            'doctors' => $doctors,
-            'initialBookings' => $allBookings,
+            'doctors' => $calendarData['doctors'],
+            'initialBookings' => $calendarData['bookings'],
+            'initialDailyQueues' => (object) $calendarData['daily_queues'],
+            'initialDoctorLeaves' => (object) $calendarData['doctor_leaves'],
             'initialDate' => $selectedDate,
         ]);
     }

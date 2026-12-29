@@ -331,7 +331,7 @@ class AdminController extends Controller
     /**
      * Display the Admin Calendar view.
      */
-    public function calendar(Request $request): View
+    public function calendar(Request $request, BookingService $bookingService): View
     {
         $admin = Auth::user();
         $user = [
@@ -345,18 +345,17 @@ class AdminController extends Controller
             'is_admin' => true,
         ];
 
-        $doctors = Doctor::with(['poli', 'schedules'])->get();
         $selectedDate = $request->get('date', now()->toDateString());
-        $allBookings = Booking::with(['patient', 'doctor.poli'])
-            ->whereDate('booking_date', $selectedDate)
-            ->get();
+        $calendarData = $bookingService->getCalendarData(null, $selectedDate, $admin);
 
         return view('admin.calendar', [
             'admin' => $admin,
             'user' => $user,
             'role' => 'admin',
-            'doctors' => $doctors,
-            'initialBookings' => $allBookings,
+            'doctors' => $calendarData['doctors'],
+            'initialBookings' => $calendarData['bookings'],
+            'initialDailyQueues' => (object) $calendarData['daily_queues'],
+            'initialDoctorLeaves' => (object) $calendarData['doctor_leaves'],
             'initialDate' => $selectedDate,
         ]);
     }

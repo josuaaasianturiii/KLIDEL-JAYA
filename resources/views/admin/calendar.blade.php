@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="{{ asset('images/maristella-icon.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg-page: #ffffff;
@@ -55,7 +55,8 @@
     --status-cancelled-badge: #E2E8F0;
     --status-cancelled-dot: #94A3B8;
 
-    --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     --radius-sm: 6px;
     --radius-md: 8px;
     --radius-lg: 14px;
@@ -607,6 +608,510 @@
   .badge-status-cancelled::before { background: var(--status-cancelled-dot); }
   .badge-status-completed::before { background: #3B82F6; }
 
+  .calendar-leave-banner {
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 16px 0;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #FFFBEB;
+    border: 1px solid #FCD34D;
+    color: #92400E;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .calendar-leave-banner.show {
+    display: flex;
+  }
+  .calendar-leave-banner strong {
+    color: #78350F;
+  }
+  .tab-leave-pill {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FCD34D;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .tab.active .tab-leave-pill {
+    background: #FEF3C7;
+    color: #92400E;
+  }
+
+  /* Dual Column Queue & Scheduled Bookings Board */
+  .qb-board {
+    margin: 14px 16px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .qb-col {
+    min-width: 0;
+    border-radius: 16px;
+    border: 1px solid #DCE4EE;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 2px 10px -4px rgba(1, 45, 104, 0.08);
+    animation: qbFadeIn 220ms ease-out;
+  }
+  @keyframes qbFadeIn {
+    from { opacity: 0.6; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes qbPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.86); }
+  }
+  .qb-col-head {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #F8FAFC;
+  }
+  .qb-col-head-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .qb-head-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .qb-col-queue .qb-head-icon {
+    background: #012D68;
+    color: #FFFFFF;
+  }
+  .qb-col-booked .qb-head-icon {
+    background: #0E7C90;
+    color: #FFFFFF;
+  }
+  .qb-col-head h3 {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0B1727;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .qb-col-head p {
+    font-size: 11px;
+    color: #64748B;
+    line-height: 1.3;
+    margin-top: 1px;
+  }
+  .qb-count-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .qb-col-queue .qb-count-badge {
+    background: #EFF6FF;
+    color: #012D68;
+    border: 1px solid #BFDBFE;
+  }
+  .qb-col-booked .qb-count-badge {
+    background: #ECFEFF;
+    color: #155E75;
+    border: 1px solid #A5F3FC;
+  }
+
+  /* Live Queue Ticket Stage */
+  .qb-stage {
+    position: relative;
+    padding: 14px 16px;
+    background: #012D68;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .qb-stage-main {
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+  .qb-stage-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #BAE6FD;
+  }
+  .qb-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #34D399;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.28);
+    flex-shrink: 0;
+  }
+  .qb-live-dot.active {
+    animation: qbPulse 1.6s ease-in-out infinite;
+  }
+  .qb-live-dot.idle {
+    background: #94A3B8;
+    box-shadow: none;
+  }
+  .qb-stage-ticket {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-top: 4px;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .qb-stage-ticket.multi {
+    font-size: 15px;
+    line-height: 1.4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .qb-doc-ticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #FFFFFF;
+    white-space: nowrap;
+  }
+  .qb-doc-ticker small {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #BAE6FD;
+  }
+  .qb-stage-sub {
+    font-size: 11.5px;
+    color: #DBEAFE;
+    margin-top: 3px;
+  }
+  .qb-stage-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .qb-next-pill {
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    text-align: right;
+  }
+  .qb-next-pill small {
+    display: block;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #BAE6FD;
+    font-weight: 700;
+  }
+  .qb-next-pill strong {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    white-space: nowrap;
+  }
+  .qb-stage-stats {
+    display: flex;
+    gap: 10px;
+    padding: 7px 14px;
+    background: #F1F5F9;
+    border-bottom: 1px solid #E2E8F0;
+    font-size: 11px;
+    color: #334155;
+    flex-wrap: wrap;
+    font-weight: 600;
+  }
+  .qb-stat-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .qb-stat-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  /* Booked Header Summary Strip */
+  .qb-booked-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: #F0FDFA;
+    border-bottom: 1px solid #CCFBF1;
+    font-size: 11px;
+    color: #115E59;
+    flex-wrap: wrap;
+  }
+  .qb-booked-meta strong {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: #0F766E;
+  }
+
+  /* Column Lists & Rows */
+  .qb-list {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 270px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .qb-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    text-align: left;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    min-width: 0;
+  }
+  .qb-row:hover {
+    border-color: #012D68;
+    background: #F8FAFC;
+  }
+  .qb-row.active {
+    border-color: #012D68;
+    background: #EFF6FF;
+    box-shadow: 0 0 0 2px rgba(1, 45, 104, 0.14);
+  }
+  .qb-row.cancelled {
+    opacity: 0.62;
+    background: #F8FAFC;
+  }
+  .qb-row.cancelled .qb-row-name {
+    text-decoration: line-through;
+    color: #64748B;
+  }
+  .qb-row-code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 8px;
+    min-width: 48px;
+    text-align: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .qb-col-queue .qb-row-code {
+    background: #012D68;
+    color: #FFFFFF;
+  }
+  .qb-col-queue .qb-row.is-serving .qb-row-code {
+    background: #059669;
+    color: #FFFFFF;
+  }
+  .qb-row-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: #ECFEFF;
+    color: #0E7C90;
+    border: 1px solid #A5F3FC;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .qb-row-body {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .qb-row-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .qb-row-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0F172A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .qb-own-tag {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #DBEAFE;
+    color: #1E40AF;
+    font-size: 9.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .qb-row-sub {
+    font-size: 11px;
+    color: #64748B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .qb-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .qb-status-pill svg {
+    width: 11px;
+    height: 11px;
+    stroke-width: 2.3;
+  }
+  .qb-status-waiting { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+  .qb-status-in_progress { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+  .qb-status-completed { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
+  .qb-status-cancelled { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+
+  .qb-empty {
+    padding: 20px 14px;
+    border-radius: 12px;
+    border: 1px dashed #CBD5E1;
+    background: #F8FAFC;
+    color: #64748B;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 112px;
+  }
+  .qb-empty strong {
+    color: #334155;
+    font-size: 12.5px;
+  }
+  .qb-empty-cta {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #012D68;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+  .qb-empty-cta:hover { background: #083E88; }
+  .qb-foot {
+    padding: 7px 14px;
+    border-top: 1px solid #F1F5F9;
+    background: #FAFCFF;
+    font-size: 10.5px;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .grid-queue-hint {
+    display: none;
+    margin: 0 16px 8px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #1E3A8A;
+    font-size: 11px;
+    line-height: 1.4;
+    align-items: center;
+    gap: 7px;
+  }
+  .grid-queue-hint.show { display: flex; }
+
+  @media (max-width: 960px) {
+    .qb-board {
+      grid-template-columns: minmax(0, 1fr);
+      margin: 12px 12px 10px;
+      gap: 12px;
+    }
+    .grid-queue-hint { margin: 0 12px 8px; }
+  }
+  @media (max-width: 640px) {
+    .qb-board { margin: 10px 10px 8px; gap: 10px; }
+    .qb-stage { padding: 12px 13px; }
+    .qb-stage-side { align-items: flex-start; width: 100%; }
+    .qb-next-pill { text-align: left; }
+    .qb-stage-ticket { font-size: 24px; }
+    .qb-row { flex-wrap: wrap; gap: 8px; padding: 9px 10px; }
+    .qb-status-pill { margin-left: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .qb-col, .qb-live-dot.active { animation: none; }
+    .qb-row, .qb-empty-cta { transition: none; }
+  }
+
   .event-meta {
     font-size: 11px;
     font-weight: 500;
@@ -1155,6 +1660,15 @@
         @endif
       </div>
 
+      <div id="calendarLeaveBanner" class="calendar-leave-banner" role="alert"></div>
+
+      <div id="queueAndBookingBoard" class="qb-board" aria-label="Papan Antrean Saat Ini dan Daftar Booking">
+        <section id="liveQueueColumn" class="qb-col qb-col-queue" aria-live="polite"></section>
+        <section id="bookedScheduleColumn" class="qb-col qb-col-booked" aria-live="polite"></section>
+      </div>
+
+      <div id="gridQueueHint" class="grid-queue-hint" role="note"></div>
+
       <!-- VIEW 1: Daily Time Grid & Detail Panel -->
       <div id="dayViewContainer" class="daily-body">
         <!-- Time Grid (8 AM - 5 PM) -->
@@ -1353,8 +1867,24 @@ RAW_DOCTORS.forEach(d => {
   DOCTORS[d.id] = d;
 });
 
-/* Live Database Bookings Data */
+/* Live Database Bookings, Daily Queues & Doctor Leaves Data */
 let BOOKINGS = @json($initialBookings);
+let DAILY_QUEUES = @json($initialDailyQueues ?? (object) []);
+let DOCTOR_LEAVES = @json($initialDoctorLeaves ?? (object) []);
+
+function normalizeDateKey(val) {
+  if (!val) return '';
+  const s = String(val);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (!Number.isNaN(d.getTime())) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  return s.slice(0, 10);
+}
 
 /* State Management */
 const IS_ADMIN = {{ !empty($user['is_admin']) ? 'true' : 'false' }};
@@ -1375,13 +1905,328 @@ function getCsrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || "{{ csrf_token() }}";
 }
 
+/* Render Leave Banner & Doctor Tab Badges */
+function getLeaveForDoctor(docId) {
+  if (!docId || docId === 'all') return null;
+  return DOCTOR_LEAVES[String(docId)] || DOCTOR_LEAVES[Number(docId)] || null;
+}
+
+function renderLeaveBannerAndTabs() {
+  document.querySelectorAll('.tab[data-doctor]').forEach(tab => {
+    const docId = tab.dataset.doctor;
+    const isLeave = docId !== 'all' && Boolean(getLeaveForDoctor(docId));
+    let pill = tab.querySelector('.tab-leave-pill');
+    if (isLeave && !pill) {
+      pill = document.createElement('span');
+      pill.className = 'tab-leave-pill';
+      pill.textContent = 'Izin';
+      tab.appendChild(pill);
+    } else if (!isLeave && pill) {
+      pill.remove();
+    }
+  });
+
+  const banner = document.getElementById('calendarLeaveBanner');
+  if (!banner) return;
+
+  const leaveEntries = Object.values(DOCTOR_LEAVES || {}).filter(item => {
+    if (!item) return false;
+    return activeDoctorFilter === 'all' || String(item.doctor_id) === String(activeDoctorFilter);
+  });
+
+  if (!leaveEntries.length) {
+    banner.classList.remove('show');
+    banner.innerHTML = '';
+    return;
+  }
+
+  const lines = leaveEntries.map(item => {
+    const docName = DOCTORS[item.doctor_id]?.nama_dokter || `Dokter #${item.doctor_id}`;
+    const reason = item.reason ? ` — ${escapeHtml(item.reason)}` : '';
+    return `<div><strong>${escapeHtml(docName)}</strong> sedang izin praktik${reason}. Pemesanan pasien pada tanggal ini diblokir.</div>`;
+  }).join('');
+
+  banner.innerHTML = `
+    <span style="display:inline-flex;width:22px;height:22px;border-radius:999px;background:#FEF3C7;border:1px solid #FCD34D;color:#B45309;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">!</span>
+    <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+      <strong style="font-size:12px;">Informasi Izin Praktik Dokter (${escapeHtml(formatDateDisplay(selectedDateStr))})</strong>
+      ${lines}
+    </div>
+  `;
+  banner.classList.add('show');
+}
+
+/* Helper: detect same-day walk-in queue entries vs scheduled hourly bookings */
+function isWalkInQueue(item) {
+  return String(item?.booking_time || '').trim().toLowerCase() === 'antrean klinik';
+}
+
+function getStatusPillHtml(qs) {
+  const map = {
+    waiting: {
+      label: 'Menunggu',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    },
+    in_progress: {
+      label: 'Diperiksa',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>',
+    },
+    completed: {
+      label: 'Selesai',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    },
+    cancelled: {
+      label: 'Batal',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    },
+  };
+  const cfg = map[qs] || map.waiting;
+  return `<span class="qb-status-pill qb-status-${escapeHtml(qs)}">${cfg.icon}<span>${cfg.label}</span></span>`;
+}
+
+function resolveQueueStatus(item) {
+  const raw = String(item?.status || 'confirmed').toLowerCase();
+  const qs = String(item?.queue_status || item?.queue?.status || '').toLowerCase();
+  if (raw === 'cancelled' || raw === 'batal' || qs === 'cancelled') return 'cancelled';
+  if (qs === 'in_progress') return 'in_progress';
+  if (qs === 'completed' || raw === 'completed') return 'completed';
+  return 'waiting';
+}
+
+/* Render Separated Dual Columns: Live Queue (Antrean Saat Ini) & Scheduled Bookings (Sudah Booking) */
+function renderDailyQueueSummary() {
+  const queueCol = document.getElementById('liveQueueColumn');
+  const bookedCol = document.getElementById('bookedScheduleColumn');
+  const hintEl = document.getElementById('gridQueueHint');
+  if (!queueCol || !bookedCol) return;
+
+  const docEntries = activeDoctorFilter !== 'all'
+    ? [DAILY_QUEUES[String(activeDoctorFilter)] || DAILY_QUEUES[Number(activeDoctorFilter)]].filter(Boolean)
+    : Object.values(DAILY_QUEUES || {});
+
+  let allItems = [];
+  const nextParts = [];
+  const stageTickers = [];
+  let qWaiting = 0, qInProgress = 0, qCompleted = 0;
+
+  docEntries.forEach(dq => {
+    const shortDoc = (dq.doctor_name || '').replace(/^Dr\.\s*/i, '').split(' ')[0] || `#${dq.doctor_id}`;
+    if (dq.next_queue_number) {
+      nextParts.push(activeDoctorFilter === 'all' ? `${shortDoc}: ${dq.next_queue_number}` : dq.next_queue_number);
+    }
+
+    const docItems = Array.isArray(dq.bookings_list) ? dq.bookings_list : [];
+    allItems = allItems.concat(docItems);
+
+    const docWalkIns = docItems.filter(isWalkInQueue);
+    const activeWalkIns = docWalkIns.filter(x => resolveQueueStatus(x) !== 'cancelled');
+    const servingWalkIn = activeWalkIns.find(x => resolveQueueStatus(x) === 'in_progress');
+    const completedWalkIns = activeWalkIns.filter(x => resolveQueueStatus(x) === 'completed');
+    const lastWalkInCompleted = completedWalkIns.length ? completedWalkIns[completedWalkIns.length - 1] : null;
+    const latestWalkIn = activeWalkIns.length ? activeWalkIns[activeWalkIns.length - 1] : null;
+
+    if (servingWalkIn) {
+      stageTickers.push({ doc: shortDoc, label: 'Diperiksa', num: servingWalkIn.queue_number, live: true });
+    } else if (lastWalkInCompleted) {
+      stageTickers.push({ doc: shortDoc, label: 'Selesai s/d', num: lastWalkInCompleted.queue_number, live: false });
+    } else if (latestWalkIn) {
+      stageTickers.push({ doc: shortDoc, label: 's/d', num: latestWalkIn.queue_number, live: false });
+    }
+  });
+
+  const walkInItems = allItems.filter(isWalkInQueue).sort((a, b) => Number(a.id) - Number(b.id));
+  const bookedItems = allItems.filter(x => !isWalkInQueue(x)).sort((a, b) => {
+    const ta = String(a.jam_mulai || a.booking_time || '09:00');
+    const tb = String(b.jam_mulai || b.booking_time || '09:00');
+    return ta.localeCompare(tb) || (Number(a.id) - Number(b.id));
+  });
+
+  walkInItems.forEach(item => {
+    const qs = resolveQueueStatus(item);
+    if (qs === 'waiting') qWaiting++;
+    else if (qs === 'in_progress') qInProgress++;
+    else if (qs === 'completed') qCompleted++;
+  });
+
+  const activeWalkInTotal = qWaiting + qInProgress + qCompleted;
+  const activeBookedTotal = bookedItems.filter(x => resolveQueueStatus(x) !== 'cancelled').length;
+
+  let bWaiting = 0, bInProgress = 0, bCompleted = 0;
+  bookedItems.forEach(item => {
+    const qs = resolveQueueStatus(item);
+    if (qs === 'waiting') bWaiting++;
+    else if (qs === 'in_progress') bInProgress++;
+    else if (qs === 'completed') bCompleted++;
+  });
+
+  // Hero ticket stage in Column 1 (Antrean Saat Ini)
+  const isLiveNow = qInProgress > 0;
+  let stageHeadline = '—';
+  let stageSub = 'Belum ada antrean klinik hari ini';
+  let stageMulti = false;
+  if (activeDoctorFilter !== 'all' && stageTickers.length === 1) {
+    const t = stageTickers[0];
+    stageHeadline = t.live ? t.num : `${t.label} ${t.num}`;
+    stageSub = t.live ? 'Sedang diperiksa dokter' : (qWaiting > 0 ? `${qWaiting} pasien masih menunggu` : 'Seluruh antrean telah dilayani');
+  } else if (stageTickers.length > 0) {
+    stageMulti = true;
+    stageHeadline = stageTickers.map(t =>
+      `<span class="qb-doc-ticker"><small>${escapeHtml(t.doc)}</small><span>${escapeHtml(t.num)}</span></span>`
+    ).join('');
+    stageSub = isLiveNow
+      ? `${qInProgress} sedang diperiksa · ${qWaiting} menunggu`
+      : (qWaiting > 0 ? `${qWaiting} pasien menunggu dipanggil` : 'Semua antrean hari ini selesai');
+  }
+
+  const nextLabel = nextParts.length ? nextParts.join(' · ') : '-';
+  const leaveActive = activeDoctorFilter !== 'all'
+    ? Boolean(getLeaveForDoctor(activeDoctorFilter))
+    : Object.keys(DOCTOR_LEAVES || {}).length > 0;
+
+  const renderRow = (item, isBookedCol) => {
+    const qs = resolveQueueStatus(item);
+    const isCancelled = qs === 'cancelled';
+    const isSel = Number(item.id) === Number(activeBookingId);
+    const isServing = qs === 'in_progress';
+    const ownBadge = item.is_own ? '<span class="qb-own-tag">Anda</span>' : '';
+    const subParts = [];
+    if (isBookedCol && item.queue_number && item.queue_number !== '-') {
+      subParts.push(`Antrean ${item.queue_number}`);
+    }
+    if (activeDoctorFilter === 'all' && item.doctor_name) {
+      subParts.push(item.doctor_name);
+    }
+    if (!isBookedCol) {
+      subParts.push('Antrean Klinik (H-0)');
+    }
+    const leadBadge = isBookedCol
+      ? `<span class="qb-row-time">${escapeHtml(String(item.booking_time || '-').slice(0, 5))} WIB</span>`
+      : `<span class="qb-row-code">${escapeHtml(item.queue_number || '-')}</span>`;
+
+    return `
+      <button type="button" class="qb-row ${isSel ? 'active' : ''} ${isCancelled ? 'cancelled' : ''} ${isServing ? 'is-serving' : ''}" data-qb-booking-id="${item.id}" onclick="selectBooking(${item.id})">
+        ${leadBadge}
+        <span class="qb-row-body">
+          <span class="qb-row-title">
+            <span class="qb-row-name">${escapeHtml(item.display_name || 'Pasien')}</span>
+            ${ownBadge}
+          </span>
+          <span class="qb-row-sub">${escapeHtml(subParts.join(' · ') || 'Jadwal Terdaftar')}</span>
+        </span>
+        ${getStatusPillHtml(qs)}
+      </button>
+    `;
+  };
+
+  const queueListHtml = walkInItems.length
+    ? walkInItems.map(item => renderRow(item, false)).join('')
+    : `<div class="qb-empty">
+         <strong>Belum ada antrean klinik</strong>
+         <span>Pendaftaran hari ini (H-0) akan muncul terurut di sini tanpa bertabrakan dengan jam booking.</span>
+       </div>`;
+
+  const bookedListHtml = bookedItems.length
+    ? bookedItems.map(item => renderRow(item, true)).join('')
+    : `<div class="qb-empty">
+         <strong>Belum ada jadwal booking per jam</strong>
+         <span>Reservasi terjadwal (H-3+) untuk <b>${escapeHtml(formatDateDisplay(selectedDateStr))}</b> tampil di kolom ini dan pada grid jam di bawah.</span>
+         ${currentRole !== 'admin' ? `<a class="qb-empty-cta" href="{{ route('patient.dashboard') }}">Buat Booking Baru</a>` : ''}
+       </div>`;
+
+  const privacyText = currentRole === 'admin'
+    ? 'Mode Admin: nama & keluhan lengkap'
+    : 'Keluhan & kontak pasien lain dirahasiakan';
+
+  queueCol.innerHTML = `
+    <div class="qb-col-head">
+      <div class="qb-col-head-title">
+        <span class="qb-head-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <div>
+          <h3>Antrean Saat Ini</h3>
+          <p>Pendaftaran hari ini (Antrean Klinik)</p>
+        </div>
+      </div>
+      <span class="qb-count-badge">${activeWalkInTotal} Aktif</span>
+    </div>
+    <div class="qb-stage">
+      <div class="qb-stage-main">
+        <div class="qb-stage-kicker">
+          <span class="qb-live-dot ${isLiveNow ? 'active' : 'idle'}" aria-hidden="true"></span>
+          <span>${isLiveNow ? 'Sekarang Dilayani' : (leaveActive ? 'Dokter Izin Praktik' : 'Progres Antrean')}</span>
+        </div>
+        <div class="qb-stage-ticket ${stageMulti ? 'multi' : ''}">${stageMulti ? stageHeadline : escapeHtml(stageHeadline)}</div>
+        <div class="qb-stage-sub">${escapeHtml(stageSub)}</div>
+      </div>
+      <div class="qb-stage-side">
+        <div class="qb-next-pill">
+          <small>Nomor Berikutnya</small>
+          <strong>${escapeHtml(nextLabel)}</strong>
+        </div>
+      </div>
+    </div>
+    <div class="qb-stage-stats" role="status" aria-atomic="true">
+      <span class="qb-stat-item"><span class="qb-stat-dot" style="background:#3B82F6;" aria-hidden="true"></span>${qInProgress} Diperiksa</span>
+      <span class="qb-stat-item"><span class="qb-stat-dot" style="background:#F59E0B;" aria-hidden="true"></span>${qWaiting} Menunggu</span>
+      <span class="qb-stat-item"><span class="qb-stat-dot" style="background:#10B981;" aria-hidden="true"></span>${qCompleted} Selesai</span>
+    </div>
+    <div class="qb-list">${queueListHtml}</div>
+    <div class="qb-foot">
+      <span>${escapeHtml(privacyText)}</span>
+      <span>Terpisah dari grid jam</span>
+    </div>
+  `;
+
+  bookedCol.innerHTML = `
+    <div class="qb-col-head">
+      <div class="qb-col-head-title">
+        <span class="qb-head-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </span>
+        <div>
+          <h3>Sudah Booking</h3>
+          <p>Reservasi jadwal per jam (H-3+)</p>
+        </div>
+      </div>
+      <span class="qb-count-badge">${activeBookedTotal} Jadwal</span>
+    </div>
+    <div class="qb-booked-meta">
+      <span>Ringkasan: <strong>${bCompleted} selesai · ${bInProgress} diperiksa · ${bWaiting} menunggu</strong></span>
+      <span>${escapeHtml(formatDateDisplay(selectedDateStr))}</span>
+    </div>
+    <div class="qb-list">${bookedListHtml}</div>
+    <div class="qb-foot">
+      <span>Klik jadwal untuk lihat detail</span>
+      <span>Tersinkron ke grid jam di bawah</span>
+    </div>
+  `;
+
+  if (hintEl) {
+    if (walkInItems.length > 0) {
+      hintEl.innerHTML = `
+        <svg style="width:14px;height:14px;flex-shrink:0;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+        <span><b>${walkInItems.length} antrean hari ini</b> ditampilkan khusus di kolom <b>Antrean Saat Ini</b> (tidak direntangkan 08:00–21:00 agar grid jam di bawah tetap bersih untuk jadwal booking per jam).</span>
+      `;
+      hintEl.classList.add('show');
+    } else {
+      hintEl.classList.remove('show');
+      hintEl.innerHTML = '';
+    }
+  }
+}
+
 /* Fetch dynamic data from database */
 async function fetchCalendarData(date = selectedDateStr, doctorId = activeDoctorFilter) {
   try {
-    const res = await fetch(`{{ route('calendar.data') }}?date=${date}&doctor_id=${doctorId}`);
+    const res = await fetch(`{{ route('calendar.data') }}?date=${date}&doctor_id=all`);
     if (res.ok) {
       const data = await res.json();
       BOOKINGS = data.bookings || [];
+      DAILY_QUEUES = data.daily_queues || {};
+      DOCTOR_LEAVES = data.doctor_leaves || {};
+      renderLeaveBannerAndTabs();
+      renderDailyQueueSummary();
       renderEvents();
       renderMiniCalendar();
       if (currentViewMode === 'week') renderWeeklyGrid();
@@ -1419,7 +2264,8 @@ function formatHourDecimal(dec) {
 
 /* Format date to display */
 function formatDateDisplay(dateStr) {
-  const [y, m, d] = dateStr.split('-').map(Number);
+  const clean = normalizeDateKey(dateStr);
+  const [y, m, d] = clean.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   return `${DOW_NAMES[dt.getDay()]}, ${d} ${MONTH_NAMES[dt.getMonth()]} ${y}`;
 }
@@ -1432,8 +2278,9 @@ function renderEvents() {
   const filterDocId = activeDoctorFilter !== 'all' ? parseInt(activeDoctorFilter) : null;
   const filtered = BOOKINGS.filter(b => {
     const matchDoc = !filterDocId || parseInt(b.doctor_id) === filterDocId;
-    const matchDate = (b.booking_date === selectedDateStr || b.date === selectedDateStr);
-    return matchDoc && matchDate;
+    const matchDate = (normalizeDateKey(b.booking_date || b.date) === selectedDateStr);
+    // Walk-in same-day queue entries live exclusively in #liveQueueColumn so they never stretch 08:00-21:00 over hourly slots
+    return matchDoc && matchDate && !isWalkInQueue(b);
   });
 
   const HOUR_HEIGHT = 68; // var(--hour-h)
@@ -1503,29 +2350,35 @@ function renderEvents() {
     const queueNo = b.queue?.queue_number || '';
 
     const status = (b.status || 'confirmed').toLowerCase();
+    const qStatus = resolveQueueStatus(b);
     let statusClass = 'status-booked';
     let badgeClass = 'badge-status-full';
-    let badgeText = queueNo ? `${queueNo} · Antrean` : 'Antrean Aktif';
+    let badgeText = queueNo ? `${queueNo} · Menunggu` : 'Menunggu';
 
-    if (status === 'cancelled' || status === 'batal') {
+    if (qStatus === 'cancelled') {
       statusClass = 'status-cancelled';
       badgeClass = 'badge-status-cancelled';
       badgeText = 'Dibatalkan';
+    } else if (qStatus === 'in_progress') {
+      statusClass = 'status-completed';
+      badgeClass = 'badge-status-completed';
+      badgeText = queueNo ? `${queueNo} · Diperiksa` : 'Diperiksa';
+    } else if (qStatus === 'completed') {
+      statusClass = 'status-completed';
+      badgeClass = 'badge-status-completed';
+      badgeText = queueNo ? `${queueNo} · Selesai` : 'Selesai';
     } else if (status === 'pending') {
       statusClass = 'status-pending';
       badgeClass = 'badge-status-pending';
       badgeText = queueNo ? `${queueNo} · Menunggu` : 'Menunggu';
-    } else if (status === 'completed') {
-      statusClass = 'status-completed';
-      badgeClass = 'badge-status-completed';
-      badgeText = queueNo ? `${queueNo} · Selesai` : 'Selesai';
     }
 
+    const displayName = b.display_name || patName;
     const titleText = currentRole === 'admin'
       ? patName
       : (status === 'cancelled' || status === 'batal'
           ? 'Antrean Dibatalkan'
-          : (queueNo ? `Antrean ${queueNo}` : 'Terjadwal'));
+          : (queueNo ? `${queueNo} · ${displayName}${b.is_own ? ' (Anda)' : ''}` : displayName));
     const timeText = `${formatHourDecimal(startH)} - ${formatHourDecimal(startH + durH)}`;
 
     const widthPct = 100 / totalCols;
@@ -1569,13 +2422,35 @@ function renderDetailPanel() {
   const actSec = document.getElementById("dActionsSection");
 
   if (!booking) {
+    const activeLeave = activeDoctorFilter !== 'all' ? getLeaveForDoctor(activeDoctorFilter) : null;
+    dDate.textContent = formatDateDisplay(selectedDateStr);
+    dDoctor.textContent = activeDoctorFilter !== 'all' ? (DOCTORS[activeDoctorFilter]?.nama_dokter || "Dokter") : "Semua Dokter Praktik";
+
+    if (activeLeave) {
+      dTitle.innerHTML = `
+        <span>Dokter Sedang Izin</span>
+        <span class="badge-status badge-status-pending" style="margin-left:6px;background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;">Izin Praktik</span>
+      `;
+      dTime.textContent = "Tidak tersedia untuk booking";
+      infoSec.innerHTML = `
+        <div class="patient-privacy-notice" style="background:#FFFBEB;border-color:#FCD34D;color:#92400E;">
+          <b style="color:#78350F; display:inline-flex; align-items:center; gap:6px;"><span style="width:8px;height:8px;border-radius:999px;background:#D97706;display:inline-block;"></span>Jadwal Diblokir (Izin Praktik):</b><br>
+          ${escapeHtml(DOCTORS[activeDoctorFilter]?.nama_dokter || 'Dokter')} sedang izin pada tanggal ini${activeLeave.reason ? ` (${escapeHtml(activeLeave.reason)})` : ''}. Pemesanan pasien baru tidak diperbolehkan.
+        </div>
+      `;
+      actSec.innerHTML = `
+        <div style="font-size:12px; color:#92400E; text-align:center; padding:10px 12px; background:#FEF3C7; border-radius:8px; border:1px solid #FCD34D; line-height:1.4;">
+          Silakan pilih tanggal lain atau dokter lain yang sedang praktik.
+        </div>
+      `;
+      return;
+    }
+
     dTitle.innerHTML = `
       <span>Slot Jadwal Tersedia</span>
       <span class="badge-status badge-status-available" style="margin-left:6px;">Tersedia</span>
     `;
-    dDate.textContent = formatDateDisplay(selectedDateStr);
     dTime.textContent = "Pilih slot untuk reservasi";
-    dDoctor.textContent = activeDoctorFilter !== 'all' ? (DOCTORS[activeDoctorFilter]?.nama_dokter || "Dokter") : "Semua Dokter Praktik";
     
     infoSec.innerHTML = `
       <div class="patient-privacy-notice">
@@ -1616,15 +2491,18 @@ function renderDetailPanel() {
   const status = (booking.status || 'confirmed').toLowerCase();
 
   dDate.textContent = formatDateDisplay(booking.booking_date || selectedDateStr);
-  dTime.textContent = `${startStr} - ${endStr}`;
+  dTime.textContent = isWalkInQueue(booking)
+    ? `Antrean Klinik (Praktik ${startStr} - ${endStr})`
+    : `${startStr} - ${endStr}`;
   dDoctor.textContent = `${docName} (${specialty})`;
 
-  let statusBadgeHtml = '<span class="badge-status badge-status-full">Terisi</span>';
-  if (status === 'cancelled' || status === 'batal') {
+  const detailQs = resolveQueueStatus(booking);
+  let statusBadgeHtml = '<span class="badge-status badge-status-pending">Menunggu</span>';
+  if (detailQs === 'cancelled') {
     statusBadgeHtml = '<span class="badge-status badge-status-cancelled">Dibatalkan</span>';
-  } else if (status === 'pending') {
-    statusBadgeHtml = '<span class="badge-status badge-status-pending">Menunggu</span>';
-  } else if (status === 'completed') {
+  } else if (detailQs === 'in_progress') {
+    statusBadgeHtml = '<span class="badge-status badge-status-completed">Diperiksa</span>';
+  } else if (detailQs === 'completed') {
     statusBadgeHtml = '<span class="badge-status badge-status-completed">Selesai</span>';
   }
 
@@ -1679,16 +2557,21 @@ function renderDetailPanel() {
     } else {
       const activeForDocOnDay = BOOKINGS.filter(x =>
         parseInt(x.doctor_id) === parseInt(booking.doctor_id)
-        && (x.booking_date === (booking.booking_date || selectedDateStr))
+        && (normalizeDateKey(x.booking_date || x.date) === normalizeDateKey(booking.booking_date || selectedDateStr))
         && x.status !== 'cancelled' && x.status !== 'batal'
       ).length;
+      const docQueue = DAILY_QUEUES[String(booking.doctor_id)] || DAILY_QUEUES[Number(booking.doctor_id)] || null;
+      const displayName = booking.display_name || patName;
       const queueLabel = booking.queue?.queue_number ? `Antrean ${booking.queue.queue_number}` : 'Terjadwal';
-      dTitle.innerHTML = `<span>${escapeHtml(queueLabel)} · Sistem Antrean Harian</span> ${statusBadgeHtml}`;
+      const progressText = docQueue?.queue_progress_label || `${activeForDocOnDay} pasien terdaftar`;
+      dTitle.innerHTML = `<span>${escapeHtml(queueLabel)} · ${escapeHtml(displayName)}${booking.is_own ? ' (Anda)' : ''}</span> ${statusBadgeHtml}`;
       infoSec.innerHTML = `
         <div class="patient-privacy-notice">
           <b>Informasi Antrean Harian Dokter:</b><br>
-          Dokter ${escapeHtml(docName)} saat ini memiliki <b>${activeForDocOnDay} pasien</b> pada tanggal ini. Demi menjaga privasi medis, data pasien lain dirahasiakan.<br><br>
-          <span style="color:#012D68;font-weight:600;">Sistem Antrean Per Hari:</span> Durasi pemeriksaan fleksibel (bisa kurang atau lebih dari 1 jam), sehingga <b>Anda tetap dapat mendaftar pada jam atau tanggal yang sama</b> untuk mendapatkan nomor antrean berikutnya.
+          Pasien: <b>${escapeHtml(displayName)}${booking.is_own ? ' (Booking Anda)' : ''}</b><br>
+          Status Antrean Dokter: <b>${escapeHtml(progressText)}</b><br>
+          Total pasien ${escapeHtml(docName)} hari ini: <b>${activeForDocOnDay} pasien</b> (Antrean berikutnya: <b>${escapeHtml(docQueue?.next_queue_number || '-')}</b>).<br><br>
+          <span style="color:#012D68;font-weight:600;">Privasi Medis:</span> Keluhan, catatan medis, dan nomor kontak pasien lain tetap dirahasiakan.
         </div>
       `;
       actSec.innerHTML = `
@@ -1703,13 +2586,22 @@ function renderDetailPanel() {
 function selectBooking(id) {
   activeBookingId = id;
   document.querySelectorAll(".event").forEach(b => b.classList.toggle("selected", b.dataset.id == id));
+  document.querySelectorAll(".qb-row").forEach(c => c.classList.toggle("active", Number(c.dataset.qbBookingId) === Number(id)));
   renderDetailPanel();
 }
 
 function handleEmptySlotClick(hour) {
   activeBookingId = null;
   document.querySelectorAll(".event").forEach(b => b.classList.remove("selected"));
+  document.querySelectorAll(".qb-row").forEach(c => c.classList.remove("active"));
   renderDetailPanel();
+  const activeLeave = activeDoctorFilter !== 'all' ? getLeaveForDoctor(activeDoctorFilter) : null;
+  if (activeLeave) {
+    const docName = DOCTORS[activeDoctorFilter]?.nama_dokter || 'Dokter';
+    const reason = activeLeave.reason ? ` (${activeLeave.reason})` : '';
+    showToast(`${docName} sedang izin praktik pada tanggal ini${reason}. Pemesanan diblokir.`);
+    return;
+  }
   if (IS_ADMIN && currentRole === 'admin') {
     openBookingModal(hour);
   } else {
@@ -1777,6 +2669,8 @@ function filterDoctor(docId) {
   document.querySelectorAll(".tab").forEach(t => {
     t.classList.toggle("active", t.dataset.doctor === String(docId));
   });
+  renderLeaveBannerAndTabs();
+  renderDailyQueueSummary();
   renderEvents();
   if (currentViewMode === 'week') renderWeeklyGrid();
   if (currentViewMode === 'month') renderMonthlyGrid();
@@ -1802,6 +2696,18 @@ function checkSlotAvailability() {
 
   if (dateVal && (dateVal < todayIso || dateVal > maxIso)) {
     alertBox.innerHTML = `<b>Batas Tanggal Booking:</b> Booking hanya tersedia untuk hari ini hingga maksimal H-2 (${maxIso}).`;
+    alertBox.className = "alert-box alert-danger-box";
+    alertBox.style.display = "block";
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = "0.5";
+    return false;
+  }
+
+  const leaveInfo = dateVal === selectedDateStr ? getLeaveForDoctor(docId) : null;
+  if (leaveInfo) {
+    const docName = doc?.nama_dokter || 'Dokter';
+    const reason = leaveInfo.reason ? ` (${escapeHtml(leaveInfo.reason)})` : '';
+    alertBox.innerHTML = `<b>Dokter Sedang Izin:</b> ${escapeHtml(docName)} sedang izin praktik pada ${escapeHtml(dateVal)}${reason} dan tidak dapat dipesan.`;
     alertBox.className = "alert-box alert-danger-box";
     alertBox.style.display = "block";
     submitBtn.disabled = true;
@@ -1951,7 +2857,7 @@ function renderMiniCalendar() {
     const dateKey = `${miniCalYear}-${mm}-${dd}`;
 
     const isSel = (dateKey === selectedDateStr);
-    const hasBooking = BOOKINGS.some(b => (b.booking_date === dateKey || b.date === dateKey) && b.status !== 'cancelled' && b.status !== 'batal');
+    const hasBooking = BOOKINGS.some(b => (normalizeDateKey(b.booking_date || b.date) === dateKey) && b.status !== 'cancelled' && b.status !== 'batal');
 
     const b = document.createElement("button");
     b.className = `d ${isSel ? 'sel' : ''} ${hasBooking ? 'has' : ''}`;
@@ -2029,6 +2935,10 @@ function switchViewMode(mode) {
   document.getElementById("btnViewMonth").classList.toggle("active", mode === 'month');
 
   document.getElementById("dayViewContainer").style.display = mode === 'day' ? 'grid' : 'none';
+  const qbBoard = document.getElementById("queueAndBookingBoard");
+  if (qbBoard) qbBoard.style.display = mode === 'day' ? 'grid' : 'none';
+  const hint = document.getElementById("gridQueueHint");
+  if (hint) hint.style.display = mode === 'day' ? '' : 'none';
   document.getElementById("weekViewContainer").classList.toggle("active", mode === 'week');
   document.getElementById("monthViewContainer").classList.toggle("active", mode === 'month');
 
@@ -2072,7 +2982,7 @@ function renderWeeklyGrid() {
 
     const activeBookingsOnDate = BOOKINGS.filter(b => {
       const matchDoc = activeDoctorFilter === 'all' || parseInt(b.doctor_id) === parseInt(activeDoctorFilter);
-      return matchDoc && (b.booking_date === dateKey || b.date === dateKey) && b.status !== 'cancelled' && b.status !== 'batal';
+      return matchDoc && (normalizeDateKey(b.booking_date || b.date) === dateKey) && b.status !== 'cancelled' && b.status !== 'batal';
     });
 
     const bookedCount = activeBookingsOnDate.length;
@@ -2099,6 +3009,7 @@ function renderWeeklyGrid() {
       selectedDateStr = dateKey;
       updateDateHeader();
       switchViewMode('day');
+      fetchCalendarData();
     });
     container.appendChild(card);
   }
@@ -2132,7 +3043,7 @@ function renderMonthlyGrid() {
     const isSelected = (dateKey === selectedDateStr);
     const activeOnDate = BOOKINGS.filter(b => {
       const matchDoc = activeDoctorFilter === 'all' || parseInt(b.doctor_id) === parseInt(activeDoctorFilter);
-      return matchDoc && (b.booking_date === dateKey || b.date === dateKey) && b.status !== 'cancelled' && b.status !== 'batal';
+      return matchDoc && (normalizeDateKey(b.booking_date || b.date) === dateKey) && b.status !== 'cancelled' && b.status !== 'batal';
     });
 
     const bookedCount = activeOnDate.length;
@@ -2155,6 +3066,7 @@ function renderMonthlyGrid() {
       selectedDateStr = dateKey;
       updateDateHeader();
       switchViewMode('day');
+      fetchCalendarData();
     });
 
     container.appendChild(cell);
@@ -2181,6 +3093,8 @@ function showToast(msg) {
 window.addEventListener("DOMContentLoaded", () => {
   initHourGrid();
   updateDateHeader();
+  renderLeaveBannerAndTabs();
+  renderDailyQueueSummary();
   renderMiniCalendar();
   renderEvents();
 });
