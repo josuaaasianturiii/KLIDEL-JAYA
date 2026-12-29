@@ -26,3 +26,17 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 *.figcraft
+*.fig
+
+# Local reports, diagrams, and throwaway artifacts
+/docs/archive/
+/public/LAPORAN_*.docx
+/public/diagrams-viewer.html
+/public/report_assets/
+/report_assets/
+/diagrams_terbaru/
+/test_puppeteer.cjs
+/test_render.png
+/puppeteer-config.json
+/*.docx
+/*.pdf
