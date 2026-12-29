@@ -1205,11 +1205,7 @@
           </div>
         </div>
 
-        @if(session('success'))
-          <div class="alert" style="background:#e8f8ef; border-color:#b6e8cd; color:#0d4a2b;">
-            <i></i> {{ session('success') }}
-          </div>
-        @endif
+        @include('layouts.flash-toast', ['duration' => 2500])
 
         <!-- SUB-TABS FILTER RESEP PASIEN -->
         <div class="resep-subtabs">

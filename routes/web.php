@@ -3,6 +3,9 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminDoctorController;
+use App\Http\Controllers\AdminPatientController;
+use App\Http\Controllers\AdminPoliController;
+use App\Http\Controllers\AdminScheduleController;
 use App\Http\Controllers\ApotekerController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DoctorController;
@@ -149,6 +152,25 @@ Route::middleware(['admin'])
         Route::get('/doctors/{doctor}', [AdminDoctorController::class, 'show'])->name('doctors.show');
         Route::put('/doctors/{doctor}', [AdminDoctorController::class, 'update'])->name('doctors.update');
         Route::delete('/doctors/{doctor}', [AdminDoctorController::class, 'destroy'])->name('doctors.destroy');
+
+        // Master Data Poliklinik
+        Route::get('/polis', [AdminPoliController::class, 'index'])->name('polis.index');
+        Route::post('/polis', [AdminPoliController::class, 'store'])->name('polis.store');
+        Route::put('/polis/{poli}', [AdminPoliController::class, 'update'])->name('polis.update');
+        Route::delete('/polis/{poli}', [AdminPoliController::class, 'destroy'])->name('polis.destroy');
+
+        // Master Data Jadwal Praktik Dokter
+        Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
+        Route::post('/schedules', [AdminScheduleController::class, 'store'])->name('schedules.store');
+        Route::put('/schedules/{schedule}', [AdminScheduleController::class, 'update'])->name('schedules.update');
+        Route::delete('/schedules/{schedule}', [AdminScheduleController::class, 'destroy'])->name('schedules.destroy');
+
+        // Master Data Pasien
+        Route::get('/patients', [AdminPatientController::class, 'index'])->name('patients.index');
+        Route::post('/patients', [AdminPatientController::class, 'store'])->name('patients.store');
+        Route::get('/patients/{patient}', [AdminPatientController::class, 'show'])->name('patients.show');
+        Route::put('/patients/{patient}', [AdminPatientController::class, 'update'])->name('patients.update');
+        Route::delete('/patients/{patient}', [AdminPatientController::class, 'destroy'])->name('patients.destroy');
     });
 
 // =====================================================

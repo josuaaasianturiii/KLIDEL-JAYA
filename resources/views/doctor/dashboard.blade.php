@@ -105,15 +105,9 @@
         </div>
       </header>
 
-      <!-- Flash Messages -->
+      <!-- Flash Messages (Floating Auto-Dismiss Toast) -->
+      @include('layouts.flash-toast', ['duration' => 2500])
       @if(session('success'))
-        <div class="bg-emerald-600 text-white px-4 py-2.5 text-center text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-          </svg>
-          <span>{{ session('success') }}</span>
-        </div>
-
         <script>
           try {
             localStorage.setItem('klinik_doctor_examination_completed', Date.now().toString());

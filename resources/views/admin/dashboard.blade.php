@@ -389,15 +389,7 @@
         </div>
       </header>
 
-      @if (session('success'))
-        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center justify-between text-xs font-semibold shadow-xs">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>{{ session('success') }}</span>
-          </div>
-          <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900 font-bold" aria-label="Tutup notifikasi">Tutup</button>
-        </div>
-      @endif
+      @include('layouts.flash-toast', ['duration' => 2500])
 
       <!-- ====================================================================== -->
       <!-- ROW 1: 3 KPI METRIC SUMMARY CARDS                                      -->

@@ -488,6 +488,21 @@
                 <svg><use href="#km-i-doctor"/></svg>
                 <span class="km-nav-label">Manajemen Dokter</span>
             </a>
+            <a href="{{ route('admin.polis.index') }}" class="km-nav-item {{ $activeKey === 'polis' ? 'active' : '' }}" @if($activeKey === 'polis') aria-current="page" @endif title="Poliklinik">
+                <span class="km-active-indicator"></span>
+                <svg><use href="#km-i-shield"/></svg>
+                <span class="km-nav-label">Poliklinik</span>
+            </a>
+            <a href="{{ route('admin.schedules.index') }}" class="km-nav-item {{ $activeKey === 'schedules' ? 'active' : '' }}" @if($activeKey === 'schedules') aria-current="page" @endif title="Jadwal Praktik">
+                <span class="km-active-indicator"></span>
+                <svg><use href="#km-i-exam"/></svg>
+                <span class="km-nav-label">Jadwal Praktik</span>
+            </a>
+            <a href="{{ route('admin.patients.index') }}" class="km-nav-item {{ $activeKey === 'patients' ? 'active' : '' }}" @if($activeKey === 'patients') aria-current="page" @endif title="Data Pasien">
+                <span class="km-active-indicator"></span>
+                <svg><use href="#km-i-users"/></svg>
+                <span class="km-nav-label">Data Pasien</span>
+            </a>
             <a href="{{ route('profile.edit') }}" class="km-nav-item {{ $activeKey === 'profile' ? 'active' : '' }}" @if($activeKey === 'profile') aria-current="page" @endif title="Profil Saya">
                 <span class="km-active-indicator"></span>
                 <svg><use href="#km-i-gear"/></svg>

@@ -293,15 +293,7 @@
             <!-- Main Container -->
             <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 pb-12">
                 
-                <!-- Flash Messages -->
-                @if(session('success'))
-                    <div class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl flex items-center gap-3 shadow-xs">
-                        <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        <div class="text-sm font-semibold">{{ session('success') }}</div>
-                    </div>
-                @endif
+                @include('layouts.flash-toast', ['duration' => 2500])
 
                 @if($errors->any())
                     <div class="mb-6 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl shadow-xs">

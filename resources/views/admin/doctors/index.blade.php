@@ -326,18 +326,9 @@
 
       <div class="doc-mgmt-content w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,0px))] lg:pb-24 space-y-5 sm:space-y-6">
 
-        <!-- Flash Notification: Success -->
-        @if (session('success'))
-          <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 text-emerald-800 text-[13px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <span class="leading-snug">{{ session('success') }}</span>
-            </div>
-            <button type="button" onclick="this.parentElement.remove()" class="w-7 h-7 rounded-lg text-emerald-600 hover:bg-emerald-100 flex items-center justify-center shrink-0 cursor-pointer" aria-label="Tutup notifikasi">✕</button>
-          </div>
-        @endif
+        @include('admin.master.tabs', ['activeTab' => 'doctors'])
+
+        @include('layouts.flash-toast', ['duration' => 2500])
 
         <!-- Flash Notification: Validation Errors -->
         @if ($errors->any())

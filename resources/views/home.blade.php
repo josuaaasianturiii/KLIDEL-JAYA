@@ -533,7 +533,7 @@
     <div class="mobile-layout block lg:hidden min-h-[100dvh] bg-[#F4F7FB] relative pb-[calc(92px+env(safe-area-inset-bottom,0px))]">
 
         <!-- Compact Clinic Navy Header with Inline Symptom Matcher -->
-        <header class="bg-gradient-to-br from-[#012D68] via-[#013982] to-[#0E7C90] px-4 pb-9 text-white" style="padding-top: max(14px, env(safe-area-inset-top, 0px));">
+        <header class="bg-[#012D68] px-4 pb-9 text-white" style="padding-top: max(14px, env(safe-area-inset-top, 0px));">
             <div class="flex justify-between items-center gap-2">
                 <!-- User Avatar -->
                 @auth
@@ -609,18 +609,10 @@
 
             <!-- Always-visible Symptom Search Bar -->
             <div id="mobile-search-bar" class="mt-3.5">
-                <div class="flex items-center gap-2.5 bg-white text-slate-900 rounded-2xl px-3.5 min-h-[48px] shadow-md border border-white/80 focus-within:ring-2 focus-within:ring-cyan-300">
-                    <svg class="app-svg-icon w-[18px] h-[18px] text-[#0E7C90] shrink-0"><use href="#icon-search"/></svg>
+                <div class="flex items-center gap-2.5 bg-white text-slate-900 rounded-2xl px-3.5 min-h-[48px] shadow-md border border-white/80 focus-within:ring-2 focus-within:ring-blue-300">
+                    <svg class="app-svg-icon w-[18px] h-[18px] text-[#012D68] shrink-0"><use href="#icon-search"/></svg>
                     <input id="mobile-search-input" type="search" placeholder="Cari keluhan (nyeri dada, pusing)..." class="flex-1 bg-transparent border-none text-slate-900 placeholder-slate-400 text-[16px] leading-normal outline-none py-2.5" aria-label="Tulis keluhan Anda">
                 </div>
-            </div>
-
-            <!-- 1-Thumb Quick Symptom Chips -->
-            <div class="flex items-center gap-2 mt-2.5 overflow-x-auto no-scrollbar pb-0.5">
-                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Nyeri dada">Nyeri dada</button>
-                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Pusing berputar">Pusing / vertigo</button>
-                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Nyeri sendi">Nyeri sendi</button>
-                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Sesak napas">Sesak napas</button>
             </div>
 
             <!-- Mobile Auto-Matched Symptom Feedback -->
