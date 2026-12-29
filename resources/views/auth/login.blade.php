@@ -3,7 +3,8 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#012D68" />
   <title>Klinik Maristella | Login — Masuk ke Portal Layanan</title>
   <link rel="icon" type="image/png" href="{{ asset('images/maristella-icon.png') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -461,32 +462,33 @@
     }
 
     .demo-title {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--color-text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      color: var(--color-text-secondary);
       margin-bottom: 10px;
     }
 
     .demo-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
     }
 
     .demo-pill {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px;
-      border-radius: 10px;
+      min-width: 0;
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: 12px;
       border: 1px solid var(--color-border);
       background: #fff;
       text-decoration: none;
       color: var(--color-text-primary);
       transition: all .15s ease-out;
       text-align: left;
+      touch-action: manipulation;
     }
 
     .demo-pill:hover {
@@ -703,21 +705,117 @@
 
     @media (max-width: 767px) {
       .login-page {
-        padding: 0;
+        padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(24px, env(safe-area-inset-bottom, 0px));
+        align-items: flex-start;
       }
 
       .login-card {
-        grid-template-columns: 1fr;
-        min-height: 100vh;
-        padding: 24px;
-        border-radius: 0;
-        box-shadow: none;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+        width: 100%;
+        padding: 22px 16px 20px;
+        gap: 20px;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px -12px rgba(1, 45, 104, 0.14);
+      }
+
+      .demo-pill {
+        padding: 8px;
+        gap: 6px;
+      }
+
+      .demo-text strong,
+      .demo-text small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .login-form {
+        max-width: 100%;
+      }
+
+      .brand {
+        margin-bottom: 16px;
+      }
+
+      .brand img {
+        max-height: 40px !important;
+      }
+
+      .role-selector {
+        gap: 6px;
+        padding: 5px;
+        margin-bottom: 18px;
+      }
+
+      .role-pill {
+        min-height: 44px;
+        font-size: 13px;
+        border-radius: 10px;
+        touch-action: manipulation;
+      }
+
+      h1 {
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin-bottom: 18px;
+        font-size: 13px;
+      }
+
+      .toggle {
+        width: 44px;
+        height: 44px;
+        right: 4px;
+        top: 50%;
+      }
+
+      .row {
+        min-height: 40px;
+        font-size: 13px;
+      }
+
+      .check input {
+        width: 18px;
+        height: 18px;
+      }
+
+      .btn-primary {
+        min-height: 48px;
+        font-size: 15px;
+        font-weight: 700;
+        border-radius: 12px;
+        touch-action: manipulation;
       }
 
       .login-hero {
-        order: -1;
-        min-height: 340px;
+        order: 2;
+        min-height: 0;
         border-radius: 20px;
+        padding: 18px 16px;
+      }
+
+      /* Hide duplicate vertical logo on mobile since horizontal logo is above form */
+      .login-hero-img {
+        display: none;
+      }
+
+      .login-hero-tagline {
+        margin-top: 0;
+        font-size: 13.5px;
+      }
+
+      .login-hero-features {
+        margin-top: 14px;
+        gap: 8px;
+      }
+
+      .login-hero-feature {
+        padding: 10px 12px;
       }
 
       .field input {
@@ -959,8 +1057,7 @@
 
         <p class="signup">
           Belum memiliki akun?
-          <a href="javascript:void(0)"
-             onclick="alert('Pendaftaran akun baru saat ini ditutup untuk sesi demo.')">
+          <a href="{{ route('register') }}">
             Daftar
           </a>
         </p>

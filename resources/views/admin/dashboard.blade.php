@@ -269,42 +269,33 @@
       stroke-linejoin: round;
     }
 
-    /* Mobile bottom navigation */
+    /* Mobile responsive layout */
+    .admin-mobile-header { display: none; }
     @media (max-width: 960px) {
       .sidebar { display: none; }
-      .main { padding: 16px 16px 80px; }
-      .floating-bottom-nav {
-        position: fixed;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 20px;
+      .admin-mobile-header {
         display: flex;
-        gap: 8px;
-        background: #ffffff;
-        padding: 6px 12px;
-        border-radius: 999px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-        border: 1px solid var(--border);
-        z-index: 40;
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: max(10px, env(safe-area-inset-top, 0px)) 16px 10px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--border);
       }
-      .floating-bottom-nav a {
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: transparent;
-        color: var(--text-secondary);
-        display: grid;
-        place-items: center;
-        transition: all 0.2s ease;
-        text-decoration: none;
+      .main {
+        padding: 16px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+        width: 100%;
+        min-width: 0;
       }
-      .floating-bottom-nav a.active {
-        background: var(--brand-primary) !important;
-        color: #ffffff !important;
-      }
+      input, select, textarea { font-size: 16px !important; }
     }
     @media (min-width: 961px) {
-      .floating-bottom-nav { display: none; }
+      .floating-bottom-nav, .admin-mobile-header { display: none; }
     }
   </style>
 </head>
@@ -341,30 +332,47 @@
     <!-- ====================================================================== -->
     <!-- MAIN CONTENT: RIWAYAT PEMBAYARAN SESUAI DESAIN KLINIK MARISTELLA       -->
     <!-- ====================================================================== -->
-    <main class="main space-y-6">
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Compact Mobile Header -->
+      <div class="admin-mobile-header">
+        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 min-w-0">
+          <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-7 w-auto object-contain" />
+        </a>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#EFF6FF] text-[#012D68] border border-[#BFDBFE]">ADMIN</span>
+          <form action="{{ route('logout') }}" method="POST" style="margin:0;">
+            @csrf
+            <button type="submit" class="w-10 h-10 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 grid place-items-center cursor-pointer" title="Keluar Portal" aria-label="Keluar dari portal">
+              <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-logout"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+    <main class="main space-y-5 sm:space-y-6">
 
       <!-- Topbar Header -->
-      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200/80">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200/80">
         <div>
           <div class="flex items-center gap-2.5 flex-wrap">
             <h1 class="text-xl sm:text-2xl font-extrabold text-[#012D68] tracking-tight">
               Riwayat Pembayaran
             </h1>
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#012D68] border border-blue-200">
+            <span class="hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#012D68] border border-blue-200">
               Klinik Maristella
             </span>
           </div>
           <p class="text-xs text-slate-500 font-medium mt-0.5">
-            Sistem Informasi Manajemen &amp; Riwayat Transaksi Klinik Maristella
+            Manajemen transaksi &amp; ringkasan keuangan klinik
           </p>
         </div>
 
         <!-- Right Action Controls -->
-        <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto">
           
           <!-- Timeframe Selector -->
-          <div>
-            <select id="timeframe-select" onchange="window.location.href='{{ route('admin.dashboard') }}?timeframe=' + this.value" class="h-9.5 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#012D68]/20 cursor-pointer shadow-xs transition-all">
+          <div class="w-full sm:w-auto">
+            <select id="timeframe-select" onchange="window.location.href='{{ route('admin.dashboard') }}?timeframe=' + this.value" class="w-full sm:w-auto min-h-[44px] sm:min-h-0 h-11 sm:h-9.5 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#012D68]/20 cursor-pointer shadow-xs transition-all">
               <option value="week" {{ ($timeframe ?? 'week') === 'week' ? 'selected' : '' }}>Minggu Ini</option>
               <option value="month" {{ ($timeframe ?? 'week') === 'month' ? 'selected' : '' }}>Bulan Ini</option>
               <option value="year" {{ ($timeframe ?? 'week') === 'year' ? 'selected' : '' }}>Tahun Ini</option>
@@ -373,7 +381,7 @@
           </div>
 
           <!-- Export CSV Button -->
-          <a href="{{ route('admin.exportCsv', ['timeframe' => $timeframe ?? 'all']) }}" class="h-9.5 px-4 rounded-xl bg-[#012D68] hover:bg-[#083E88] active:scale-[0.98] text-white text-xs font-bold flex items-center gap-2 shadow-xs transition-all" title="Unduh data pembayaran dalam format CSV">
+          <a href="{{ route('admin.exportCsv', ['timeframe' => $timeframe ?? 'all']) }}" class="min-h-[44px] sm:min-h-0 h-11 sm:h-9.5 px-4 rounded-xl bg-[#012D68] hover:bg-[#083E88] active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all" title="Unduh data pembayaran dalam format CSV">
             <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-download"/></svg>
             <span>Ekspor CSV</span>
           </a>
@@ -394,51 +402,51 @@
       <!-- ====================================================================== -->
       <!-- ROW 1: 3 KPI METRIC SUMMARY CARDS                                      -->
       <!-- ====================================================================== -->
-      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
 
         <!-- Card 1: Total Pasien -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
-          <div class="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span class="font-semibold text-slate-600 text-xs">Total Pasien Terdaftar</span>
-            <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#012D68] flex items-center justify-center">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
+          <div class="flex items-center justify-between text-slate-500 text-xs mb-1.5 sm:mb-2">
+            <span class="font-semibold text-slate-600 text-[11.5px] sm:text-xs leading-tight">Total Pasien</span>
+            <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#012D68] flex items-center justify-center shrink-0">
               <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg>
             </span>
           </div>
           <div class="flex items-baseline justify-between mt-1">
-            <div class="flex items-baseline gap-2">
-              <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $totalVisitors }}</span>
-              <span class="inline-flex items-center gap-0.5 text-xs font-bold {{ ($visitorsGrowthPositive ?? true) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md">
+            <div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+              <span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight tabular-nums">{{ $totalVisitors }}</span>
+              <span class="inline-flex items-center gap-0.5 text-[11px] sm:text-xs font-bold {{ ($visitorsGrowthPositive ?? true) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md tabular-nums">
                 {{ ($visitorsGrowthPositive ?? true) ? '+' : '-' }}{{ abs($visitorsGrowth ?? 0) }}%
               </span>
             </div>
           </div>
-          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Dibandingkan minggu lalu</p>
+          <p class="text-[11px] sm:text-[11.5px] text-slate-400 mt-1.5 sm:mt-2 font-medium">vs minggu lalu</p>
         </div>
 
         <!-- Card 2: Pemeriksaan Selesai -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
-          <div class="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span class="font-semibold text-slate-600 text-xs">Pemeriksaan Selesai</span>
-            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
+          <div class="flex items-center justify-between text-slate-500 text-xs mb-1.5 sm:mb-2">
+            <span class="font-semibold text-slate-600 text-[11.5px] sm:text-xs leading-tight">Selesai Periksa</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
               <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-check"/></svg>
             </span>
           </div>
           <div class="flex items-baseline justify-between mt-1">
-            <div class="flex items-baseline gap-2">
-              <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $totalSurgeries }}</span>
-              <span class="inline-flex items-center gap-0.5 text-xs font-bold {{ ($surgeriesGrowthPositive ?? true) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md">
+            <div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+              <span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight tabular-nums">{{ $totalSurgeries }}</span>
+              <span class="inline-flex items-center gap-0.5 text-[11px] sm:text-xs font-bold {{ ($surgeriesGrowthPositive ?? true) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md tabular-nums">
                 {{ ($surgeriesGrowthPositive ?? true) ? '+' : '-' }}{{ abs($surgeriesGrowth ?? 0) }}%
               </span>
             </div>
           </div>
-          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Dibandingkan minggu lalu</p>
+          <p class="text-[11px] sm:text-[11.5px] text-slate-400 mt-1.5 sm:mt-2 font-medium">vs minggu lalu</p>
         </div>
 
         <!-- Card 3: Pendapatan Klinik -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
-          <div class="flex items-center justify-between text-slate-500 text-xs mb-2">
+        <div class="col-span-2 md:col-span-1 bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-5 shadow-xs relative overflow-hidden transition-all hover:border-blue-200">
+          <div class="flex items-center justify-between text-slate-500 text-xs mb-1.5 sm:mb-2">
             <span class="font-semibold text-slate-600 text-xs">Pendapatan Klinik</span>
-            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
               <svg class="w-4 h-4 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bill"/></svg>
             </span>
           </div>
@@ -447,12 +455,12 @@
               <span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight tabular-nums">
                 Rp {{ number_format($totalRevenue, 0, ',', '.') }}
               </span>
-              <span class="inline-flex items-center gap-0.5 text-xs font-bold {{ ($revenueGrowthPositive ?? false) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md">
+              <span class="inline-flex items-center gap-0.5 text-xs font-bold {{ ($revenueGrowthPositive ?? false) ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50' }} px-1.5 py-0.5 rounded-md tabular-nums">
                 {{ ($revenueGrowthPositive ?? false) ? '+' : '-' }}{{ abs($revenueGrowth ?? 0) }}%
               </span>
             </div>
           </div>
-          <p class="text-[11.5px] text-slate-400 mt-2 font-medium">Dibandingkan minggu lalu</p>
+          <p class="text-[11.5px] text-slate-400 mt-1.5 sm:mt-2 font-medium">Dibandingkan minggu lalu</p>
         </div>
 
       </section>
@@ -1339,6 +1347,7 @@
       </section>
 
     </main>
+    </div>
 
   </div>
 
@@ -1522,21 +1531,11 @@
     </div>
   </div>
 
-  <!-- Mobile Floating Bottom Nav -->
-  <div class="floating-bottom-nav">
-    <a href="{{ route('admin.calendar') }}" title="Jadwal Dokter">
-      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-cal"/></svg>
-    </a>
-    <a href="{{ route('admin.dashboard') }}" class="active" title="Riwayat Pembayaran">
-      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bill"/></svg>
-    </a>
-    <a href="{{ route('admin.doctors.index') }}" title="Manajemen Dokter">
-      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-doctor"/></svg>
-    </a>
-    <a href="{{ route('profile.edit') }}" title="Profil Saya">
-      <svg class="w-5 h-5 icon-stroke" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-gear"/></svg>
-    </a>
-  </div>
+  <!-- Unified Labeled Mobile Bottom Navigation -->
+  @include('layouts.portal-mobile-nav', [
+      'portalRole' => 'admin',
+      'activeNav' => 'dashboard',
+  ])
 
   <!-- Modal Detail Alur Klinis Pasien (Langkah 1 s/d 6) -->
   <div id="workflow-detail-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 hidden">

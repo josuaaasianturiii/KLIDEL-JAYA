@@ -227,11 +227,37 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    // Handle mobile auto-matched status pill
+    const mobileStatus = document.getElementById('mobile-symptom-status');
+    const mobileStatusText = document.getElementById('mobile-symptom-status-text');
+    if (mobileStatus && mobileStatusText) {
+      if (matchedSymptomRule && firstMatchedCard) {
+        mobileStatus.classList.remove('hidden');
+        mobileStatusText.textContent = `Cocok: ${firstMatchedCard.dataset.name}`;
+      } else if (searchQuery) {
+        const activeCard = document.querySelector('.doctor-card.selected') || doctorCards[0];
+        if (activeCard) {
+          mobileStatus.classList.remove('hidden');
+          mobileStatusText.textContent = `Konsultasi awal: ${activeCard.dataset.name}`;
+        }
+      } else {
+        mobileStatus.classList.add('hidden');
+      }
+    }
+
     // Handle empty state message
     const emptyState = document.getElementById('doctors-empty');
     if (emptyState) {
       emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
     }
+  }
+
+  const mobileClearBtn = document.getElementById('mobile-symptom-clear');
+  if (mobileClearBtn) {
+    mobileClearBtn.addEventListener('click', () => {
+      document.querySelectorAll('.quick-keluhan-chip').forEach(c => c.classList.remove('active'));
+      syncKeluhanInputs('');
+    });
   }
 
   const recClearBtn = document.getElementById('symptom-rec-clear');

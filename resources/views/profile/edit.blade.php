@@ -162,47 +162,16 @@
             }
             .profile-mobile-header {
                 display: block;
+                padding-top: env(safe-area-inset-top, 0px);
             }
             .profile-main-area main {
-                padding-bottom: 92px;
+                padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
             }
-            .floating-bottom-nav {
-                position: fixed;
-                left: 50%;
-                transform: translateX(-50%);
-                bottom: 16px;
-                display: flex;
-                gap: 8px;
-                background: #ffffff;
-                padding: 6px 12px;
-                border-radius: 999px;
-                box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-                border: 1px solid var(--border);
-                z-index: 40;
-            }
-            .floating-bottom-nav a {
-                width: 44px;
-                height: 44px;
-                border-radius: 50%;
-                background: transparent;
-                color: var(--text-secondary);
-                display: grid;
-                place-items: center;
-                text-decoration: none;
-                transition: all 0.2s ease;
-            }
-            .floating-bottom-nav a.active {
-                background: var(--brand-primary) !important;
-                color: #ffffff !important;
-            }
-            .floating-bottom-nav svg {
-                width: 20px;
-                height: 20px;
-                stroke: currentColor;
-                fill: none;
-                stroke-width: 1.9;
-                stroke-linecap: round;
-                stroke-linejoin: round;
+            .profile-main-area input,
+            .profile-main-area select,
+            .profile-main-area textarea {
+                font-size: 16px;
+                min-height: 46px;
             }
         }
     </style>
@@ -287,7 +256,7 @@
             <header class="profile-mobile-header bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
                 <div class="max-w-6xl mx-auto px-4 h-15 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <a href="{{ $backUrl }}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors shrink-0">
+                        <a href="{{ $backUrl }}" class="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                             </svg>
@@ -311,7 +280,7 @@
 
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button type="submit" class="p-2 text-rose-600 rounded-lg bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer" title="Keluar">
+                            <button type="submit" class="w-11 h-11 flex items-center justify-center text-rose-600 rounded-xl bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer" title="Keluar" aria-label="Keluar dari portal">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                                 </svg>
@@ -654,32 +623,11 @@
         </div>
     </div>
 
-    <!-- Mobile Floating Bottom Navigation -->
-    <nav class="floating-bottom-nav" aria-label="Navigasi Mobile">
-        @if($user->isAdmin())
-            <a href="{{ route('admin.calendar') }}" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
-            <a href="{{ route('admin.dashboard') }}" title="Riwayat Pembayaran"><svg><use href="#i-bill"/></svg></a>
-            <a href="{{ route('admin.doctors.index') }}" title="Manajemen Dokter"><svg><use href="#i-doctor"/></svg></a>
-            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-gear"/></svg></a>
-        @elseif($user->isApoteker())
-            <a href="{{ route('apoteker.dashboard', ['tab' => 'informasi']) }}" title="Informasi Obat"><svg><use href="#i-pill"/></svg></a>
-            <a href="{{ route('apoteker.dashboard', ['tab' => 'resep']) }}" title="Resep Pasien"><svg><use href="#i-doc"/></svg></a>
-            <a href="{{ route('apoteker.dashboard', ['tab' => 'laporan']) }}" title="Laporan &amp; Riwayat"><svg><use href="#i-stats"/></svg></a>
-            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-gear"/></svg></a>
-        @elseif($user->isDoctor())
-            <a href="{{ route('doctor.dashboard', ['menu' => 'exam']) }}" title="Pemeriksaan"><svg><use href="#i-exam"/></svg></a>
-            <a href="{{ route('doctor.dashboard', ['menu' => 'patients']) }}" title="Riwayat Pasien"><svg><use href="#i-users"/></svg></a>
-            <a href="{{ route('doctor.dashboard', ['menu' => 'schedule']) }}" title="Jadwal &amp; Kalender"><svg><use href="#i-cal"/></svg></a>
-            <a href="{{ route('doctor.dashboard', ['menu' => 'leave']) }}" title="Izin Praktik"><svg><use href="#i-leave"/></svg></a>
-            <a href="{{ route('doctor.dashboard', ['menu' => 'stats']) }}" title="Statistik Medis"><svg><use href="#i-stats"/></svg></a>
-            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-profile"/></svg></a>
-        @else
-            <a href="{{ route('patient.dashboard') }}" title="Beranda"><svg><use href="#i-home"/></svg></a>
-            <a href="{{ route('calendar') }}" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
-            <a href="{{ route('rekam-medis') }}" title="Rekam Medis"><svg><use href="#i-doc"/></svg></a>
-            <a href="{{ route('profile.edit') }}" class="active" title="Profil Saya"><svg><use href="#i-gear"/></svg></a>
-        @endif
-    </nav>
+    <!-- Unified Labeled Mobile Bottom Navigation -->
+    @include('layouts.portal-mobile-nav', [
+        'portalRole' => $user->isAdmin() ? 'admin' : ($user->isDoctor() ? 'doctor' : ($user->isApoteker() ? 'apoteker' : 'patient')),
+        'activeNav' => 'profile',
+    ])
 
     <!-- Image Preview Script -->
     <script>

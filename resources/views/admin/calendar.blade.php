@@ -998,53 +998,65 @@
 
   @media (max-width: 960px) {
     .sidebar { display: none !important; }
-    .main { padding: 16px 14px 88px; overflow-x: hidden; width: 100%; }
+    .main {
+      padding: max(14px, env(safe-area-inset-top, 0px)) 14px calc(104px + env(safe-area-inset-bottom, 0px));
+      overflow-x: hidden;
+      width: 100%;
+    }
     .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
     .crumbs { flex-wrap: wrap; font-size: 12px; }
-    .top-actions .search { width: 100% !important; }
-    .tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
-    .toolbar { gap: 8px; padding: 10px 12px; }
+    .top-actions .search { width: 100% !important; height: 44px !important; }
+    .top-actions .search input { font-size: 16px !important; }
+    .tabs {
+      width: 100%;
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+      padding-right: 28px;
+      padding-bottom: 4px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { min-height: 40px; flex-shrink: 0; white-space: nowrap; }
+    .toolbar {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      padding: 12px;
+      align-items: center;
+    }
+    .toolbar .seg {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      width: 100%;
+    }
+    .toolbar .seg button { min-height: 42px; }
+    .toolbar .view-switcher {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 100%;
+    }
+    .toolbar .view-btn { min-height: 40px; text-align: center; }
+    .toolbar > div:last-child:has(#btnOpenBookingModal) {
+      grid-column: 1 / -1;
+      margin-left: 0 !important;
+    }
+    #btnOpenBookingModal {
+      width: 100%;
+      min-height: 44px;
+      justify-content: center;
+    }
     .daily-body { grid-template-columns: 1fr; height: auto; }
-    .grid { height: 480px; }
+    .grid { height: 420px; }
     .panel { border-left: none; border-top: 1px solid var(--border); }
     .week-grid-cols { grid-template-columns: repeat(2, 1fr); }
     .month-full-grid { gap: 4px; }
-    .month-full-cell { min-height: 64px; padding: 5px; }
-    .floating-bottom-nav {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: 16px;
-      display: flex;
-      gap: 8px;
-      background: #ffffff;
-      padding: 6px 12px;
-      border-radius: 999px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-      border: 1px solid var(--border);
-      z-index: 40;
-    }
-    .floating-bottom-nav a {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: transparent;
-      color: var(--text-secondary);
-      display: grid;
-      place-items: center;
-      text-decoration: none;
-    }
-    .floating-bottom-nav a.active {
-      background: var(--brand-primary) !important;
-      color: #ffffff !important;
-    }
-    .floating-bottom-nav svg {
-      width: 20px;
-      height: 20px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.9;
-    }
+    .month-full-cell { min-height: 60px; padding: 5px; }
+    input, select, textarea { font-size: 16px; }
   }
   @media (min-width: 961px) {
     .floating-bottom-nav { display: none; }
@@ -1303,20 +1315,11 @@
 <!-- Global Toast Notification -->
 <div id="appToast" class="toast"></div>
 
-<!-- Mobile Floating Bottom Nav -->
-<nav class="floating-bottom-nav" aria-label="Navigasi Mobile">
-  @if(!empty($user['is_admin']) && ($role ?? 'admin') === 'admin')
-    <a href="{{ route('admin.calendar') }}" class="active" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
-    <a href="{{ route('admin.dashboard') }}" title="Riwayat Pembayaran"><svg><use href="#i-bill"/></svg></a>
-    <a href="{{ route('admin.doctors.index') }}" title="Manajemen Dokter"><svg><use href="#i-doctor"/></svg></a>
-    <a href="{{ route('profile.edit') }}" title="Profil Saya"><svg><use href="#i-set"/></svg></a>
-  @else
-    <a href="{{ route('patient.dashboard') }}" title="Beranda"><svg><use href="#i-home"/></svg></a>
-    <a href="{{ route('calendar') }}" class="active" title="Jadwal Dokter"><svg><use href="#i-cal"/></svg></a>
-    <a href="{{ route('rekam-medis') }}" title="Rekam Medis"><svg><use href="#i-doc"/></svg></a>
-    <a href="{{ route('profile.edit') }}" title="Profil Saya"><svg><use href="#i-set"/></svg></a>
-  @endif
-</nav>
+<!-- Unified Labeled Mobile Bottom Navigation -->
+@include('layouts.portal-mobile-nav', [
+    'portalRole' => (!empty($user['is_admin']) && ($role ?? 'admin') === 'admin') ? 'admin' : 'patient',
+    'activeNav' => 'calendar',
+])
 
 <!-- SVG Sprite Icons -->
 <svg style="display:none;" aria-hidden="true">

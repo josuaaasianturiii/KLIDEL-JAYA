@@ -2,7 +2,8 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#012D68">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Manajemen Dokter &amp; Akun Login | Klinik Maristella</title>
   <link rel="icon" type="image/png" href="{{ asset('images/maristella-icon.png') }}">
@@ -306,7 +307,7 @@
     <!-- ===================================================================== -->
     <main class="flex-1 min-w-0 bg-[#F8FAFC]">
       <!-- MOBILE & TABLET TOP BAR (<= 960px) -->
-      <div class="doc-mgmt-mobile-bar sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+      <div class="doc-mgmt-mobile-bar sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3" style="padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: 10px;">
         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 min-w-0">
           <img src="{{ asset('images/maristella-logo-horizontal.png') }}" alt="Klinik Maristella" class="h-7 w-auto object-contain" />
         </a>
@@ -316,14 +317,14 @@
           </span>
           <form action="{{ route('logout') }}" method="POST">
             @csrf
-            <button type="submit" class="p-2 text-rose-600 rounded-lg bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer" title="Keluar Portal">
+            <button type="submit" class="w-10 h-10 flex items-center justify-center text-rose-600 rounded-xl bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer" title="Keluar Portal" aria-label="Keluar Portal">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-logout"/></svg>
             </button>
           </form>
         </div>
       </div>
 
-      <div class="doc-mgmt-content w-full px-4 sm:px-6 lg:px-8 pt-6 pb-24 space-y-6">
+      <div class="doc-mgmt-content w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,0px))] lg:pb-24 space-y-5 sm:space-y-6">
 
         <!-- Flash Notification: Success -->
         @if (session('success'))
@@ -372,69 +373,69 @@
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <a href="{{ route('home') }}" target="_blank" class="h-10 px-4 rounded-xl border border-[#DCE3EC] bg-white hover:bg-[#EFF5FB]/60 hover:border-[#C7D9EE] text-slate-700 hover:text-[#123F70] font-semibold text-[13px] inline-flex items-center gap-2 transition-all shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-external"/></svg>
-              <span>Lihat Tampilan Pasien</span>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0 w-full md:w-auto">
+            <a href="{{ route('home') }}" target="_blank" class="min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-3 sm:px-4 rounded-xl border border-[#DCE3EC] bg-white hover:bg-[#EFF5FB]/60 hover:border-[#C7D9EE] text-slate-700 hover:text-[#123F70] font-semibold text-[12.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-all shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9"><use href="#i-external"/></svg>
+              <span class="truncate">Tampilan Pasien</span>
             </a>
 
-            <button type="button" onclick="openAddDoctorModal()" class="h-10 px-4.5 rounded-xl bg-[#123F70] hover:bg-[#0E3259] text-white font-semibold text-[13px] inline-flex items-center gap-2 transition-all shadow-xs active:scale-[0.99] cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-plus"/></svg>
+            <button type="button" onclick="openAddDoctorModal()" class="min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-3 sm:px-4.5 rounded-xl bg-[#123F70] hover:bg-[#0E3259] text-white font-semibold text-[12.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-all shadow-xs active:scale-[0.99] cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-plus"/></svg>
               <span>Tambah Dokter</span>
             </button>
           </div>
         </header>
 
         <!-- 2. COMPACT & PROPORTIONAL KPI STAT CARDS -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Statistik dokter">
+        <section class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4" aria-label="Statistik dokter">
           <!-- Stat 1: Total Dokter -->
-          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
+          <div class="liquid-glass-card rounded-2xl p-3.5 sm:p-4.5 flex items-start justify-between gap-2 sm:gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Total Dokter</span>
-              <strong class="text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums leading-none">{{ $stats['total_doctors'] }}</strong>
-              <span class="text-xs text-slate-500 mt-2 block">Tampil di portal pasien</span>
+              <span class="text-[11px] font-semibold text-slate-600 block">Total dokter</span>
+              <strong class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 sm:mt-1.5 block tabular-nums leading-none">{{ $stats['total_doctors'] }}</strong>
+              <span class="text-[11px] sm:text-xs text-slate-500 mt-1.5 sm:mt-2 block leading-tight">Di portal pasien</span>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-[#EFF5FB] text-[#123F70] border border-[#DCE8F6] flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-doctor"/></svg>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#EFF5FB] text-[#123F70] border border-[#DCE8F6] flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-doctor"/></svg>
             </div>
           </div>
 
           <!-- Stat 2: Akun Portal Aktif -->
-          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
+          <div class="liquid-glass-card rounded-2xl p-3.5 sm:p-4.5 flex items-start justify-between gap-2 sm:gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Akun Portal Aktif</span>
-              <strong class="text-2xl font-bold text-emerald-600 mt-1.5 block tabular-nums leading-none">{{ $stats['doctors_with_account'] }}</strong>
-              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 mt-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Akun portal dokter siap digunakan
+              <span class="text-[11px] font-semibold text-slate-600 block">Akun aktif</span>
+              <strong class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1 sm:mt-1.5 block tabular-nums leading-none">{{ $stats['doctors_with_account'] }}</strong>
+              <span class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium text-emerald-700 mt-1.5 sm:mt-2 leading-tight">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                <span>Siap digunakan</span>
               </span>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-lock"/></svg>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-lock"/></svg>
             </div>
           </div>
 
           <!-- Stat 3: Poliklinik Aktif -->
-          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
+          <div class="liquid-glass-card rounded-2xl p-3.5 sm:p-4.5 flex items-start justify-between gap-2 sm:gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Poliklinik Aktif</span>
-              <strong class="text-2xl font-bold text-slate-900 mt-1.5 block tabular-nums leading-none">{{ $stats['total_polis'] }}</strong>
-              <span class="text-xs text-slate-500 mt-2 block">Departemen spesialisasi</span>
+              <span class="text-[11px] font-semibold text-slate-600 block">Poliklinik</span>
+              <strong class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 sm:mt-1.5 block tabular-nums leading-none">{{ $stats['total_polis'] }}</strong>
+              <span class="text-[11px] sm:text-xs text-slate-500 mt-1.5 sm:mt-2 block leading-tight">Spesialisasi</span>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 border border-sky-100 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-building"/></svg>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-sky-50 text-sky-700 border border-sky-100 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-building"/></svg>
             </div>
           </div>
 
           <!-- Stat 4: Rata-rata Tarif Sesi -->
-          <div class="liquid-glass-card rounded-2xl p-4.5 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5">
+          <div class="liquid-glass-card rounded-2xl p-3.5 sm:p-4.5 flex items-start justify-between gap-2 sm:gap-3 transition-all hover:-translate-y-0.5">
             <div class="min-w-0">
-              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Rata-rata Tarif</span>
-              <strong class="text-xl sm:text-2xl font-bold text-[#012D68] mt-1.5 block tabular-nums leading-none whitespace-nowrap">Rp {{ number_format($stats['avg_fee'], 0, ',', '.') }}</strong>
-              <span class="text-xs text-slate-500 mt-2 block">Per sesi konsultasi</span>
+              <span class="text-[11px] font-semibold text-slate-600 block">Rata-rata tarif</span>
+              <strong class="text-base sm:text-2xl font-bold text-[#012D68] mt-1 sm:mt-1.5 block tabular-nums leading-none whitespace-nowrap">Rp {{ number_format($stats['avg_fee'], 0, ',', '.') }}</strong>
+              <span class="text-[11px] sm:text-xs text-slate-500 mt-1.5 sm:mt-2 block leading-tight">Per konsultasi</span>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-bill"/></svg>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-bill"/></svg>
             </div>
           </div>
         </section>
@@ -448,7 +449,7 @@
                 type="text"
                 name="q"
                 value="{{ $search }}"
-                placeholder="Cari nama dokter, spesialisasi, poliklinik, atau email..."
+                placeholder="Cari dokter, spesialis, atau email..."
                 class="w-full h-10 pl-10 pr-4 rounded-xl border border-[#DCE3EC] bg-[#F7F9FC] text-[13px] text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#123F70] focus:ring-2 focus:ring-[#123F70]/15 outline-none transition-all"
               >
             </div>
@@ -775,21 +776,11 @@
     </main>
   </div>
 
-  <!-- Mobile Floating Bottom Nav (Admin <= 960px) -->
-  <nav class="floating-bottom-nav" aria-label="Navigasi Mobile Admin">
-    <a href="{{ route('admin.calendar') }}" title="Jadwal Dokter">
-      <svg><use href="#i-cal"/></svg>
-    </a>
-    <a href="{{ route('admin.dashboard') }}" title="Riwayat Pembayaran">
-      <svg><use href="#i-bill"/></svg>
-    </a>
-    <a href="{{ route('admin.doctors.index') }}" class="active" title="Manajemen Dokter">
-      <svg><use href="#i-doctor"/></svg>
-    </a>
-    <a href="{{ route('profile.edit') }}" title="Profil Saya">
-      <svg><use href="#i-gear"/></svg>
-    </a>
-  </nav>
+  <!-- Unified Labeled Mobile Bottom Navigation -->
+  @include('layouts.portal-mobile-nav', [
+      'portalRole' => 'admin',
+      'activeNav' => 'doctors',
+  ])
 
   <!-- ========================================================================= -->
   <!-- MODAL: DETAIL DOKTER & AKUN PORTAL                                        -->

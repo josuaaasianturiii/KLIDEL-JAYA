@@ -918,81 +918,97 @@
     }
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 960px) {
     .sidebar {
       display: none;
     }
     .main {
-      padding: 16px 16px 80px;
+      padding: max(14px, env(safe-area-inset-top, 0px)) 16px calc(100px + env(safe-area-inset-bottom, 0px));
+      width: 100%;
+      min-width: 0;
     }
-    .floating-bottom-nav {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: 20px;
-      display: flex;
-      gap: 8px;
-      background: #ffffff;
-      padding: 6px 12px;
-      border-radius: 999px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-      border: 1px solid var(--border);
-      z-index: 40;
+    .topbar {
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
     }
-    .floating-bottom-nav a,
-    .floating-bottom-nav button {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: transparent;
-      color: var(--text-secondary);
-      display: grid;
-      place-items: center;
-      transition: all 0.2s ease;
-      text-decoration: none;
+    .tabs-nav {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+      padding-right: 28px;
     }
-    .floating-bottom-nav a svg,
-    .floating-bottom-nav button svg {
-      width: 20px;
-      height: 20px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.75;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .tabs-nav::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      white-space: nowrap;
+      min-height: 44px;
+      padding: 0 12px;
+      flex-shrink: 0;
     }
-    .floating-bottom-nav a:hover,
-    .floating-bottom-nav button:hover {
-      color: var(--brand-primary);
-      background: var(--brand-primary-tint);
+    .form-control,
+    input,
+    select,
+    textarea {
+      font-size: 16px;
     }
-    .floating-bottom-nav a.active,
-    .floating-bottom-nav button.active {
-      background: var(--brand-primary) !important;
-      color: #ffffff !important;
-      box-shadow: 0 4px 10px rgba(1, 45, 104, 0.3);
-    }
-    .floating-bottom-nav a.active svg,
-    .floating-bottom-nav button.active svg {
-      color: #ffffff !important;
+    .modal {
+      width: calc(100% - 20px) !important;
+      max-height: 90dvh;
+      overflow-y: auto;
+      border-radius: 22px;
     }
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: 600px) {
     .patient-card {
       flex-direction: column;
       align-items: flex-start;
-      gap: 14px;
+      gap: 12px;
+      padding: 16px;
+    }
+    .patient-avatar {
+      width: 56px;
+      height: 56px;
+      font-size: 20px;
+    }
+    .patient-info h1 {
+      font-size: 20px;
+    }
+    .patient-meta {
+      gap: 6px 10px;
+    }
+    .patient-meta .dot-sep {
+      display: none;
     }
     .patient-actions {
       width: 100%;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .patient-actions .btn {
+      min-height: 44px;
+      justify-content: center;
+      padding: 0 10px;
+    }
+    .patient-actions .btn-primary {
+      grid-column: 1 / -1;
     }
     .fields-dl {
       grid-template-columns: 1fr;
-      gap: 4px;
+      gap: 3px;
     }
     .fields-dl dd {
-      margin-bottom: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .fields-dl dd:last-child {
+      border-bottom: 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
     }
     .vitals-grid {
       grid-template-columns: 1fr;
@@ -1629,23 +1645,11 @@
   </main>
 </div>
 
-<!-- ========================================== -->
-<!-- FLOATING BOTTOM NAV (Mobile < 860px)       -->
-<!-- ========================================== -->
-<nav class="floating-bottom-nav" aria-label="Navigasi Bawah">
-  <a href="{{ route('calendar') }}" aria-label="Jadwal">
-    <svg><use href="#i-cal"/></svg>
-  </a>
-  <a href="{{ route('patient.dashboard') }}" aria-label="Beranda">
-    <svg><use href="#i-home"/></svg>
-  </a>
-  <a href="{{ route('rekam-medis') }}" class="active" aria-label="Rekam Medis">
-    <svg><use href="#i-doc"/></svg>
-  </a>
-  <a href="{{ route('profile.edit') }}" aria-label="Profil Saya">
-    <svg><use href="#i-set"/></svg>
-  </a>
-</nav>
+<!-- Unified Labeled Mobile Bottom Navigation -->
+@include('layouts.portal-mobile-nav', [
+    'portalRole' => 'patient',
+    'activeNav' => 'rekam-medis',
+])
 
 <!-- ========================================== -->
 <!-- MODAL: EDIT DATA PASIEN                    -->

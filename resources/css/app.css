@@ -579,7 +579,8 @@
 
 .mobile-sheet {
   position: fixed;
-  inset-x: 0;
+  left: 0;
+  right: 0;
   bottom: 0;
   background: var(--color-surface);
   border-radius: 28px 28px 0 0;
@@ -589,11 +590,58 @@
   overflow-y: auto;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
   transform: translateY(100%);
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.32s ease;
 }
 
 .mobile-sheet.open {
   transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Mobile-First Ergonomics & Quick Symptom Chip States */
+.quick-keluhan-chip.active {
+  background: #ffffff !important;
+  color: #012D68 !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+@media (max-width: 767px) {
+  .mobile-layout input,
+  .mobile-layout select,
+  .mobile-layout textarea,
+  #booking-modal input,
+  #booking-modal select,
+  #booking-modal textarea {
+    font-size: 16px !important;
+  }
+  .mobile-sheet .day-pill {
+    min-height: 46px;
+    padding: 6px 0;
+  }
+  .mobile-sheet .slot-pill {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .modal-backdrop.open #booking-modal {
+    transform: translateY(0) scale(1) !important;
+  }
+  #booking-modal {
+    transform: translateY(20px) !important;
+  }
+  #booking-modal .p-6 {
+    padding: 16px;
+  }
+  #booking-modal .px-6 {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  button, a {
+    touch-action: manipulation;
+  }
 }
 
 /* Interactive Toast */

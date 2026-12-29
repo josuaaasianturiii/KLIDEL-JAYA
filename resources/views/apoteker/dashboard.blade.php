@@ -922,47 +922,138 @@
       .sidebar { display: none; }
       .app { grid-template-columns: 1fr; }
       .grid { grid-template-columns: 1fr; }
-      .content { padding: 18px 16px 80px; }
-      
-      .floating-bottom-nav {
-        position: fixed;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 20px;
-        display: flex;
+      .topbar {
+        padding: max(10px, env(safe-area-inset-top, 0px)) 16px 10px !important;
         gap: 8px;
-        background: #ffffff;
-        padding: 6px 12px;
-        border-radius: 999px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-        border: 1px solid var(--line);
-        z-index: 40;
+        flex-wrap: nowrap;
+        font-size: 11px;
+        align-items: center;
       }
-      .floating-bottom-nav a {
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: transparent;
-        color: var(--muted);
-        display: grid;
-        place-items: center;
-        transition: all 0.2s ease;
-        text-decoration: none;
+      .topbar > span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        flex-shrink: 1;
       }
-      .floating-bottom-nav a svg {
-        width: 20px;
-        height: 20px;
-        stroke: currentColor;
-        fill: none;
-        stroke-width: 1.9;
-        stroke-linecap: round;
-        stroke-linejoin: round;
+      .topbar > div {
+        flex-shrink: 0;
+        white-space: nowrap;
       }
-      .floating-bottom-nav a.active {
-        background: var(--brand-primary) !important;
-        color: #ffffff !important;
+      .topbar > div > span {
+        white-space: nowrap;
+      }
+      .content {
+        padding: 16px 16px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      .head {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+        margin-bottom: 14px !important;
+      }
+      .alert {
+        margin-top: 12px !important;
+        margin-bottom: 14px !important;
+      }
+      .head h1 {
+        font-size: 21px;
+        line-height: 1.25;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .head .meta {
+        text-align: left !important;
+        width: 100%;
+        padding-top: 8px;
+        border-top: 1px dashed var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+      }
+      .scope {
+        display: grid !important;
+        grid-template-columns: 1fr auto;
+        gap: 8px !important;
+        align-items: center;
+      }
+      .scope .cnt {
+        grid-column: 1 / -1;
+        order: 3;
+        text-align: left !important;
+        margin-left: 0 !important;
+        padding-top: 2px;
+      }
+      .scope .catbtn,
+      .scope .addbtn {
+        min-height: 44px;
+        justify-content: center;
       }
       .mobile-logout-form { display: inline-flex; }
+      .mobile-logout-form button {
+        min-height: 36px;
+        padding: 0 12px !important;
+        border-radius: 10px !important;
+        font-size: 11.5px !important;
+      }
+      input, select, textarea { font-size: 16px !important; }
+    }
+    @media (max-width: 640px) {
+      #tabInformasi table,
+      #tabInformasi tbody,
+      #tabInformasi tr,
+      #tabInformasi td {
+        display: block;
+        width: 100%;
+      }
+      #tabInformasi thead {
+        display: none;
+      }
+      #tabInformasi tbody tr[data-id] {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        grid-template-areas:
+          "sku sku sku"
+          "rak price stok";
+        gap: 8px 12px;
+        align-items: center;
+        padding: 14px 14px !important;
+        border-bottom: 1px solid var(--line);
+      }
+      #tabInformasi tbody tr[data-id] td {
+        padding: 0 !important;
+        border: 0 !important;
+        text-align: left !important;
+      }
+      #tabInformasi tbody tr[data-id] td.sku {
+        grid-area: sku;
+      }
+      #tabInformasi tbody tr[data-id] td:nth-child(2) {
+        grid-area: rak;
+      }
+      #tabInformasi tbody tr[data-id] td:nth-child(3) {
+        grid-area: price;
+        text-align: right !important;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      #tabInformasi tbody tr[data-id] td:nth-child(4) {
+        grid-area: stok;
+        text-align: right !important;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        padding-left: 8px !important;
+        border-left: 1px solid var(--line) !important;
+      }
+      #tabInformasi tbody tr[data-id] td:nth-child(4)::before {
+        content: "Stok ";
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--muted);
+      }
     }
     @media (min-width: 961px) {
       .floating-bottom-nav { display: none; }
@@ -1295,21 +1386,15 @@
 
   </div>
 
-  <!-- FLOATING BOTTOM NAVIGATION (UNTUK LAYAR MOBILE) -->
-  <nav class="floating-bottom-nav" aria-label="Navigasi Mobile Apoteker">
-    <a href="{{ route('apoteker.dashboard', ['tab' => 'informasi']) }}" class="active" id="mNavInformasi" title="Informasi Obat" onclick="switchApotekerTab('informasi', event)">
-      <svg width="20" height="20"><use href="#i-pill"/></svg>
-    </a>
-    <a href="{{ route('apoteker.dashboard', ['tab' => 'resep']) }}" id="mNavResep" title="Resep Pasien" onclick="switchApotekerTab('resep', event)">
-      <svg width="20" height="20"><use href="#i-prescription"/></svg>
-    </a>
-    <a href="{{ route('apoteker.dashboard', ['tab' => 'laporan']) }}" id="mNavLaporan" title="Laporan &amp; Riwayat" onclick="switchApotekerTab('laporan', event)">
-      <svg width="20" height="20"><use href="#i-report"/></svg>
-    </a>
-    <a href="{{ route('profile.edit') }}" title="Profil Saya">
-      <svg width="20" height="20"><use href="#i-gear"/></svg>
-    </a>
-  </nav>
+  <!-- Unified Labeled Mobile Bottom Navigation -->
+  @include('layouts.portal-mobile-nav', [
+      'portalRole' => 'apoteker',
+      'activeNav' => 'informasi',
+      'spaApoteker' => true,
+      'apotekerMeta' => [
+          'resep_count' => ($stats['perlu_count'] ?? 0) + ($stats['racik_count'] ?? 0),
+      ],
+  ])
 
   <!-- ====================================================================== -->
   <!-- MODAL: PILIH KATEGORI OBAT                                             -->
@@ -1808,6 +1893,11 @@
       if (navBadge) {
         navBadge.textContent = activeCount;
         navBadge.style.display = activeCount > 0 ? '' : 'none';
+      }
+      const mNavBadge = $('#mResepCountBadge');
+      if (mNavBadge) {
+        mNavBadge.textContent = activeCount;
+        mNavBadge.style.display = activeCount > 0 ? '' : 'none';
       }
     }
 

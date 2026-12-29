@@ -530,14 +530,14 @@
     <!-- ========================================== -->
     <!-- 2. MOBILE LAYOUT (Screen width < 1024px)   -->
     <!-- ========================================== -->
-    <div class="mobile-layout block lg:hidden min-h-screen relative pb-28">
+    <div class="mobile-layout block lg:hidden min-h-[100dvh] bg-[#F4F7FB] relative pb-[calc(92px+env(safe-area-inset-bottom,0px))]">
 
-        <!-- Solid Dynamic Klinik Maristella Navy Header (No Gradient) -->
-        <header class="bg-[#012D68] pt-12 px-5 pb-8 text-white">
-            <div class="flex justify-between items-center">
+        <!-- Compact Clinic Navy Header with Inline Symptom Matcher -->
+        <header class="bg-gradient-to-br from-[#012D68] via-[#013982] to-[#0E7C90] px-4 pb-9 text-white" style="padding-top: max(14px, env(safe-area-inset-top, 0px));">
+            <div class="flex justify-between items-center gap-2">
                 <!-- User Avatar -->
                 @auth
-                    <a href="{{ route('profile.edit') }}" class="avatar-initials w-10 h-10 border-2 border-white text-[14px] overflow-hidden flex items-center justify-center no-underline" title="Kelola Profil Saya">
+                    <a href="{{ route('profile.edit') }}" class="avatar-initials w-11 h-11 border-2 border-white/80 text-[13.5px] overflow-hidden flex items-center justify-center no-underline shrink-0 shadow-xs" title="Kelola Profil Saya" aria-label="Profil Saya">
                         @if(!empty($user['avatar_url']))
                             <img src="{{ $user['avatar_url'] }}" alt="{{ $user['name'] }}" class="w-full h-full object-cover object-top">
                         @else
@@ -545,184 +545,192 @@
                         @endif
                     </a>
                 @else
-                    <a href="{{ route('login') }}" class="avatar-initials w-10 h-10 border-2 border-white text-[14px] no-underline" title="Masuk">
+                    <a href="{{ route('login') }}" class="avatar-initials w-11 h-11 border-2 border-white/80 text-[13.5px] no-underline shrink-0" title="Masuk" aria-label="Masuk">
                         {{ $user['initials'] }}
                     </a>
                 @endauth
 
                 <!-- Klinik Maristella Brand Logo -->
-                <a href="{{ route('home') }}" class="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/30 no-underline shadow-sm" title="Klinik Maristella">
-                    <img src="{{ asset('images/maristella-logo-white.png') }}" alt="Klinik Maristella" class="h-5 w-auto object-contain" style="max-height: 20px; max-width: 120px;" />
+                <a href="{{ route('home') }}" class="flex items-center justify-center bg-white/15 backdrop-blur-md px-3.5 py-2 rounded-full border border-white/25 no-underline min-h-[40px]" title="Klinik Maristella">
+                    <img src="{{ asset('images/maristella-logo-white.png') }}" alt="Klinik Maristella" class="h-5 w-auto object-contain" style="max-height: 20px; max-width: 124px;" />
                 </a>
 
-                <!-- Right Glass Buttons -->
-                <div class="flex items-center gap-2">
-                    <button id="mobile-search-trigger" class="glass-btn" aria-label="Cari Dokter">
-                        <svg class="app-svg-icon w-4 h-4"><use href="#icon-search"/></svg>
+                <!-- Mobile Notification Bell -->
+                <div class="relative shrink-0" id="mobile-notif-container">
+                    <button id="mobile-notif-btn" type="button" class="glass-btn !w-11 !h-11 relative" aria-label="Notifikasi" aria-expanded="false">
+                        <svg class="app-svg-icon w-[18px] h-[18px]"><use href="#icon-bell"/></svg>
+                        <span id="mobile-notif-badge" class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#012D68] {{ ($unreadCount ?? 0) > 0 ? '' : 'hidden' }}"></span>
                     </button>
-                    <!-- Mobile Notification Bell -->
-                    <div class="relative" id="mobile-notif-container">
-                        <button id="mobile-notif-btn" type="button" class="glass-btn relative" aria-label="Notifikasi">
-                            <svg class="app-svg-icon w-4 h-4"><use href="#icon-bell"/></svg>
-                            <span id="mobile-notif-badge" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#012D68] {{ ($unreadCount ?? 0) > 0 ? '' : 'hidden' }}"></span>
-                        </button>
 
-                        <!-- Mobile Notification Dropdown Panel -->
-                        <div id="mobile-notif-dropdown" class="hidden absolute right-0 mt-2 w-72 max-w-[90vw] bg-white dark:bg-[#101E35] text-slate-900 dark:text-white rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 z-50 overflow-hidden">
-                            <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900/50">
-                                <span class="font-bold text-[11px] uppercase tracking-wider text-slate-800 dark:text-white">Notifikasi</span>
-                                <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#012D68] text-white">
-                                    {{ $unreadCount ?? 0 }} Baru
-                                </span>
-                            </div>
-                            <div class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-1">
-                                @forelse(($notifications ?? []) as $notif)
-                                    <div class="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl transition-colors flex items-start gap-2.5">
-                                        <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 
-                                            @if($notif['type'] === 'bill') bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400
-                                            @elseif($notif['type'] === 'appointment') bg-blue-50 text-[#012D68] dark:bg-blue-950/50 dark:text-blue-400
-                                            @elseif($notif['type'] === 'pharmacy') bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400
-                                            @else bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 @endif">
-                                            @if($notif['type'] === 'bill')
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                            @elseif($notif['type'] === 'appointment')
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                            @else
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                            @endif
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <b class="text-[11px] font-bold text-slate-900 dark:text-white truncate block">{{ $notif['title'] }}</b>
-                                            <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{{ $notif['message'] }}</p>
-                                        </div>
+                    <!-- Mobile Notification Dropdown Panel -->
+                    <div id="mobile-notif-dropdown" class="hidden absolute right-0 mt-2 w-[min(320px,calc(100vw-32px))] bg-white dark:bg-[#101E35] text-slate-900 dark:text-white rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 z-50 overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-900/50">
+                            <span class="font-bold text-xs text-slate-800 dark:text-white">Notifikasi</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#012D68] text-white">
+                                {{ $unreadCount ?? 0 }} baru
+                            </span>
+                        </div>
+                        <div class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-1.5">
+                            @forelse(($notifications ?? []) as $notif)
+                                <div class="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl transition-colors flex items-start gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5
+                                        @if($notif['type'] === 'bill') bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400
+                                        @elseif($notif['type'] === 'appointment') bg-blue-50 text-[#012D68] dark:bg-blue-950/50 dark:text-blue-400
+                                        @elseif($notif['type'] === 'pharmacy') bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400
+                                        @else bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 @endif">
+                                        @if($notif['type'] === 'bill')
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        @elseif($notif['type'] === 'appointment')
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                        @else
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        @endif
                                     </div>
-                                @empty
-                                    <div class="py-5 text-center text-xs text-slate-400">
-                                        Tidak ada notifikasi baru
+                                    <div class="flex-1 min-w-0">
+                                        <b class="text-xs font-bold text-slate-900 dark:text-white truncate block">{{ $notif['title'] }}</b>
+                                        <p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">{{ $notif['message'] }}</p>
                                     </div>
-                                @endforelse
-                            </div>
+                                </div>
+                            @empty
+                                <div class="py-6 text-center text-xs text-slate-500">
+                                    Belum ada notifikasi baru
+                                </div>
+                            @endforelse
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <!-- Expandable Search Bar on Mobile -->
-            <div id="mobile-search-bar" class="hidden mt-4">
-                <div class="flex items-center gap-2 bg-white/20 backdrop-blur-md rounded-full px-4 h-10 border border-white/30 text-white">
-                    <svg class="app-svg-icon w-4 h-4 text-white"><use href="#icon-search"/></svg>
-                    <input id="mobile-search-input" type="search" placeholder="Masukkan keluhan Anda (nyeri dada, pusing, sendi)..." class="flex-1 bg-transparent border-none text-white placeholder-white/70 text-[13px] outline-none">
                 </div>
             </div>
 
             <!-- Personal Greeting -->
-            <div class="text-center mt-5">
-                <span class="text-white/80 text-[13px]">Selamat siang,</span>
-                <b class="block text-[21px] font-bold text-white mt-0.5">Bagaimana kondisi kesehatan Anda hari ini?</b>
+            <div class="mt-4">
+                <span class="text-blue-100/90 text-[13px] font-medium block">Selamat siang, {{ explode(' ', $user['name'] ?? 'Pasien')[0] }}</span>
+                <h1 class="text-[21px] leading-[1.24] font-extrabold text-white mt-0.5 tracking-tight">Bagaimana kondisi kesehatan Anda hari ini?</h1>
+            </div>
+
+            <!-- Always-visible Symptom Search Bar -->
+            <div id="mobile-search-bar" class="mt-3.5">
+                <div class="flex items-center gap-2.5 bg-white text-slate-900 rounded-2xl px-3.5 min-h-[48px] shadow-md border border-white/80 focus-within:ring-2 focus-within:ring-cyan-300">
+                    <svg class="app-svg-icon w-[18px] h-[18px] text-[#0E7C90] shrink-0"><use href="#icon-search"/></svg>
+                    <input id="mobile-search-input" type="search" placeholder="Cari keluhan (nyeri dada, pusing)..." class="flex-1 bg-transparent border-none text-slate-900 placeholder-slate-400 text-[16px] leading-normal outline-none py-2.5" aria-label="Tulis keluhan Anda">
+                </div>
+            </div>
+
+            <!-- 1-Thumb Quick Symptom Chips -->
+            <div class="flex items-center gap-2 mt-2.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Nyeri dada">Nyeri dada</button>
+                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Pusing berputar">Pusing / vertigo</button>
+                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Nyeri sendi">Nyeri sendi</button>
+                <button type="button" class="quick-keluhan-chip shrink-0 min-h-[34px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12px] font-semibold transition-colors whitespace-nowrap" data-keluhan="Sesak napas">Sesak napas</button>
+            </div>
+
+            <!-- Mobile Auto-Matched Symptom Feedback -->
+            <div id="mobile-symptom-status" class="hidden mt-3 px-3.5 py-2.5 rounded-xl bg-white/95 text-[#0B1727] text-xs font-semibold flex items-center justify-between gap-2 shadow-sm">
+                <span id="mobile-symptom-status-text" class="truncate"></span>
+                <button type="button" id="mobile-symptom-clear" class="text-[#012D68] font-bold shrink-0 px-2 py-1 rounded-lg hover:bg-blue-50">Reset</button>
             </div>
 
             <!-- Next Appointment Label (Hanya tampil jika ada appointment aktif) -->
-            <div id="mobile-next-appt-label" class="text-center text-blue-100 text-[11px] font-bold tracking-wider mt-4 mb-2 uppercase {{ $appointmentMode === 'welcome' ? 'hidden' : '' }}">
-                Janji Temu Berikutnya
+            <div id="mobile-next-appt-label" class="text-blue-100 text-[11.5px] font-bold mt-4 mb-2 {{ $appointmentMode === 'welcome' ? 'hidden' : '' }}">
+                Janji temu berikutnya
             </div>
 
             <!-- Stacked Appointment Card (Hanya muncul jika ada appointment aktif) -->
-            <div class="stacked-card mx-1 bg-white dark:bg-[#101E35] text-slate-900 dark:text-white rounded-[22px] p-4 shadow-md border border-slate-100 dark:border-slate-800 transition-all duration-300 {{ $appointmentMode === 'welcome' ? 'hidden' : '' }}" data-appointment-mode="{{ $appointmentMode }}">
+            <div class="stacked-card bg-white dark:bg-[#101E35] text-slate-900 dark:text-white rounded-[20px] p-4 shadow-lg border border-white/60 dark:border-slate-800 transition-all duration-300 {{ $appointmentMode === 'welcome' ? 'hidden' : '' }}" data-appointment-mode="{{ $appointmentMode }}">
 
                 <!-- State 1: SEBELUM PERIKSA (Default / Upcoming) -->
-                <div id="mobile-state-before" class="appointment-state-panel flex flex-col justify-between min-h-[144px] {{ $appointmentMode === 'before' ? '' : 'hidden' }}" data-status="Sebelum Periksa" aria-label="Status Janji Temu: Sebelum Periksa">
+                <div id="mobile-state-before" class="appointment-state-panel flex flex-col justify-between gap-2.5 {{ $appointmentMode === 'before' ? '' : 'hidden' }}" data-status="Sebelum Periksa" aria-label="Status Janji Temu: Sebelum Periksa">
                     <span class="sr-only">Sebelum Periksa</span>
-                    <div class="flex items-center justify-between mb-1">
-                        <small class="text-slate-400 dark:text-slate-400 text-[10.5px] font-bold uppercase tracking-wider">Janji Temu Berikutnya</small>
-                        <div class="flex items-center gap-1">
-                            <span id="mobile-before-queue-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-[#012D68] dark:text-blue-300 border border-blue-200 dark:border-blue-800 {{ empty($nextAppointment['queue_number']) ? 'hidden' : '' }}">
+                    <div class="flex items-center justify-between gap-2">
+                        <small class="text-slate-500 dark:text-slate-400 text-[11px] font-semibold">Status jadwal</small>
+                        <div class="flex items-center gap-1.5">
+                            <span id="mobile-before-queue-badge" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-50 dark:bg-blue-950/60 text-[#012D68] dark:text-blue-300 border border-blue-200 dark:border-blue-800 {{ empty($nextAppointment['queue_number']) ? 'hidden' : '' }}">
                                 Antrean {{ $nextAppointment['queue_number'] ?? '' }}
                             </span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                 Mendatang
                             </span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-3 py-1">
-                        <div class="w-11 h-11 rounded-[14px] bg-blue-50 dark:bg-blue-950/50 overflow-hidden flex items-end justify-center flex-shrink-0 border border-blue-100 dark:border-blue-900">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 overflow-hidden flex items-end justify-center flex-shrink-0 border border-blue-100 dark:border-blue-900">
                             <img src="{{ asset($nextAppointment['image']) }}" alt="{{ $nextAppointment['doctor_name'] }}" class="h-full w-auto object-contain object-bottom">
                         </div>
                         <div class="min-w-0 flex-1">
-                            <b class="text-[13.5px] text-slate-900 dark:text-white truncate block font-bold">{{ $nextAppointment['doctor_name'] }}</b>
-                            <small class="text-slate-500 dark:text-slate-400 text-[11px] block mt-0.5">{{ $nextAppointment['specialty'] }}</small>
-                            <small class="text-[#012D68] dark:text-blue-300 text-[11px] font-semibold block mt-0.5">{{ $nextAppointment['date_time'] }}</small>
+                            <b class="text-[14.5px] text-slate-900 dark:text-white truncate block font-bold">{{ $nextAppointment['doctor_name'] }}</b>
+                            <small class="text-slate-500 dark:text-slate-400 text-[12px] block">{{ $nextAppointment['specialty'] }}</small>
+                            <small class="text-[#012D68] dark:text-blue-300 text-[12px] font-semibold block mt-0.5">{{ $nextAppointment['date_time'] }}</small>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 mt-2">
-                        <button type="button" class="btn-reschedule h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[11.5px] hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" onclick="window.showToast('Jadwal konsultasi dapat diatur melalui menu Jadwal.')">Ubah Jadwal</button>
-                        <button type="button" class="btn-join-call h-8 rounded-xl bg-[#012D68] hover:bg-[#023E8A] text-white font-bold text-[11.5px] flex items-center justify-center gap-1 shadow-xs" onclick="window.showToast('Menghubungkan ke ruang panggilan video Dr. Saran Mitchell...')">
-                            <svg class="app-svg-icon w-3 h-3"><use href="#icon-vid"/></svg>
-                            Masuk Panggilan
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" class="btn-reschedule min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[12.5px] hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" onclick="window.showToast('Jadwal konsultasi dapat diatur melalui menu Jadwal.')">Ubah Jadwal</button>
+                        <button type="button" class="btn-join-call min-h-[44px] rounded-xl bg-[#012D68] hover:bg-[#023E8A] text-white font-bold text-[12.5px] flex items-center justify-center gap-1.5 shadow-xs" onclick="window.showToast('Menghubungkan ke ruang panggilan video Dr. Saran Mitchell...')">
+                            <svg class="app-svg-icon w-4 h-4"><use href="#icon-vid"/></svg>
+                            <span>Masuk</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- State 2: SESUDAH PERIKSA (Meminta Pembayaran / Unpaid) -->
-                <div id="mobile-state-after" class="appointment-state-panel flex flex-col justify-between min-h-[144px] {{ $appointmentMode === 'after' ? '' : 'hidden' }}" data-status="Sesudah Periksa" aria-label="Status Janji Temu: Sesudah Periksa">
+                <div id="mobile-state-after" class="appointment-state-panel flex flex-col justify-between gap-2.5 {{ $appointmentMode === 'after' ? '' : 'hidden' }}" data-status="Sesudah Periksa" aria-label="Status Janji Temu: Sesudah Periksa">
                     <span class="sr-only">Sesudah Periksa</span>
-                    <div class="flex items-center justify-between mb-1">
+                    <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                            <small class="text-slate-400 dark:text-slate-400 text-[10.5px] font-bold uppercase tracking-wider">Tagihan Pemeriksaan</small>
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                            <small class="text-slate-500 dark:text-slate-400 text-[11px] font-bold">Tagihan Pemeriksaan</small>
                         </div>
-                        <span id="mobile-unpaid-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                        <span id="mobile-unpaid-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                             BELUM LUNAS
                         </span>
                     </div>
                     <div class="flex items-center gap-3">
-                        <div class="relative w-11 h-11 rounded-[14px] bg-blue-50 dark:bg-blue-950/50 overflow-hidden flex items-end justify-center flex-shrink-0 border border-blue-100 dark:border-blue-900">
+                        <div class="relative w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 overflow-hidden flex items-end justify-center flex-shrink-0 border border-blue-100 dark:border-blue-900">
                             <img id="mobile-after-doc-img" src="{{ asset($nextAppointment['image']) }}" alt="{{ $nextAppointment['doctor_name'] }}" class="h-full w-auto object-contain object-bottom">
                             <span class="absolute bottom-0 right-0 bg-emerald-500 text-white rounded-tl-lg p-0.5" title="Selesai">
                                 <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
                             </span>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <b id="mobile-after-doc-name" class="text-[13.5px] text-slate-900 dark:text-white truncate block font-bold">{{ $nextAppointment['doctor_name'] }}</b>
-                            <div class="flex items-center gap-1 text-[10.5px] mt-0.5 truncate">
-                                <span class="text-slate-500 dark:text-slate-400">Selesai · 14:55 WIB</span>
-                                <span class="text-slate-300 dark:text-slate-600">•</span>
+                            <b id="mobile-after-doc-name" class="text-[14px] text-slate-900 dark:text-white truncate block font-bold">{{ $nextAppointment['doctor_name'] }}</b>
+                            <div class="flex items-center gap-1.5 text-[11px] mt-0.5 truncate">
+                                <span class="text-slate-500 dark:text-slate-400">Selesai</span>
+                                <span class="text-slate-300 dark:text-slate-600">&bull;</span>
                                 <span id="mobile-status-pill" class="text-rose-600 dark:text-rose-400 font-semibold truncate">Menunggu Kasir</span>
                             </div>
-                            <div class="flex items-baseline justify-between text-[10.5px] mt-0.5">
+                            <div class="flex items-baseline justify-between text-[11px] mt-0.5">
                                 <div class="flex items-baseline gap-1">
-                                    <span class="text-slate-400 text-[10px]">Total:</span>
-                                    <b id="mobile-total-display" class="text-[13.5px] font-extrabold text-[#012D68] dark:text-blue-400">Rp {{ number_format((float) ($nextAppointment['total_amount'] ?? 435000), 0, ',', '.') }}</b>
+                                    <span class="text-slate-500 text-[10.5px]">Total:</span>
+                                    <b id="mobile-total-display" class="text-[14px] font-extrabold text-[#012D68] dark:text-blue-400 tabular-nums">Rp {{ number_format((float) ($nextAppointment['total_amount'] ?? 435000), 0, ',', '.') }}</b>
                                 </div>
-                                <span id="mobile-after-ref-code" class="text-[9.5px] text-slate-400 dark:text-slate-500 font-mono">{{ $nextAppointment['booking_code'] }}</span>
+                                <span id="mobile-after-ref-code" class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{{ $nextAppointment['booking_code'] }}</span>
                             </div>
                         </div>
                     </div>
                     <!-- Penetapan Tindakan & Resep oleh Dokter Mobile (Readonly) -->
-                    <div class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-[10.5px] my-1 flex items-center justify-between" id="mobile-tariff-badge-container">
-                        <span class="text-slate-500 dark:text-slate-400 font-medium text-[10px]">Keputusan Dokter:</span>
-                        <span id="mobile-tariff-badge" class="font-bold text-[#012D68] dark:text-blue-300 inline-flex items-center gap-1">
-                            <svg class="w-3 h-3 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span id="mobile-tariff-label">{{ ($nextAppointment['tariff_plan'] ?? 'with_medicine') === 'with_medicine' ? 'Konsultasi + Resep Obat' : 'Hanya Konsultasi Dokter' }}</span>
+                    <div class="px-3 py-2 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-[11px] flex items-center justify-between gap-2" id="mobile-tariff-badge-container">
+                        <span class="text-slate-500 dark:text-slate-400 font-medium">Keputusan dokter</span>
+                        <span id="mobile-tariff-badge" class="font-bold text-[#012D68] dark:text-blue-300 inline-flex items-center gap-1 truncate">
+                            <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span id="mobile-tariff-label" class="truncate">{{ ($nextAppointment['tariff_plan'] ?? 'with_medicine') === 'with_medicine' ? 'Konsultasi + Resep Obat' : 'Hanya Konsultasi Dokter' }}</span>
                         </span>
                     </div>
-                    <p id="mobile-medicine-summary" class="text-[10px] text-slate-500 dark:text-slate-400 truncate -mt-0.5 mb-1 {{ empty($bill['medications']) ? 'hidden' : '' }}" title="{{ collect($bill['medications'])->pluck('name')->implode(', ') }}">
+                    <p id="mobile-medicine-summary" class="text-[11px] text-slate-500 dark:text-slate-400 truncate {{ empty($bill['medications']) ? 'hidden' : '' }}" title="{{ collect($bill['medications'])->pluck('name')->implode(', ') }}">
                         Obat: <span class="font-semibold text-slate-700 dark:text-slate-200">{{ collect($bill['medications'])->pluck('name')->implode(', ') }}</span>
-                        · Rp {{ number_format((float) $bill['medicine_cost'], 0, ',', '.') }}
+                        &middot; Rp {{ number_format((float) $bill['medicine_cost'], 0, ',', '.') }}
                     </p>
-                    <div id="mobile-action-buttons-unpaid" class="grid grid-cols-1 gap-2 mt-0.5">
-                        <button type="button" class="btn-open-bill-drawer h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[11px] flex items-center justify-center gap-1 transition-colors">
-                            <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                            <span>Rincian Harga</span>
+                    <div id="mobile-action-buttons-unpaid" class="grid grid-cols-1 gap-2">
+                        <button type="button" class="btn-open-bill-drawer min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold text-[12.5px] flex items-center justify-center gap-1.5 transition-colors">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span>Lihat Rincian Harga</span>
                         </button>
                     </div>
-                    <div id="mobile-action-buttons-paid" class="hidden grid grid-cols-2 gap-2 mt-0.5">
-                        <button type="button" class="btn-open-success-modal h-8 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold text-[11px] flex items-center justify-center gap-1">
-                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <div id="mobile-action-buttons-paid" class="hidden grid grid-cols-2 gap-2">
+                        <button type="button" class="btn-open-success-modal min-h-[44px] rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold text-[12px] flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                             <span>Lihat Kuitansi</span>
                         </button>
-                        <button type="button" class="btn-print-receipt h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center gap-1">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        <button type="button" class="btn-print-receipt min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[12px] flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                             <span>Cetak Bukti</span>
                         </button>
                     </div>
@@ -730,92 +738,125 @@
             </div>
         </header>
 
-        <!-- White Curved Sheet -->
-        <section class="sheet bg-[var(--color-surface)] rounded-t-[28px] -mt-4 px-4 pt-5 pb-6 min-h-[500px]">
-            <!-- Direct Booking Trigger Based on Complaint -->
-            <div class="p-3.5 rounded-2xl bg-[#EFF6FF] dark:bg-blue-950/40 border border-[#BFDBFE] dark:border-blue-800 space-y-2.5 mb-4">
-                <div class="flex items-center justify-between gap-2">
-                    <b class="text-[13px] text-[#012D68] dark:text-blue-300">Daftar Konsultasi Dokter</b>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#012D68] border border-blue-200">Cepat</span>
+        <!-- Clean Curved Sheet Body -->
+        <section class="sheet bg-[#F4F7FB] rounded-t-[26px] -mt-5 px-4 pt-5 pb-4 space-y-5">
+
+            <!-- Direct Primary Booking CTA -->
+            <div class="p-4 rounded-2xl bg-white border border-[#DCE4EE] shadow-[0_6px_20px_-10px_rgba(1,45,104,0.12)] flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <b class="text-[15px] text-[#0B1727] block leading-snug">Daftar konsultasi dokter</b>
+                        <p class="text-[12.5px] text-[#4E5E73] mt-0.5 leading-snug">Antrean hari ini atau booking per jam minimal H-3.</p>
+                    </div>
+                    <span class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] text-[11px] font-bold">Buka</span>
                 </div>
-                <button type="button" class="btn-book-session w-full h-10 rounded-xl bg-[#012D68] text-white font-bold text-[13px] shadow-xs">
+                <button type="button" class="btn-book-session w-full min-h-[48px] rounded-xl bg-[#012D68] hover:bg-[#001C42] active:opacity-90 text-white font-bold text-[14.5px] shadow-sm transition-colors">
                     Buat Janji Temu Sekarang
                 </button>
             </div>
 
-            <!-- Section Header -->
-            <div class="flex justify-between items-center mt-2 mb-3 px-1">
-                <b class="text-[15px] text-slate-900 font-bold">Dokter Spesialis Kami</b>
-                <span class="text-[11px] text-slate-500 font-medium">Disesuaikan Otomatis</span>
+            <!-- Scannable Full-Width Doctor List (Zero Clipping, Zero Clutter) -->
+            <div>
+                <div class="flex justify-between items-baseline mb-2.5 px-0.5">
+                    <h2 class="text-[16px] text-[#0B1727] font-bold tracking-tight">Dokter spesialis kami</h2>
+                    <span class="text-[12px] text-[#4E5E73] font-medium">Ketuk untuk pilih</span>
+                </div>
+
+                <div class="flex flex-col gap-2.5" id="mobile-doctors-list">
+                    @foreach ($doctors as $index => $doc)
+                        @php
+                            $mCardBg = match($doc['category']) {
+                                'Cardiologist' => 'bg-rose-50 border-rose-100',
+                                'Neurologist' => 'bg-indigo-50 border-indigo-100',
+                                default => 'bg-sky-50 border-sky-100'
+                            };
+                            $mBadgeTone = match($doc['category']) {
+                                'Cardiologist' => 'bg-rose-50 text-rose-700 border-rose-200/80',
+                                'Neurologist' => 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+                                default => 'bg-[#EFF6FF] text-[#012D68] border-blue-200/80'
+                            };
+                        @endphp
+                        <div class="doctor-card !flex-row !items-center !p-3 !gap-3 !rounded-2xl !bg-white !border !border-[#DCE4EE] !shadow-[0_2px_10px_-4px_rgba(1,45,104,0.08)] hover:!translate-y-0 active:scale-[0.99] cursor-pointer {{ $index === 2 ? 'selected' : '' }}"
+                             role="button"
+                             tabindex="0"
+                             data-id="{{ $doc['id'] }}"
+                             data-name="{{ $doc['name'] }}"
+                             data-specialty="{{ $doc['specialty'] }}"
+                             data-category="{{ $doc['category'] }}"
+                             data-price="{{ $doc['price'] }}"
+                             data-initials="{{ $doc['initials'] }}"
+                             data-image="{{ asset($doc['image']) }}"
+                             data-availability="{{ $doc['availability'] }}"
+                             data-experience="{{ $doc['experience'] }}"
+                             data-patients="{{ $doc['patients'] }}">
+                            <div class="w-16 h-16 rounded-2xl {{ $mCardBg }} border overflow-hidden flex items-end justify-center shrink-0">
+                                <img src="{{ asset($doc['image']) }}" alt="{{ $doc['name'] }}" onerror="this.src='{{ asset('images/doctors/doctor-1.png') }}'" class="h-[96%] w-auto max-w-full object-contain object-bottom pointer-events-none">
+                            </div>
+                            <div class="min-w-0 flex-1 text-left">
+                                <b class="text-[15px] font-bold text-[#0B1727] block truncate leading-snug">{{ $doc['name'] }}</b>
+                                <span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $mBadgeTone }}">{{ $doc['specialty'] }}</span>
+                                <div class="mt-1.5 flex items-center gap-2 text-[11.5px] text-[#4E5E73] tabular-nums">
+                                    <span>{{ $doc['experience'] }}</span>
+                                    <span class="text-slate-300">&bull;</span>
+                                    <span>{{ $doc['patients'] }}</span>
+                                </div>
+                            </div>
+                            <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
-            <!-- Horizontal Doctor Cards (Scrollable with Dynamic Specialty Pastels) -->
-            <div class="flex gap-4 overflow-x-auto overflow-y-visible no-scrollbar pt-6 pb-3 px-1">
-                @foreach ($doctors as $index => $doc)
-                    @php
-                        $mCardBg = match($doc['category']) {
-                            'Cardiologist' => 'bg-rose-50/90 border-b border-rose-100',
-                            'Neurologist' => 'bg-indigo-50/90 border-b border-indigo-100',
-                            default => 'bg-blue-50/90 border-b border-blue-100'
-                        };
-                    @endphp
-                    <div class="doctor-card flex-none w-[155px] cursor-pointer group {{ $index === 2 ? 'selected' : '' }}"
-                            role="button"
-                            tabindex="0"
-                         data-id="{{ $doc['id'] }}"
-                         data-name="{{ $doc['name'] }}"
-                         data-specialty="{{ $doc['specialty'] }}"
-                         data-category="{{ $doc['category'] }}"
-                         data-price="{{ $doc['price'] }}"
-                         data-initials="{{ $doc['initials'] }}"
-                         data-image="{{ asset($doc['image']) }}"
-                         data-availability="{{ $doc['availability'] }}"
-                         data-experience="{{ $doc['experience'] }}"
-                         data-patients="{{ $doc['patients'] }}">
-                        
-                        <!-- 3D Microscope Accent -->
-                        <div class="absolute top-2 right-2 w-7 h-7 z-10 pointer-events-none opacity-80">
-                            <img src="{{ asset('images/3d/microscope.png') }}" alt="" aria-hidden="true" class="w-full h-full object-contain">
-                        </div>
+            <!-- Quick Services Grid -->
+            <div>
+                <h2 class="text-[16px] text-[#0B1727] font-bold tracking-tight mb-2.5 px-0.5">Akses cepat</h2>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <a href="{{ route('calendar') }}" class="flex flex-col items-center justify-center gap-2 min-h-[82px] px-2 py-3 rounded-2xl bg-white border border-[#DCE4EE] text-[#0B1727] no-underline active:bg-slate-50 transition-colors">
+                        <span class="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#012D68] grid place-items-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>
+                        </span>
+                        <span class="text-[12px] font-semibold text-center leading-tight">Jadwal</span>
+                    </a>
+                    <a href="{{ route('rekam-medis') }}" class="flex flex-col items-center justify-center gap-2 min-h-[82px] px-2 py-3 rounded-2xl bg-white border border-[#DCE4EE] text-[#0B1727] no-underline active:bg-slate-50 transition-colors">
+                        <span class="w-10 h-10 rounded-xl bg-teal-50 text-[#0E7C90] grid place-items-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5z"/><path d="M14 2.5v6h6M8.5 13.5h7M8.5 17.5h4.5"/></svg>
+                        </span>
+                        <span class="text-[12px] font-semibold text-center leading-tight">Rekam Medis</span>
+                    </a>
+                    <a href="{{ route('profile.edit') }}" class="flex flex-col items-center justify-center gap-2 min-h-[82px] px-2 py-3 rounded-2xl bg-white border border-[#DCE4EE] text-[#0B1727] no-underline active:bg-slate-50 transition-colors">
+                        <span class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 grid place-items-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+                        </span>
+                        <span class="text-[12px] font-semibold text-center leading-tight">Profil Saya</span>
+                    </a>
+                </div>
+            </div>
 
-                        <!-- Top pastel block -->
-                        <div class="relative w-full h-[135px] {{ $mCardBg }} rounded-t-[22px] flex items-end justify-center overflow-hidden pt-2">
-                            <img src="{{ asset($doc['image']) }}" alt="{{ $doc['name'] }}" onerror="this.src='{{ asset('images/doctors/doctor-1.png') }}'" class="relative z-20 h-[94%] w-auto max-w-full object-contain object-bottom pointer-events-none">
-                        </div>
-
-                        <!-- Bottom content area -->
-                        <div class="relative z-20 p-3 bg-white rounded-b-[22px] text-left">
-                            <b class="text-sm font-bold text-slate-900 block truncate">{{ $doc['name'] }}</b>
-                            <small class="text-slate-500 font-normal text-xs block truncate mt-0.5">{{ $doc['specialty'] }}</small>
-                        </div>
-                    </div>
-                @endforeach
+            <!-- Clinic Service Hours Card -->
+            <div class="p-4 rounded-2xl bg-white border border-[#DCE4EE] flex items-center gap-3.5">
+                <span class="w-11 h-11 rounded-xl bg-[#ECFDF5] text-[#059669] grid place-items-center shrink-0" aria-hidden="true">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <div class="min-w-0">
+                    <b class="text-[13.5px] font-bold text-[#0B1727] block">Jam layanan Klinik Maristella</b>
+                    <p class="text-[12px] text-[#4E5E73] mt-0.5 tabular-nums">Senin - Sabtu &middot; 08:00 - 21:00 WIB</p>
+                </div>
             </div>
         </section>
 
-        <!-- Floating Bottom Navigation -->
-        <nav class="floating-bottom-nav" aria-label="Navigasi Bawah">
-            <a href="{{ route('calendar') }}" aria-label="Jadwal" class="grid place-items-center w-11 h-11 rounded-full text-[var(--color-text-secondary)] hover:text-[#012D68] hover:bg-[#EFF6FF] transition-all">
-                <svg class="app-svg-icon w-5 h-5"><use href="#icon-cal"/></svg>
-            </a>
-            <button class="active" aria-label="Beranda">
-                <svg class="app-svg-icon w-5 h-5"><use href="#icon-home"/></svg>
-            </button>
-            <a href="{{ route('rekam-medis') }}" aria-label="Rekam Medis" class="grid place-items-center w-11 h-11 rounded-full text-[var(--color-text-secondary)] hover:text-[#012D68] hover:bg-[#EFF6FF] transition-all">
-                <svg class="app-svg-icon w-5 h-5"><use href="#icon-doc"/></svg>
-            </a>
-            <a href="{{ route('profile.edit') }}" aria-label="Profil" class="grid place-items-center w-11 h-11 rounded-full text-[var(--color-text-secondary)] hover:text-[#012D68] hover:bg-[#EFF6FF] transition-all">
-                <svg class="app-svg-icon w-5 h-5"><use href="#icon-set"/></svg>
-            </a>
-        </nav>
+        <!-- Unified Labeled Mobile Bottom Navigation -->
+        @include('layouts.portal-mobile-nav', [
+            'portalRole' => 'patient',
+            'activeNav' => 'home',
+        ])
 
         <!-- Mobile Doctor Detail & Booking Bottom Sheet Modal -->
         <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop"></div>
-        <div id="mobile-detail-sheet" class="mobile-sheet">
+        <div id="mobile-detail-sheet" class="mobile-sheet" style="padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));">
             <!-- Drag Handle & Close -->
-            <div class="flex items-center justify-between mb-3">
-                <div class="w-10 h-1 bg-[var(--color-border)] rounded-full mx-auto"></div>
-                <button id="mobile-sheet-close" class="p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text)]" aria-label="Tutup Detail">
+            <div class="relative flex items-center justify-center mb-3 min-h-[36px]">
+                <div class="w-11 h-1.5 bg-slate-300 rounded-full"></div>
+                <button id="mobile-sheet-close" type="button" class="absolute right-0 w-11 h-11 rounded-full bg-slate-100 text-slate-600 hover:text-slate-900 flex items-center justify-center" aria-label="Tutup Detail">
                     <svg class="app-svg-icon w-5 h-5"><use href="#icon-close"/></svg>
                 </button>
             </div>
@@ -962,7 +1003,7 @@
             </div>
 
             <!-- CTA Button -->
-            <button class="btn-book-session w-full h-11 rounded-[14px] bg-[var(--color-primary)] text-white font-semibold text-[14px] mt-5 shadow-md">
+            <button class="btn-book-session w-full min-h-[48px] rounded-[14px] bg-[#012D68] hover:bg-[#001C42] text-white font-bold text-[15px] mt-5 shadow-md">
                 Buat Janji Temu
             </button>
         </div>
@@ -971,8 +1012,8 @@
     <!-- ========================================== -->
     <!-- 3. BOOKING REGISTRATION MODAL              -->
     <!-- ========================================== -->
-    <div id="booking-modal-backdrop" class="modal-backdrop fixed inset-0 bg-slate-900/35 backdrop-blur-md z-50 hidden opacity-0 transition-opacity duration-200 flex items-center justify-center p-4">
-        <div id="booking-modal" class="modal-dialog liquid-glass-modal w-full max-w-2xl rounded-[28px] flex flex-col max-h-[92vh] overflow-hidden transform scale-95 transition-all duration-200" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="booking-modal-backdrop" class="modal-backdrop fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-200 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div id="booking-modal" class="modal-dialog liquid-glass-modal w-full max-w-2xl rounded-t-[26px] sm:rounded-[28px] flex flex-col max-h-[92dvh] overflow-hidden transform scale-95 transition-all duration-200" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             
             <!-- Modal Header -->
             <div class="px-6 py-4 border-b border-white/60 dark:border-slate-700/60 flex items-center justify-between bg-white/55 dark:bg-slate-900/55 backdrop-blur-md sticky top-0 z-10">
@@ -1127,13 +1168,13 @@
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-6 py-4 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border-t border-white/60 dark:border-slate-700/60 flex items-center justify-end gap-3 sticky bottom-0">
-                <button type="button" id="btn-cancel-booking" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 font-semibold text-[13px] transition-all cursor-pointer">
+            <div class="px-4 sm:px-6 pt-3.5 sm:py-4 bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-200/70 dark:border-slate-700/60 flex items-center justify-end gap-2.5 sticky bottom-0" style="padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));">
+                <button type="button" id="btn-cancel-booking" class="min-h-[46px] px-4 sm:px-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 font-semibold text-[13.5px] transition-all cursor-pointer">
                     Batal
                 </button>
-                <button type="button" id="btn-confirm-booking" class="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#012D68] hover:bg-[#023E8A] active:bg-[#001F4D] text-white font-bold text-[13.5px] transition-all shadow-md flex items-center gap-2 cursor-pointer">
+                <button type="button" id="btn-confirm-booking" class="flex-1 sm:flex-initial min-h-[46px] px-5 sm:px-6 rounded-xl bg-[#012D68] hover:bg-[#023E8A] active:bg-[#001F4D] text-white font-bold text-[14px] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer">
                     <span>Konfirmasi Pemesanan</span>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </button>
             </div>
         </div>

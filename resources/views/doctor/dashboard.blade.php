@@ -89,26 +89,19 @@
     <!-- ================= KONTEN UTAMA PORTAL DOKTER ================= -->
     <div class="flex-1 flex flex-col min-w-0">
 
-      <!-- Mobile Header + Quick Switch -->
-      <header class="doc-mobile-header bg-[#012D68] text-white sticky top-0 z-30 shadow-md px-4 py-3 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
+      <!-- Compact Mobile Header (Primary nav lives in bottom dock) -->
+      <header class="doc-mobile-header bg-[#012D68] text-white sticky top-0 z-30 shadow-sm px-4" style="padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: 10px;">
+        <div class="flex items-center justify-between gap-2 min-h-[44px]">
           <a href="{{ route('doctor.dashboard') }}" class="flex items-center gap-2 shrink-0">
             <img src="{{ asset('images/maristella-logo-white.png') }}" alt="Klinik Maristella" class="h-6 w-auto object-contain" />
           </a>
           <div class="flex items-center gap-2">
-            <a href="{{ route('profile.edit') }}" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-white no-underline">Profil</a>
+            <a href="{{ route('profile.edit') }}" class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold text-white no-underline">Profil</a>
             <form action="{{ route('logout') }}" method="POST" class="inline">
               @csrf
-              <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 text-[11px] font-semibold text-white cursor-pointer">Keluar</button>
+              <button type="submit" class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-xl bg-rose-500/90 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer">Keluar</button>
             </form>
           </div>
-        </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" onclick="switchDoctorMenu('exam')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Periksa</button>
-          <button type="button" onclick="switchDoctorMenu('patients')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Pasien</button>
-          <button type="button" onclick="switchDoctorMenu('schedule')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Kalender</button>
-          <button type="button" onclick="switchDoctorMenu('leave')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Izin</button>
-          <button type="button" onclick="switchDoctorMenu('stats')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-semibold cursor-pointer">Statistik</button>
         </div>
       </header>
 
@@ -137,48 +130,45 @@
       @endif
 
       <!-- ================= MAIN DOCTOR WORKSPACE ================= -->
-      <main class="px-4 sm:px-6 py-6 w-full flex-1">
-        <div id="doc-section-exam" class="{{ $activeDocMenu === 'exam' ? '' : 'hidden' }} space-y-5">
+      <main class="px-4 sm:px-6 pt-4 sm:py-6 pb-[calc(104px+env(safe-area-inset-bottom,0px))] lg:pb-6 w-full flex-1">
+        <div id="doc-section-exam" class="{{ $activeDocMenu === 'exam' ? '' : 'hidden' }} space-y-4 sm:space-y-5">
 
     <!-- Compact Clinical Workspace Bar -->
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
+    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200/80">
       <div>
-        <h1 class="text-lg font-bold text-slate-900 tracking-tight">Ruang Pemeriksaan Klinis</h1>
+        <h1 class="text-xl sm:text-lg font-extrabold sm:font-bold text-slate-900 tracking-tight">Ruang Pemeriksaan Klinis</h1>
         <p class="text-xs text-slate-500 mt-0.5">
           {{ now()->locale('id')->isoFormat('dddd, D MMMM Y') }} · {{ $doctor['hospital'] }}
         </p>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs">
-          <span class="text-slate-500">Total</span>
-          <b class="text-slate-900">{{ $stats['total'] }}</b>
+      <div class="grid grid-cols-4 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-white border border-slate-200 text-center sm:text-left">
+          <span class="text-[10.5px] sm:text-xs text-slate-500 leading-tight">Total</span>
+          <b class="text-base sm:text-xs text-slate-900 tabular-nums mt-0.5 sm:mt-0">{{ $stats['total'] }}</b>
         </div>
-        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-          <span class="text-amber-800">Menunggu</span>
-          <b class="text-amber-900">{{ $stats['waiting'] }}</b>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/90 text-center sm:text-left">
+          <span class="text-[10.5px] sm:text-xs text-amber-800 leading-tight">Tunggu</span>
+          <b class="text-base sm:text-xs text-amber-900 tabular-nums mt-0.5 sm:mt-0">{{ $stats['waiting'] }}</b>
         </div>
-        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/80 border border-blue-200/80 text-xs">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#012D68]"></span>
-          <span class="text-[#012D68]">Diperiksa</span>
-          <b class="text-[#012D68]">{{ $stats['in_progress'] }}</b>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-blue-50/90 border border-blue-200/90 text-center sm:text-left">
+          <span class="text-[10.5px] sm:text-xs text-[#012D68] leading-tight">Periksa</span>
+          <b class="text-base sm:text-xs text-[#012D68] tabular-nums mt-0.5 sm:mt-0">{{ $stats['in_progress'] }}</b>
         </div>
-        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          <span class="text-emerald-800">Selesai</span>
-          <b class="text-emerald-900">{{ $stats['completed'] }}</b>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 text-center sm:text-left">
+          <span class="text-[10.5px] sm:text-xs text-emerald-800 leading-tight">Selesai</span>
+          <b class="text-base sm:text-xs text-emerald-900 tabular-nums mt-0.5 sm:mt-0">{{ $stats['completed'] }}</b>
         </div>
       </div>
     </div>
 
     <!-- 2-Column Focused Clinical Layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
 
       <!-- ============================================================ -->
       <!-- LEFT RAIL: ANTREAN HARIAN PASIEN                             -->
       <!-- ============================================================ -->
-      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs sticky top-5">
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs lg:sticky lg:top-5">
 
         <div class="p-4 border-b border-slate-100 space-y-3">
           <div class="flex items-center justify-between">
@@ -339,17 +329,17 @@
           </div>
 
           <!-- Clean Integrated Tab Bar -->
-          <div class="flex border-t border-slate-100 bg-slate-50/50 px-5 gap-6" role="tablist">
-            <button type="button" onclick="switchMainTab('soap')" id="tab-btn-soap" class="main-tab-btn active py-3 text-xs font-bold border-b-2 border-[#012D68] text-[#012D68] flex items-center gap-1.5 cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <div class="flex border-t border-slate-100 bg-slate-50/50 px-4 sm:px-5 gap-5 sm:gap-6 overflow-x-auto" role="tablist" style="scrollbar-width:none;">
+            <button type="button" onclick="switchMainTab('soap')" id="tab-btn-soap" class="main-tab-btn active py-3 min-h-[44px] text-xs font-bold border-b-2 border-[#012D68] text-[#012D68] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
               <span>Rekam Medis SOAP</span>
             </button>
-            <button type="button" onclick="switchMainTab('patient-data')" id="tab-btn-patient-data" class="main-tab-btn py-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            <button type="button" onclick="switchMainTab('patient-data')" id="tab-btn-patient-data" class="main-tab-btn py-3 min-h-[44px] text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
               <span>Data Pasien</span>
             </button>
-            <button type="button" onclick="switchMainTab('medical-history')" id="tab-btn-medical-history" class="main-tab-btn py-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <button type="button" onclick="switchMainTab('medical-history')" id="tab-btn-medical-history" class="main-tab-btn py-3 min-h-[44px] text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span>Riwayat Medis</span>
             </button>
           </div>
@@ -2036,13 +2026,25 @@
       sections.forEach((sec) => {
         const el = document.getElementById('doc-section-' + sec);
         const nav = document.getElementById('doc-nav-' + sec);
+        const mNav = document.getElementById('m-doc-nav-' + sec);
         if (el) {
           el.classList.toggle('hidden', sec !== menu);
         }
         if (nav) {
           nav.classList.toggle('active', sec === menu);
         }
+        if (mNav) {
+          mNav.classList.toggle('active', sec === menu);
+          if (sec === menu) {
+            mNav.setAttribute('aria-current', 'page');
+          } else {
+            mNav.removeAttribute('aria-current');
+          }
+        }
       });
+      if (window.innerWidth <= 960) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
 
     function filterDoctorPatients() {
@@ -2258,6 +2260,16 @@
     document.addEventListener('DOMContentLoaded', renderDoctorCalendar);
 
   </script>
+
+  <!-- Unified Labeled Mobile Bottom Navigation -->
+  @include('layouts.portal-mobile-nav', [
+      'portalRole' => 'doctor',
+      'activeNav' => $activeDocMenu,
+      'spaDoctor' => true,
+      'doctorMeta' => [
+          'waiting' => $stats['waiting'] ?? 0,
+      ],
+  ])
 
 </body>
 </html>
